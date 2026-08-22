@@ -1,0 +1,73 @@
+name: 疎通確認
+
+# クラウドDBを用意する前に、GitHubのサーバーから
+# KONAMI公式 と Yahoo!フリマ がちゃんと取得できるかだけを確かめる。
+# （GitHub Actions のサーバーは海外にあるため、弾かれる可能性がある）
+#
+# 手動実行のみ。DBには一切触らない。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      CRAWLER_USER_AGENT: ${{ secrets.CRAWLER_UA }}
+      PYTHONIOENCODING: utf-8
+      TZ: Asia/Tokyo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 実行元の場所を確認
+        run: curl -s https://ipinfo.io/json | head -20
+
+      - name: KONAMI公式が取得できるか
+        run: |
+          python - <<'PY'
+          from app.collectors.konami import KonamiCollector
+          with KonamiCollector() as c:
+              cards = c.collect(with_facets=False)
+              print(f"KONAMI: {len(cards)} 枚 取得できました")
+              assert len(cards) >= 50, "取得枚数が少なすぎます"
+          PY
+
+      - name: Yahoo!フリマが取得できるか
+        run: |
+          python - <<'PY'
+          from app.collectors.yahoo_flea import YahooFleaCollector
+          keyword = "A01-001 竈門炭治郎 日輪バトルスラッシュ"
+          with YahooFleaCollector() as c:
+              result = c.search(keyword)
+              print(f"Yahoo!フリマ: 総件数 {result.total_available} / 取得 {len(result.listings)} 件")
+              for x in result.listings[:5]:
+                  print(f"  {x.price:>7,}円  {x.status:6}  {x.title[:50]}")
+              assert result.listings, "1件も取れませんでした（海外IPで弾かれている可能性）"
+          PY
+
+      - name: 商品個別ページが取得できるか
+        run: |
+          python - <<'PY'
+          from app.collectors.yahoo_flea import YahooFleaCollector
+          with YahooFleaCollector() as c:
+              result = c.search("A01-001 竈門炭治郎 日輪バトルスラッシュ")
+              item_id = result.listings[0].item_id
+              detail = c.fetch_item(item_id)
+              print(f"商品ページ {item_id}: status={detail.status} price={detail.price}")
+              assert detail is not None
+          PY
