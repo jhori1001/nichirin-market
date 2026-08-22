@@ -1,0 +1,140 @@
+// backend/app/schemas.py と1対1で対応させる。
+// APIを変えたらここも変える。
+
+export type ConditionGrade = "all" | "mint" | "damaged";
+
+export type ConditionPrice = {
+  grade: ConditionGrade;
+  label: string;
+  median_price: number | null;
+  average_price: number | null;
+  lowest_asking_price: number | null;
+  sample_count: number;
+  asking_count: number;
+  confidence: string | null;
+  diff_amount: number | null;
+  diff_ratio: number | null;
+  diff_label: string;
+};
+
+export type CardSummary = {
+  id: number;
+  konami_image_key: string;
+  card_id: string | null;
+  name: string | null;
+  rarity: string | null;
+  is_parallel: boolean;
+  card_type: string;
+  battle_type: string | null;
+  series: string | null;
+  image_front_url: string | null;
+  image_front_path: string | null;
+  official_url: string | null;
+  is_active: boolean;
+  is_master_complete: boolean;
+  first_seen_at: string;
+  last_seen_at: string;
+
+  median_price: number | null;
+  average_price: number | null;
+  sample_count: number | null;
+  confidence: string | null;
+  surugaya_buy_price: number | null;
+  lowest_asking_price: number | null;
+  asking_count: number | null;
+  price_date: string | null;
+  diff_amount: number | null;
+  diff_ratio: number | null;
+  diff_label: string;
+
+  conditions: ConditionPrice[];
+};
+
+export type CardListResponse = {
+  total: number;
+  page: number;
+  per_page: number;
+  items: CardSummary[];
+};
+
+export type PricePoint = {
+  date: string;
+  median_price: number | null;
+  average_price: number | null;
+  min_price: number | null;
+  max_price: number | null;
+  sample_count: number;
+  excluded_count: number;
+  confidence: string | null;
+  lowest_asking_price: number | null;
+  asking_count: number;
+  condition_grade: string;
+  surugaya_buy_price: number | null;
+};
+
+export type PriceHistoryResponse = {
+  card_id: string | null;
+  konami_image_key: string;
+  source: string;
+  condition_grade: string;
+  range: string;
+  points: PricePoint[];
+};
+
+export type SaleListingOut = {
+  id: number;
+  source: string;
+  external_id: string;
+  url: string | null;
+  title: string | null;
+  price: number;
+  sold_at: string | null;
+  item_condition: string | null;
+  match_score: number | null;
+  is_adopted: boolean;
+  exclusion_reason: string | null;
+  listing_status: string;
+  condition_grade: string;
+  item_condition_label: string | null;
+  collected_at: string;
+};
+
+export type SalesResponse = {
+  card_id: string | null;
+  adopted_count: number;
+  excluded_count: number;
+  breakdown: Record<string, number>;
+  items: SaleListingOut[];
+};
+
+export type BatchOut = {
+  id: string;
+  name: string;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  stats: Record<string, unknown> | null;
+  error: string | null;
+};
+
+export type CrawlLogOut = {
+  id: number;
+  batch_id: string | null;
+  job_name: string;
+  card_pk: number | null;
+  target_url: string | null;
+  status: string;
+  http_status: number | null;
+  message: string | null;
+  fetched_count: number;
+  adopted_count: number;
+  excluded_count: number;
+  started_at: string;
+  duration_ms: number | null;
+};
+
+export type MasterStatus = {
+  complete: number;
+  total: number;
+  incomplete_cards: CardSummary[];
+};

@@ -1,0 +1,361 @@
+"""Yahoo!フリマの出品追跡（Phase 2改）。
+
+■ なぜ追跡方式なのか
+Yahoo!フリマは robots.txt で「売却済みだけを絞り込む検索」を禁止している
+（`Disallow: /search/*?*sold=`）。禁止パスは踏まない方針なので、代わりに
+
+    1. 販売中(open)の出品を毎日記録する          … /search/<キーワード>（許可）
+    2. 前回見えていたのに今回消えた出品を洗い出す  … DBだけで完結
+    3. その出品の個別ページを確認する              … /item/<id>（許可）
+    4. 売れていれば sold として成約価格を確定する
+
+という手順をとる。禁止パスを一切踏まずに成約価格が得られる。
+代償として、運用開始日より前の履歴は取れない。
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import datetime as dt
+import logging
+
+from sqlalchemy import case, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.collectors.http import CrawlError
+from app.collectors.yahoo_flea import FleaListing, YahooFleaCollector, YahooFleaError
+from app.models import Card, ListingStatus, SaleListing, SaleSource
+from app.services import conditions, matching, settings_store
+from app.services.sales_ingest import MatchingConfig
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_KEYWORD_SUFFIX = "日輪バトルスラッシュ"
+
+
+@dataclasses.dataclass
+class ScanResult:
+    cards_processed: int = 0
+    listings_found: int = 0
+    inserted: int = 0
+    updated: int = 0
+    adopted: int = 0
+    excluded: int = 0
+    cards_without_hits: list[str] = dataclasses.field(default_factory=list)
+    failed_cards: list[str] = dataclasses.field(default_factory=list)
+
+    def merge(self, other: "ScanResult") -> None:
+        self.cards_processed += other.cards_processed
+        self.listings_found += other.listings_found
+        self.inserted += other.inserted
+        self.updated += other.updated
+        self.adopted += other.adopted
+        self.excluded += other.excluded
+        self.cards_without_hits.extend(other.cards_without_hits)
+        self.failed_cards.extend(other.failed_cards)
+
+
+@dataclasses.dataclass
+class ResolveResult:
+    checked: int = 0
+    sold: int = 0
+    withdrawn: int = 0
+    still_open: int = 0
+    errors: int = 0
+    unknown_statuses: list[str] = dataclasses.field(default_factory=list)
+
+
+def search_keyword_for(card: Card) -> str:
+    """カードごとの検索キーワード。cards.search_keywords があればそれを優先する。"""
+    if card.search_keywords:
+        return card.search_keywords
+    parts = [card.card_id or "", card.name or "", DEFAULT_KEYWORD_SUFFIX]
+    if card.is_parallel:
+        parts.append("パラレル")
+    return " ".join(p for p in parts if p)
+
+
+def trackable_cards(db: Session, card_ids: list[str] | None = None) -> list[Card]:
+    stmt = (
+        select(Card)
+        .where(Card.is_active.is_(True), Card.card_id.is_not(None), Card.name.is_not(None))
+        .order_by(Card.card_id)
+    )
+    if card_ids:
+        stmt = stmt.where(Card.card_id.in_(card_ids))
+    return list(db.execute(stmt).scalars().all())
+
+
+# ---------------------------------------------------------------- 1. 販売中の記録
+
+
+def _upsert_open_listing(
+    db: Session,
+    *,
+    card: Card,
+    listing: FleaListing,
+    verdict: matching.MatchResult,
+    now: dt.datetime,
+    source_code: str,
+    mint_grades: tuple[str, ...] | None = None,
+) -> bool:
+    """戻り値: 新規なら True。"""
+    values = {
+        "source": source_code,
+        "external_id": listing.item_id,
+        "card_pk": card.id,
+        "url": listing.url,
+        "title": listing.title,
+        "description_excerpt": None,
+        "price": listing.price,
+        "sold_at": None,
+        "image_url": listing.thumbnail_url,
+        "item_condition": listing.condition,
+        "condition_grade": conditions.classify(listing.condition, mint_grades),
+        "match_score": verdict.score,
+        "is_adopted": verdict.is_adopted,
+        "exclusion_reason": verdict.exclusion_reason,
+        "listing_status": ListingStatus.OPEN,
+        "raw_status": listing.status,
+        "first_seen_at": now,
+        "last_seen_at": now,
+        "collected_at": now,
+        "raw": {"search": listing.raw, "match": verdict.details},
+    }
+
+    stmt = insert(SaleListing).values(**values)
+
+    # 1つの出品が複数カードの検索にヒットすることがある
+    # （例:「炭治郎 しのぶ 2枚セット」は A01-001 と A01-009 の両方で出てくる）。
+    # sale_listings は (source, external_id) が一意なので、後から走査したカードで
+    # 上書きしてしまうと、先に正しく紐づいていたカードから商品が消える。
+    # そこで「判定スコアが高いカードが勝つ」ようにする。
+    is_better = stmt.excluded.match_score > func.coalesce(SaleListing.match_score, -10000)
+
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[SaleListing.source, SaleListing.external_id],
+        set_={
+            # 出品そのものの事実（カードに依存しない）は毎回更新する
+            "url": stmt.excluded.url,
+            "title": stmt.excluded.title,
+            "price": stmt.excluded.price,  # 値下げがあるので毎回反映
+            "image_url": stmt.excluded.image_url,
+            "item_condition": stmt.excluded.item_condition,
+            "condition_grade": stmt.excluded.condition_grade,
+            "raw_status": stmt.excluded.raw_status,
+            "last_seen_at": stmt.excluded.last_seen_at,
+            "collected_at": stmt.excluded.collected_at,
+            # カードとの紐づけと判定結果は、スコアが上回ったときだけ差し替える
+            "card_pk": case((is_better, stmt.excluded.card_pk), else_=SaleListing.card_pk),
+            "match_score": case(
+                (is_better, stmt.excluded.match_score), else_=SaleListing.match_score
+            ),
+            "is_adopted": case(
+                (is_better, stmt.excluded.is_adopted), else_=SaleListing.is_adopted
+            ),
+            "exclusion_reason": case(
+                (is_better, stmt.excluded.exclusion_reason), else_=SaleListing.exclusion_reason
+            ),
+            "raw": case((is_better, stmt.excluded.raw), else_=SaleListing.raw),
+            # 初回発見日は上書きしない
+            "first_seen_at": func.coalesce(
+                SaleListing.first_seen_at, stmt.excluded.first_seen_at
+            ),
+            # 一度 sold と確定したものを open に戻さない
+            "listing_status": case(
+                (SaleListing.listing_status == ListingStatus.SOLD, ListingStatus.SOLD),
+                else_=stmt.excluded.listing_status,
+            ),
+        },
+    )
+    # xmax = 0 なら INSERT、それ以外は UPDATE
+    from sqlalchemy import text
+
+    row = db.execute(stmt.returning(text("(xmax = 0) AS inserted"))).first()
+    return bool(row[0]) if row else False
+
+
+def scan_card(
+    db: Session,
+    card: Card,
+    collector: YahooFleaCollector,
+    *,
+    config: MatchingConfig,
+    max_pages: int,
+    now: dt.datetime,
+    source_code: str = SaleSource.YAHOO_FLEA,
+    mint_grades: tuple[str, ...] | None = None,
+) -> ScanResult:
+    result = ScanResult(cards_processed=1)
+    keyword = search_keyword_for(card)
+
+    try:
+        listings = collector.search_all(keyword, max_pages=max_pages)
+    except (YahooFleaError, CrawlError) as exc:
+        # 1枚の失敗で全体を止めない（設計書 9章）
+        logger.warning("検索に失敗しました card=%s: %s", card.card_id, exc)
+        result.failed_cards.append(card.card_id or "")
+        return result
+
+    result.listings_found = len(listings)
+    if not listings:
+        result.cards_without_hits.append(card.card_id or "")
+        return result
+
+    criteria = matching.CardCriteria.from_card(card)
+    for listing in listings:
+        verdict = matching.evaluate(
+            criteria,
+            title=listing.title,
+            weights=config.weights,
+            threshold=config.threshold,
+            rarity_mismatch_excludes=config.rarity_mismatch_excludes,
+        )
+        inserted = _upsert_open_listing(
+            db,
+            card=card,
+            listing=listing,
+            verdict=verdict,
+            now=now,
+            source_code=source_code,
+            mint_grades=mint_grades,
+        )
+        if inserted:
+            result.inserted += 1
+        else:
+            result.updated += 1
+        if verdict.is_adopted:
+            result.adopted += 1
+        else:
+            result.excluded += 1
+
+    return result
+
+
+def scan_all(
+    db: Session,
+    collector: YahooFleaCollector,
+    *,
+    card_ids: list[str] | None = None,
+    max_pages: int | None = None,
+    source_code: str = SaleSource.YAHOO_FLEA,
+) -> ScanResult:
+    config = MatchingConfig.from_db(db)
+    pages = max_pages or int(settings_store.get_setting(db, "tracking.max_pages", 3))
+    # 完美品の線引きは設定から読む。走査のたびに付け直すので、
+    # 設定を変えれば翌日の実行で全出品の分類が更新される。
+    mint_grades = tuple(
+        settings_store.get_setting(
+            db, "condition.mint_grades", list(conditions.DEFAULT_MINT_GRADES)
+        )
+    )
+    now = dt.datetime.now(dt.timezone.utc)
+
+    total = ScanResult()
+    for card in trackable_cards(db, card_ids):
+        card_result = scan_card(
+            db,
+            card,
+            collector,
+            config=config,
+            max_pages=pages,
+            now=now,
+            source_code=source_code,
+            mint_grades=mint_grades,
+        )
+        total.merge(card_result)
+        # 途中で失敗しても、ここまでの取得結果を失わないようカード単位で確定させる
+        db.commit()
+        logger.info(
+            "%s: %d件（採用 %d / 除外 %d）",
+            card.card_id,
+            card_result.listings_found,
+            card_result.adopted,
+            card_result.excluded,
+        )
+    return total
+
+
+# ---------------------------------------------------------------- 2. 消えた出品の確認
+
+
+def stale_listings(
+    db: Session,
+    *,
+    source_code: str,
+    stale_hours: int,
+    limit: int,
+    now: dt.datetime,
+) -> list[SaleListing]:
+    """最後に検索で見えてから一定時間経った「販売中」の出品。"""
+    cutoff = now - dt.timedelta(hours=stale_hours)
+    stmt = (
+        select(SaleListing)
+        .where(
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.OPEN,
+            or_(SaleListing.last_seen_at.is_(None), SaleListing.last_seen_at < cutoff),
+        )
+        .order_by(SaleListing.last_seen_at.asc().nulls_first())
+        .limit(limit)
+    )
+    return list(db.execute(stmt).scalars().all())
+
+
+def resolve_stale(
+    db: Session,
+    collector: YahooFleaCollector,
+    *,
+    source_code: str = SaleSource.YAHOO_FLEA,
+    stale_hours: int | None = None,
+    batch_size: int | None = None,
+) -> ResolveResult:
+    """消えた出品を個別ページで確認し、売却済みかどうかを確定させる。"""
+    # 走査で見つかった出品は last_seen_at が更新されるので、閾値は実行間隔より
+    # 十分小さくしておく（大きすぎると、消えた出品の確認が翌日以降にずれ込む）
+    hours = stale_hours or int(settings_store.get_setting(db, "tracking.stale_hours", 6))
+    limit = batch_size or int(settings_store.get_setting(db, "tracking.resolve_batch_size", 120))
+    now = dt.datetime.now(dt.timezone.utc)
+
+    result = ResolveResult()
+    targets = stale_listings(
+        db, source_code=source_code, stale_hours=hours, limit=limit, now=now
+    )
+    logger.info("確認対象の出品: %d 件", len(targets))
+
+    for listing in targets:
+        result.checked += 1
+        try:
+            detail = collector.fetch_item(listing.external_id)
+        except Exception as exc:  # noqa: BLE001 - 1件の失敗で止めない
+            result.errors += 1
+            logger.warning("商品ページの取得に失敗 item=%s: %s", listing.external_id, exc)
+            continue
+
+        if detail is None:
+            # ページごと消えている＝取り消し等。売れたとは断定できない。
+            listing.listing_status = ListingStatus.WITHDRAWN
+            listing.resolved_at = now
+            result.withdrawn += 1
+            continue
+
+        listing.raw_status = detail.status
+        if detail.is_sold:
+            listing.listing_status = ListingStatus.SOLD
+            listing.resolved_at = now
+            if detail.price:
+                listing.price = detail.price
+            # 売却日時は最終更新日時で近似する（正確な成約時刻は公開されていない）
+            listing.sold_at = detail.update_date or now
+            result.sold += 1
+        elif detail.is_open:
+            # まだ売れていない（検索に出てこなかっただけ）
+            listing.last_seen_at = now
+            result.still_open += 1
+        else:
+            result.unknown_statuses.append(f"{listing.external_id}:{detail.status}")
+            listing.last_seen_at = now
+
+    db.flush()
+    return result

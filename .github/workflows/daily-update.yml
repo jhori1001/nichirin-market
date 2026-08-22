@@ -1,0 +1,88 @@
+name: 日次更新
+
+# 毎日 02:00 (日本時間) にデータを更新する。
+# GitHub のサーバーで動くので、自分のPCが起動していなくても実行される。
+#
+# 必要な設定（GitHub のリポジトリ設定 > Secrets and variables > Actions）:
+#   DATABASE_URL   クラウドPostgreSQLの接続文字列
+#                  例: postgresql+psycopg://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/nichirin?sslmode=require
+#   CRAWLER_UA     相手サイトに名乗るUser-Agent（連絡先を入れておくと親切）
+
+on:
+  schedule:
+    # GitHub Actions のcronはUTC。17:00 UTC = 翌02:00 JST
+    - cron: "0 17 * * *"
+  # 手動でも流せるようにしておく（初回テスト用）
+  workflow_dispatch:
+
+# 同時に複数走らないようにする（相手サイトへの二重アクセスを防ぐ）
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CRAWLER_USER_AGENT: ${{ secrets.CRAWLER_UA }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - name: ソースを取得
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 を用意
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: 依存パッケージをインストール
+        run: pip install -r requirements.txt
+
+      - name: 接続確認
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          with create_engine(settings.database_url).connect() as c:
+              print("PostgreSQL:", c.execute(text("select version()")).scalar_one()[:40])
+          PY
+
+      - name: DBマイグレーション
+        run: alembic upgrade head
+
+      - name: KONAMI公式カードリストを確認
+        # 画像はローカルPCに置いてあるので、ここではダウンロードしない
+        run: python -m app.jobs.crawl_konami --skip-images
+
+      - name: Yahoo!フリマの出品を追跡して相場を計算
+        run: python -m app.jobs.track_yahoo_flea
+
+      - name: 結果を表示
+        if: always()
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          sql = """
+            select
+              (select count(*) from cards) as cards,
+              (select count(*) from sale_listings where listing_status='open') as open_listings,
+              (select count(*) from sale_listings where listing_status='sold') as sold,
+              (select count(*) from daily_prices where median_price is not null) as priced
+          """
+          with create_engine(settings.database_url).connect() as c:
+              row = c.execute(text(sql)).one()
+              print(f"カード {row.cards} / 販売中 {row.open_listings} / 売却済み {row.sold} / 相場 {row.priced}")
+          PY

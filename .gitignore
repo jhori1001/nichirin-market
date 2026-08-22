@@ -1,0 +1,14 @@
+.env
+storage/
+backend/data/*.csv
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.next/
+*.log
+!backend/data/sales_import_sample.csv
+storage/imports/
+!backend/data/card_master_seed.csv
+!backend/data/card_list_reference.csv
+logs/

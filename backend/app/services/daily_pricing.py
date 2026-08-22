@@ -1,0 +1,224 @@
+"""日次相場の算出と保存（設計書 11章）。
+
+sale_listings（採用済み）→ 外れ値除去 → 統計量 → daily_prices に upsert。
+
+外れ値かどうかは「その日にどの30件を見たか」で変わる日付依存の判断なので、
+sale_listings.exclusion_reason には書き戻さない。
+sale_listings.is_adopted はあくまで商品判定（matching）の結果を表す。
+外れ値の件数は daily_prices.excluded_count に合算して記録する。
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import datetime as dt
+import logging
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, nulls_last, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models import BuybackPrice, BuybackStatus, Card, DailyPrice, ListingStatus, SaleListing
+from app.services import conditions, pricing, settings_store
+
+logger = logging.getLogger(__name__)
+
+
+@dataclasses.dataclass
+class ComputeResult:
+    target_date: dt.date | None = None
+    cards_processed: int = 0
+    with_price: int = 0
+    without_price: int = 0
+    total_samples: int = 0
+    total_excluded: int = 0
+
+
+def today_jst() -> dt.date:
+    return dt.datetime.now(ZoneInfo(settings.tz)).date()
+
+
+def _grade_filter(stmt, grade: str):
+    """状態での絞り込み。all のときは全部（状態不明も含む）。"""
+    if grade == conditions.GRADE_ALL:
+        return stmt
+    return stmt.where(SaleListing.condition_grade == grade)
+
+
+def _adopted_prices(
+    db: Session, card_pk: int, source_code: str, limit: int, grade: str = conditions.GRADE_ALL
+) -> list[int]:
+    """相場計算に使う価格を新しい順に。
+
+    「売却済み(sold)」かつ「判定で採用された」ものだけを使う。
+    販売中(open)は出品価格でしかないので、成約相場には混ぜない。
+    """
+    stmt = (
+        select(SaleListing.price)
+        .where(
+            SaleListing.card_pk == card_pk,
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.is_adopted.is_(True),
+        )
+    )
+    stmt = _grade_filter(stmt, grade).order_by(
+        nulls_last(SaleListing.sold_at.desc()), SaleListing.id.desc()
+    ).limit(limit)
+    return list(db.execute(stmt).scalars().all())
+
+
+def _excluded_count(
+    db: Session, card_pk: int, source_code: str, grade: str = conditions.GRADE_ALL
+) -> int:
+    """売却済みだったが判定で落とした件数（セット品など）。"""
+    stmt = (
+        select(func.count())
+        .select_from(SaleListing)
+        .where(
+            SaleListing.card_pk == card_pk,
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.is_adopted.is_(False),
+        )
+    )
+    return db.execute(_grade_filter(stmt, grade)).scalar_one()
+
+
+def _asking_stats(
+    db: Session, card_pk: int, source_code: str, grade: str = conditions.GRADE_ALL
+) -> tuple[int | None, int]:
+    """販売中の最安値と件数。成約データが溜まるまでの目安として使う。"""
+    stmt = (
+        select(func.min(SaleListing.price), func.count())
+        .where(
+            SaleListing.card_pk == card_pk,
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.OPEN,
+            SaleListing.is_adopted.is_(True),
+        )
+    )
+    row = db.execute(_grade_filter(stmt, grade)).one()
+    return row[0], row[1]
+
+
+def _latest_buyback(db: Session, card_pk: int, target_date: dt.date) -> int | None:
+    """グラフ用に daily_prices へ写す駿河屋買取価格（Phase 3 で埋まる）。"""
+    stmt = (
+        select(BuybackPrice.price)
+        .where(
+            BuybackPrice.card_pk == card_pk,
+            BuybackPrice.date <= target_date,
+            BuybackPrice.status == BuybackStatus.PUBLISHED,
+            BuybackPrice.price.is_not(None),
+        )
+        .order_by(BuybackPrice.date.desc())
+        .limit(1)
+    )
+    return db.execute(stmt).scalars().first()
+
+
+def compute_for_card(
+    db: Session,
+    card: Card,
+    *,
+    source_code: str,
+    target_date: dt.date,
+    config: pricing.PricingConfig,
+) -> pricing.PriceStats:
+    """1カードぶんの日次相場を、状態別に3行（すべて/完美品/傷あり）保存する。
+
+    同じカードでも「新品」と「やや傷や汚れあり」では価格が大きく違うため、
+    1つの中央値に混ぜると実態とずれる。呼び出し元には「すべて」の統計を返す。
+    """
+    buyback = _latest_buyback(db, card.id, target_date)
+    all_stats: pricing.PriceStats | None = None
+
+    for grade in conditions.PRICED_GRADES:
+        prices = _adopted_prices(db, card.id, source_code, config.max_scan_items, grade)
+        stats = pricing.compute_price_stats(prices, config)
+        excluded = _excluded_count(db, card.id, source_code, grade) + stats.outlier_count
+        lowest_asking, asking_count = _asking_stats(db, card.id, source_code, grade)
+
+        values = {
+            "card_pk": card.id,
+            "date": target_date,
+            "source": source_code,
+            "condition_grade": grade,
+            "average_price": stats.average_price,
+            "median_price": stats.median_price,
+            "min_price": stats.min_price,
+            "max_price": stats.max_price,
+            "sample_count": stats.sample_count,
+            "excluded_count": excluded,
+            "confidence": settings_store.confidence_label(db, stats.sample_count),
+            "lowest_asking_price": lowest_asking,
+            "asking_count": asking_count,
+            # 買取価格は状態を区別しないので、どの行にも同じ値を入れる
+            "surugaya_buy_price": buyback,
+            "updated_at": func.now(),
+        }
+
+        stmt = insert(DailyPrice).values(**values)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[
+                DailyPrice.card_pk,
+                DailyPrice.date,
+                DailyPrice.source,
+                DailyPrice.condition_grade,
+            ],
+            set_={
+                key: stmt.excluded[key]
+                for key in values
+                if key not in {"card_pk", "date", "source", "condition_grade"}
+            },
+        )
+        db.execute(stmt)
+
+        if grade == conditions.GRADE_ALL:
+            all_stats = stats
+
+    assert all_stats is not None
+    return all_stats
+
+
+def compute_all(
+    db: Session,
+    *,
+    source_code: str = "manual",
+    target_date: dt.date | None = None,
+    card_ids: list[str] | None = None,
+) -> ComputeResult:
+    target_date = target_date or today_jst()
+    config = pricing.PricingConfig.from_settings(
+        lambda key, default: settings_store.get_setting(db, key, default)
+    )
+
+    stmt = select(Card).where(Card.is_active.is_(True), Card.card_id.is_not(None))
+    if card_ids:
+        stmt = stmt.where(Card.card_id.in_(card_ids))
+    cards = list(db.execute(stmt.order_by(Card.card_id)).scalars().all())
+
+    result = ComputeResult(target_date=target_date)
+    for card in cards:
+        stats = compute_for_card(
+            db, card, source_code=source_code, target_date=target_date, config=config
+        )
+        result.cards_processed += 1
+        result.total_samples += stats.sample_count
+        result.total_excluded += stats.outlier_count
+        if stats.median_price is None:
+            result.without_price += 1
+        else:
+            result.with_price += 1
+
+    db.flush()
+    logger.info(
+        "日次相場を算出しました date=%s cards=%d 相場あり=%d",
+        target_date,
+        result.cards_processed,
+        result.with_price,
+    )
+    return result

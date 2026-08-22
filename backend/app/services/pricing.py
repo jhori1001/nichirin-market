@@ -1,0 +1,135 @@
+"""相場計算アルゴリズム（設計書 11章）。
+
+外れ値除去は IQR 法 + 中央値レシオガードの二段構え。
+係数はすべて引数（＝app_settings 由来）で受け取り、ハードコードしない。
+DBに依存しない純粋関数なので単体テストできる。
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import statistics
+
+# サンプルがこれ未満のときは IQR が不安定なので外れ値除去をしない
+MIN_SAMPLES_FOR_OUTLIER_REMOVAL = 4
+
+
+@dataclasses.dataclass(frozen=True)
+class PricingConfig:
+    iqr_multiplier: float = 1.5
+    median_lower_ratio: float = 0.5
+    median_upper_ratio: float = 2.0
+    target_samples: int = 30
+    max_scan_items: int = 120
+
+    @classmethod
+    def from_settings(cls, get) -> "PricingConfig":
+        """settings_store.get_setting を渡して DB の値から組み立てる。"""
+        return cls(
+            iqr_multiplier=float(get("pricing.iqr_multiplier", 1.5)),
+            median_lower_ratio=float(get("pricing.median_lower_ratio", 0.5)),
+            median_upper_ratio=float(get("pricing.median_upper_ratio", 2.0)),
+            target_samples=int(get("pricing.target_samples", 30)),
+            max_scan_items=int(get("pricing.max_scan_items", 120)),
+        )
+
+
+@dataclasses.dataclass
+class OutlierResult:
+    kept: list[int]
+    removed: list[int]
+    lower_bound: float | None
+    upper_bound: float | None
+
+
+@dataclasses.dataclass
+class PriceStats:
+    average_price: int | None
+    median_price: int | None
+    min_price: int | None
+    max_price: int | None
+    sample_count: int
+    outlier_count: int
+    lower_bound: float | None = None
+    upper_bound: float | None = None
+
+
+def quartiles(values: list[int]) -> tuple[float, float]:
+    """線形補間による Q1 / Q3。"""
+    ordered = sorted(values)
+    q1, _q2, q3 = statistics.quantiles(ordered, n=4, method="inclusive")
+    return q1, q3
+
+
+def remove_outliers(values: list[int], config: PricingConfig) -> OutlierResult:
+    """IQR 法 + 中央値レシオガード。
+
+    サンプルが少ないときに除去しすぎて0件になる事故を防ぐため、
+    4件未満では除去自体を行わない。
+    """
+    if len(values) < MIN_SAMPLES_FOR_OUTLIER_REMOVAL:
+        return OutlierResult(kept=list(values), removed=[], lower_bound=None, upper_bound=None)
+
+    median = statistics.median(values)
+    q1, q3 = quartiles(values)
+    iqr = q3 - q1
+
+    lower = q1 - config.iqr_multiplier * iqr
+    upper = q3 + config.iqr_multiplier * iqr
+
+    # 中央値から極端に離れた価格は、IQRが広くても落とす
+    lower = max(lower, median * config.median_lower_ratio)
+    upper = min(upper, median * config.median_upper_ratio)
+
+    kept = [v for v in values if lower <= v <= upper]
+    removed = [v for v in values if v < lower or v > upper]
+
+    # 全部落ちてしまった場合は除去しなかったことにする（安全弁）
+    if not kept:
+        return OutlierResult(kept=list(values), removed=[], lower_bound=lower, upper_bound=upper)
+
+    return OutlierResult(kept=kept, removed=removed, lower_bound=lower, upper_bound=upper)
+
+
+def compute_price_stats(values: list[int], config: PricingConfig | None = None) -> PriceStats:
+    """採用済み価格リストから日次相場を算出する。
+
+    「現在相場」は中央値。平均は補助情報。
+    """
+    config = config or PricingConfig()
+
+    if not values:
+        return PriceStats(
+            average_price=None,
+            median_price=None,
+            min_price=None,
+            max_price=None,
+            sample_count=0,
+            outlier_count=0,
+        )
+
+    # 目標件数まで（新しい順に渡される前提で）先頭を使う
+    target = values[: config.target_samples]
+    outliers = remove_outliers(target, config)
+    kept = outliers.kept
+
+    return PriceStats(
+        average_price=round(statistics.fmean(kept)),
+        median_price=round(statistics.median(kept)),
+        min_price=min(kept),
+        max_price=max(kept),
+        sample_count=len(kept),
+        outlier_count=len(outliers.removed),
+        lower_bound=outliers.lower_bound,
+        upper_bound=outliers.upper_bound,
+    )
+
+
+def day_over_day(today_median: int | None, prev_median: int | None) -> tuple[int | None, float | None, str]:
+    """前日比（要件14）。(差額, 比率%, 表示ラベル) を返す。"""
+    if not today_median or not prev_median:
+        return None, None, "比較データなし"
+    diff = today_median - prev_median
+    ratio = round(diff / prev_median * 100, 1)
+    sign = "+" if diff >= 0 else ""
+    return diff, ratio, f"{sign}{diff:,}円 ({sign}{ratio}%)"
