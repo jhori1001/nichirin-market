@@ -12,3 +12,4 @@ storage/imports/
 !backend/data/card_master_seed.csv
 !backend/data/card_list_reference.csv
 logs/
+scripts/local.config.ps1
