@@ -1,6 +1,6 @@
 name: 日次更新
 
-# 毎日 02:00 (日本時間) にデータを更新する。
+# 毎日 00:00 (日本時間) にデータを更新する。
 # GitHub のサーバーで動くので、自分のPCが起動していなくても実行される。
 #
 # 必要な設定（GitHub のリポジトリ設定 > Secrets and variables > Actions）:
@@ -10,8 +10,8 @@ name: 日次更新
 
 on:
   schedule:
-    # GitHub Actions のcronはUTC。17:00 UTC = 翌02:00 JST
-    - cron: "0 17 * * *"
+    # GitHub Actions のcronはUTC。15:00 UTC = 翌00:00 JST
+    - cron: "0 15 * * *"
   # 手動でも流せるようにしておく（初回テスト用）
   workflow_dispatch:
 
