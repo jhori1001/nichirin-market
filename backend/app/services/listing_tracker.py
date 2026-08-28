@@ -101,6 +101,10 @@ def _upsert_open_listing(
     mint_grades: tuple[str, ...] | None = None,
 ) -> bool:
     """戻り値: 新規なら True。"""
+    # 検索結果が最初から SOLD を返してくることがある。これを OPEN で保存すると
+    # 販売中として表示され続けるうえ、相場計算（sold のみ対象）からも漏れる。
+    # 消えるのを待たずに、ここで売却済みとして確定させる。
+    is_sold = listing.is_sold
     values = {
         "source": source_code,
         "external_id": listing.item_id,
@@ -109,14 +113,14 @@ def _upsert_open_listing(
         "title": listing.title,
         "description_excerpt": None,
         "price": listing.price,
-        "sold_at": None,
+        "sold_at": now if is_sold else None,
         "image_url": listing.thumbnail_url,
         "item_condition": listing.condition,
         "condition_grade": conditions.classify(listing.condition, mint_grades),
         "match_score": verdict.score,
         "is_adopted": verdict.is_adopted,
         "exclusion_reason": verdict.exclusion_reason,
-        "listing_status": ListingStatus.OPEN,
+        "listing_status": ListingStatus.SOLD if is_sold else ListingStatus.OPEN,
         "raw_status": listing.status,
         "first_seen_at": now,
         "last_seen_at": now,
@@ -167,6 +171,8 @@ def _upsert_open_listing(
                 (SaleListing.listing_status == ListingStatus.SOLD, ListingStatus.SOLD),
                 else_=stmt.excluded.listing_status,
             ),
+            # 販売中→売却済みに変わったときだけ入れる。確定済みの日時は上書きしない
+            "sold_at": func.coalesce(SaleListing.sold_at, stmt.excluded.sold_at),
         },
     )
     # xmax = 0 なら INSERT、それ以外は UPDATE

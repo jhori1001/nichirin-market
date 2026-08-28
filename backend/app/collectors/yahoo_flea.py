@@ -82,6 +82,15 @@ class FleaListing:
     def is_open(self) -> bool:
         return self.status == STATUS_OPEN
 
+    @property
+    def is_sold(self) -> bool:
+        """検索結果の時点で売却済みと分かるか。
+
+        Yahoo!フリマの検索は売り切れの出品も返してくる（禁止されているのは
+        「売却済みだけに絞り込む」検索であって、結果に混ざること自体ではない）。
+        """
+        return (self.status or "").upper() in SOLD_STATUSES
+
 
 @dataclasses.dataclass
 class FleaItemDetail:
