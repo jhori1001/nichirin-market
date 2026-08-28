@@ -1,4 +1,3 @@
-import { PUBLIC_BASE } from "@/lib/api";
 import type { CardSummary } from "@/lib/types";
 
 type ThumbCard = Pick<
@@ -24,14 +23,13 @@ export function isLandscape(card: Pick<CardSummary, "card_type">): boolean {
 /**
  * カード画像。
  *
- * APIのサムネイル生成エンドポイントを使う（元画像は1枚300〜450KBあり、
- * 一覧で60枚並べると重いため）。幅400pxで1枚30KB程度になる。
- * 公開時に自前配信をやめる場合は、ここのURLを差し替えるだけで全画面に反映される。
+ * 公式の画像URLをそのまま参照する。以前は FastAPI が縮小して自前配信していたが、
+ * 一般公開するにあたり自前配信をやめた（README 9章の方針）。
+ *
+ * 引数の width は受け取るだけで使っていない。公式URLはサイズを指定できないため。
+ * 元画像は1枚300〜450KBあるので、一覧では loading="lazy" で読み込みを遅らせている。
  */
-export function thumbUrl(card: ThumbCard, width = 400): string | null {
-  if (card.konami_image_key) {
-    return `${PUBLIC_BASE}/api/images/${card.konami_image_key}?side=front&w=${width}`;
-  }
+export function thumbUrl(card: ThumbCard, _width = 400): string | null {
   return card.image_front_url;
 }
 

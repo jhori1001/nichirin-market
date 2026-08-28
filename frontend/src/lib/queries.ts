@@ -1,0 +1,553 @@
+// backend/app/api/cards.py と admin.py の問い合わせを移植したもの。
+//
+// Vercel は Python を動かせないため、画面から直接DBを読む。
+// 返す形は types.ts（= backend/app/schemas.py）と同じに保つこと。
+// 判定・相場計算そのものは今までどおり Python 側（GitHub Actions）が担当し、
+// ここは出来上がった結果を読むだけ。
+
+import { query } from "@/lib/db";
+import type {
+  BatchOut,
+  CardListResponse,
+  CardSummary,
+  ConditionGrade,
+  ConditionPrice,
+  CrawlLogOut,
+  MasterStatus,
+  PriceHistoryResponse,
+  PricePoint,
+  SaleListingOut,
+  SalesResponse,
+} from "@/lib/types";
+
+// ---------------------------------------------------------------- 定数
+
+const GRADE_ALL = "all";
+const PRICED_GRADES: ConditionGrade[] = ["all", "mint", "damaged"];
+
+const GRADE_LABEL: Record<string, string> = {
+  all: "すべて",
+  mint: "完美品",
+  damaged: "傷あり",
+  unknown: "状態不明",
+};
+
+// Yahoo!フリマの状態コード → 表示名（services/conditions.py と同じ）
+const CONDITION_LABEL: Record<string, string> = {
+  new: "新品、未使用",
+  used10: "未使用に近い",
+  used20: "目立った傷や汚れなし",
+  used40: "やや傷や汚れあり",
+  used60: "傷や汚れあり",
+  used80: "全体的に状態が悪い",
+};
+
+export const SORT_KEYS = [
+  "card_id",
+  "price_desc",
+  "price_asc",
+  "change_desc",
+  "change_asc",
+  "buyback_desc",
+  "recent",
+] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+
+const PRICE_SORTS = new Set<string>([
+  "price_desc",
+  "price_asc",
+  "change_desc",
+  "change_asc",
+  "buyback_desc",
+]);
+
+const RANGE_DAYS: Record<string, number | null> = { "7d": 7, "30d": 30, "90d": 90, all: null };
+
+const CARD_COLUMNS = `
+  id, konami_image_key, card_id, name, rarity, is_parallel, card_type, battle_type,
+  series, image_front_url, image_front_path, official_url, is_active,
+  first_seen_at, last_seen_at
+`;
+
+// ---------------------------------------------------------------- 行の型
+
+type CardRow = {
+  id: number;
+  konami_image_key: string;
+  card_id: string | null;
+  name: string | null;
+  rarity: string | null;
+  is_parallel: boolean;
+  card_type: string;
+  battle_type: string | null;
+  series: string | null;
+  image_front_url: string | null;
+  image_front_path: string | null;
+  official_url: string | null;
+  is_active: boolean;
+  first_seen_at: string;
+  last_seen_at: string;
+};
+
+type PriceRow = {
+  card_pk: number;
+  date: string;
+  source: string;
+  condition_grade: string;
+  average_price: number | null;
+  median_price: number | null;
+  min_price: number | null;
+  max_price: number | null;
+  sample_count: number;
+  excluded_count: number;
+  confidence: string | null;
+  lowest_asking_price: number | null;
+  asking_count: number;
+  surugaya_buy_price: number | null;
+};
+
+/** card_pk → 状態 → その日の相場 */
+type PriceMap = Map<number, Map<string, PriceRow>>;
+
+// ---------------------------------------------------------------- 相場の取得
+
+/**
+ * カードごと・状態ごとの最新 daily_prices。
+ *
+ * 最新日は「すべて(all)」の行で決め、その日の全状態の行をまとめて取る
+ * （状態によって最終更新日がずれないようにするため）。
+ */
+async function latestPrices(cardIds: number[]): Promise<PriceMap> {
+  if (cardIds.length === 0) return new Map();
+
+  const rows = await query<PriceRow>(
+    `
+    with latest as (
+      select card_pk, max(date) as max_date
+        from daily_prices
+       where card_pk = any($1::int[])
+         and condition_grade = $2
+       group by card_pk
+    )
+    select d.*
+      from daily_prices d
+      join latest l on l.card_pk = d.card_pk and l.max_date = d.date
+    `,
+    [cardIds, GRADE_ALL],
+  );
+  return groupByCardAndGrade(rows);
+}
+
+/**
+ * 前日データ。前日比の計算に使う。
+ *
+ * カードごとに引くとDBへの往復が枚数ぶん発生する（クラウドDBだと1往復が
+ * 数十msかかる）ので、1回のクエリでまとめて取る。
+ */
+async function prevPrices(cardIds: number[]): Promise<PriceMap> {
+  if (cardIds.length === 0) return new Map();
+
+  const rows = await query<PriceRow>(
+    `
+    with latest as (
+      select card_pk, max(date) as max_date
+        from daily_prices
+       where card_pk = any($1::int[])
+         and condition_grade = $2
+       group by card_pk
+    ),
+    base as (
+      select d.card_pk, d.date, d.source
+        from daily_prices d
+        join latest l on l.card_pk = d.card_pk and l.max_date = d.date
+       where d.condition_grade = $2
+    )
+    select p.*
+      from daily_prices p
+      join base b
+        on p.card_pk = b.card_pk
+       and p.date = b.date - 1
+       and p.source = b.source
+    `,
+    [cardIds, GRADE_ALL],
+  );
+  return groupByCardAndGrade(rows);
+}
+
+function groupByCardAndGrade(rows: PriceRow[]): PriceMap {
+  const map: PriceMap = new Map();
+  for (const row of rows) {
+    let byGrade = map.get(row.card_pk);
+    if (!byGrade) {
+      byGrade = new Map();
+      map.set(row.card_pk, byGrade);
+    }
+    byGrade.set(row.condition_grade, row);
+  }
+  return map;
+}
+
+// ---------------------------------------------------------------- 組み立て
+
+function conditionPrice(
+  grade: ConditionGrade,
+  today: PriceRow | undefined,
+  prev: PriceRow | undefined,
+): ConditionPrice {
+  const item: ConditionPrice = {
+    grade,
+    label: GRADE_LABEL[grade] ?? grade,
+    median_price: today?.median_price ?? null,
+    average_price: today?.average_price ?? null,
+    lowest_asking_price: today?.lowest_asking_price ?? null,
+    sample_count: today?.sample_count ?? 0,
+    asking_count: today?.asking_count ?? 0,
+    confidence: today?.confidence ?? null,
+    diff_amount: null,
+    diff_ratio: null,
+    diff_label: "",
+  };
+
+  // 前日比は、大きく表示している数字（平均）と同じ指標で出す。
+  // ここが中央値だと、上の金額と増減の説明が食い違って見える。
+  const todayValue = today?.average_price ?? null;
+  const prevValue = prev?.average_price ?? null;
+  if (todayValue !== null && prevValue) {
+    const amount = todayValue - prevValue;
+    const ratio = Math.round((amount / prevValue) * 1000) / 10;
+    const sign = amount >= 0 ? "+" : "";
+    item.diff_amount = amount;
+    item.diff_ratio = ratio;
+    item.diff_label = `${sign}${amount.toLocaleString("ja-JP")}円 (${sign}${ratio.toFixed(1)}%)`;
+  }
+  return item;
+}
+
+function toSummary(
+  card: CardRow,
+  latest: Map<string, PriceRow> | undefined,
+  prev: Map<string, PriceRow> | undefined,
+): CardSummary {
+  const conditions = PRICED_GRADES.map((grade) =>
+    conditionPrice(grade, latest?.get(grade), prev?.get(grade)),
+  );
+  const overall = conditions.find((c) => c.grade === GRADE_ALL) ?? null;
+  const todayAll = latest?.get(GRADE_ALL);
+
+  return {
+    id: card.id,
+    konami_image_key: card.konami_image_key,
+    card_id: card.card_id,
+    name: card.name,
+    rarity: card.rarity,
+    is_parallel: card.is_parallel,
+    card_type: card.card_type,
+    battle_type: card.battle_type,
+    series: card.series,
+    image_front_url: card.image_front_url,
+    image_front_path: card.image_front_path,
+    official_url: card.official_url,
+    is_active: card.is_active,
+    // models.Card の同名プロパティと同じ判定
+    is_master_complete: Boolean(card.card_id && card.name),
+    first_seen_at: card.first_seen_at,
+    last_seen_at: card.last_seen_at,
+
+    // 上位の項目は「すべて」の値
+    median_price: overall?.median_price ?? null,
+    average_price: overall?.average_price ?? null,
+    sample_count: overall?.sample_count ?? null,
+    confidence: overall?.confidence ?? null,
+    surugaya_buy_price: todayAll?.surugaya_buy_price ?? null,
+    lowest_asking_price: overall?.lowest_asking_price ?? null,
+    asking_count: overall?.asking_count ?? null,
+    price_date: todayAll?.date ?? null,
+    diff_amount: overall?.diff_amount ?? null,
+    diff_ratio: overall?.diff_ratio ?? null,
+    diff_label: overall?.diff_label ?? "",
+
+    conditions,
+  };
+}
+
+async function summarize(cards: CardRow[]): Promise<CardSummary[]> {
+  const ids = cards.map((c) => c.id);
+  const [latest, prev] = await Promise.all([latestPrices(ids), prevPrices(ids)]);
+  return cards.map((c) => toSummary(c, latest.get(c.id), prev.get(c.id)));
+}
+
+// ---------------------------------------------------------------- 一覧
+
+export type CardListParams = {
+  q?: string | null;
+  series?: string | null;
+  rarity?: string | null;
+  card_type?: string | null;
+  is_parallel?: boolean | null;
+  include_inactive?: boolean;
+  sort?: string;
+  page?: number;
+  per_page?: number;
+};
+
+export async function getCards(params: CardListParams = {}): Promise<CardListResponse> {
+  const sort = (SORT_KEYS as readonly string[]).includes(params.sort ?? "")
+    ? (params.sort as SortKey)
+    : "card_id";
+  const page = Math.max(1, params.page ?? 1);
+  const perPage = Math.min(200, Math.max(1, params.per_page ?? 50));
+
+  const where: string[] = [];
+  const values: unknown[] = [];
+  /** 値を1つ積んで、その位置（$1 など）を返す。 */
+  const bind = (value: unknown): string => {
+    values.push(value);
+    return `$${values.length}`;
+  };
+
+  if (!params.include_inactive) where.push("is_active is true");
+  if (params.q) {
+    // 同じ値を2箇所で使うので、位置を1つだけ取って使い回す
+    const p = bind(`%${params.q}%`);
+    where.push(`(name ilike ${p} or card_id ilike ${p})`);
+  }
+  if (params.series) where.push(`series = ${bind(params.series)}`);
+  if (params.rarity) where.push(`rarity = ${bind(params.rarity)}`);
+  if (params.card_type) where.push(`card_type = ${bind(params.card_type)}`);
+  if (params.is_parallel !== undefined && params.is_parallel !== null) {
+    where.push(`is_parallel = ${bind(params.is_parallel)}`);
+  }
+
+  const whereSql = where.length ? "where " + where.join(" and ") : "";
+
+  const totalRows = await query<{ total: number }>(
+    `select count(*)::int as total from cards ${whereSql}`,
+    values,
+  );
+  const total = totalRows[0]?.total ?? 0;
+
+  const orderSql =
+    sort === "recent"
+      ? "order by first_seen_at desc"
+      : "order by (card_id is null), card_id, konami_image_key";
+
+  // 相場に依存しない並びはSQLで、相場に依存する並びは取得後に組み立ててから行う
+  let cards: CardRow[];
+  if (PRICE_SORTS.has(sort)) {
+    cards = await query<CardRow>(`select ${CARD_COLUMNS} from cards ${whereSql} ${orderSql}`, values);
+  } else {
+    cards = await query<CardRow>(
+      `select ${CARD_COLUMNS} from cards ${whereSql} ${orderSql} offset $${values.length + 1} limit $${values.length + 2}`,
+      [...values, (page - 1) * perPage, perPage],
+    );
+  }
+
+  let items = await summarize(cards);
+
+  if (PRICE_SORTS.has(sort)) {
+    const valueOf = (item: CardSummary): number | null => {
+      if (sort === "price_desc" || sort === "price_asc") return item.average_price;
+      if (sort === "buyback_desc") return item.surugaya_buy_price;
+      return item.diff_ratio;
+    };
+    const descending = sort.endsWith("_desc");
+    items.sort((a, b) => {
+      const av = valueOf(a);
+      const bv = valueOf(b);
+      // 値なしは常に末尾へ
+      if (av === null && bv === null) return 0;
+      if (av === null) return 1;
+      if (bv === null) return -1;
+      return descending ? bv - av : av - bv;
+    });
+    items = items.slice((page - 1) * perPage, page * perPage);
+  }
+
+  return { total, page, per_page: perPage, items };
+}
+
+// ---------------------------------------------------------------- 詳細
+
+/** card_id（A01-001）でも konami_image_key でも内部IDでも引けるようにする。 */
+async function resolveCard(identifier: string): Promise<CardRow | null> {
+  const numeric = /^\d+$/.test(identifier) ? Number(identifier) : -1;
+  const rows = await query<CardRow>(
+    `select ${CARD_COLUMNS} from cards
+      where card_id = $1 or konami_image_key = $1 or id = $2
+      limit 1`,
+    [identifier, numeric],
+  );
+  return rows[0] ?? null;
+}
+
+export async function getCard(identifier: string): Promise<CardSummary | null> {
+  const card = await resolveCard(identifier);
+  if (!card) return null;
+  const [summary] = await summarize([card]);
+  return summary;
+}
+
+export async function getPriceHistory(
+  identifier: string,
+  options: { range?: string; source?: string; condition?: string } = {},
+): Promise<PriceHistoryResponse | null> {
+  const range = options.range && range_ok(options.range) ? options.range : "30d";
+  const source = options.source ?? "yahoo_flea";
+  const condition = (PRICED_GRADES as string[]).includes(options.condition ?? "")
+    ? (options.condition as string)
+    : GRADE_ALL;
+
+  const card = await resolveCard(identifier);
+  if (!card) return null;
+
+  const days = RANGE_DAYS[range];
+  const values: unknown[] = [card.id, source, condition];
+  let sinceSql = "";
+  if (days !== null && days !== undefined) {
+    // 相場の日付は日本時間で付けているので、絞り込みもJSTの今日を基準にする
+    sinceSql = `and date >= (timezone('Asia/Tokyo', now())::date - ($4::int - 1))`;
+    values.push(days);
+  }
+
+  const points = await query<PricePoint>(
+    `select date, median_price, average_price, min_price, max_price, sample_count,
+            excluded_count, confidence, lowest_asking_price, asking_count,
+            condition_grade, surugaya_buy_price
+       from daily_prices
+      where card_pk = $1 and source = $2 and condition_grade = $3 ${sinceSql}
+      order by date`,
+    values,
+  );
+
+  return {
+    card_id: card.card_id,
+    konami_image_key: card.konami_image_key,
+    source,
+    condition_grade: condition,
+    range,
+    points,
+  };
+}
+
+function range_ok(value: string): boolean {
+  return Object.prototype.hasOwnProperty.call(RANGE_DAYS, value);
+}
+
+export async function getSales(
+  identifier: string,
+  options: {
+    source?: string;
+    limit?: number;
+    include_excluded?: boolean;
+    condition?: string;
+  } = {},
+): Promise<SalesResponse | null> {
+  const source = options.source ?? "yahoo_flea";
+  const limit = Math.min(200, Math.max(1, options.limit ?? 60));
+  const condition = (PRICED_GRADES as string[]).includes(options.condition ?? "")
+    ? (options.condition as string)
+    : GRADE_ALL;
+
+  const card = await resolveCard(identifier);
+  if (!card) return null;
+
+  const filters: string[] = ["card_pk = $1", "source = $2"];
+  const values: unknown[] = [card.id, source];
+  if (!options.include_excluded) filters.push("is_adopted is true");
+  if (condition !== GRADE_ALL) {
+    values.push(condition);
+    filters.push(`condition_grade = $${values.length}`);
+  }
+
+  const rows = await query<SaleListingOut & { item_condition: string | null }>(
+    `select id, source, external_id, url, title, price, sold_at, item_condition,
+            match_score, is_adopted, exclusion_reason, listing_status,
+            condition_grade, collected_at
+       from sale_listings
+      where ${filters.join(" and ")}
+      order by is_adopted desc, sold_at desc nulls last, id desc
+      limit $${values.length + 1}`,
+    [...values, limit],
+  );
+
+  // 内訳も、表示している状態に合わせて絞る（表と数が食い違わないように）
+  const countFilters: string[] = ["card_pk = $1", "source = $2"];
+  const countValues: unknown[] = [card.id, source];
+  if (condition !== GRADE_ALL) {
+    countValues.push(condition);
+    countFilters.push(`condition_grade = $${countValues.length}`);
+  }
+  const counts = await query<{ exclusion_reason: string | null; count: number }>(
+    `select exclusion_reason, count(*)::int as count
+       from sale_listings
+      where ${countFilters.join(" and ")}
+      group by exclusion_reason`,
+    countValues,
+  );
+
+  const breakdown: Record<string, number> = {};
+  for (const row of counts) breakdown[row.exclusion_reason ?? "adopted"] = row.count;
+
+  return {
+    card_id: card.card_id,
+    adopted_count: breakdown["adopted"] ?? 0,
+    excluded_count: Object.entries(breakdown)
+      .filter(([key]) => key !== "adopted")
+      .reduce((sum, [, value]) => sum + value, 0),
+    breakdown,
+    items: rows.map((row) => ({
+      ...row,
+      item_condition_label: row.item_condition
+        ? (CONDITION_LABEL[row.item_condition.trim().toLowerCase()] ?? row.item_condition)
+        : "不明",
+    })),
+  };
+}
+
+// ---------------------------------------------------------------- 管理画面
+
+export async function getBatches(limit = 30): Promise<BatchOut[]> {
+  return query<BatchOut>(
+    `select id, name, status, started_at, finished_at, stats, error
+       from batches order by started_at desc limit $1`,
+    [Math.min(200, Math.max(1, limit))],
+  );
+}
+
+export async function getLogs(
+  options: { status?: string | null; limit?: number } = {},
+): Promise<CrawlLogOut[]> {
+  const values: unknown[] = [];
+  let where = "";
+  if (options.status) {
+    values.push(options.status);
+    where = `where status = $${values.length}`;
+  }
+  values.push(Math.min(1000, Math.max(1, options.limit ?? 200)));
+  return query<CrawlLogOut>(
+    `select id, batch_id, job_name, card_pk, target_url, status, http_status, message,
+            fetched_count, adopted_count, excluded_count, started_at, duration_ms
+       from crawl_logs ${where} order by started_at desc limit $${values.length}`,
+    values,
+  );
+}
+
+export async function getMasterStatus(limit = 100): Promise<MasterStatus> {
+  const [totals] = await query<{ complete: number; total: number }>(
+    `select count(*) filter (where card_id is not null and name is not null)::int as complete,
+            count(*)::int as total
+       from cards`,
+  );
+  const incomplete = await query<CardRow>(
+    `select ${CARD_COLUMNS} from cards
+      where card_id is null or name is null
+      order by card_type, rarity, konami_image_key
+      limit $1`,
+    [Math.min(500, Math.max(1, limit))],
+  );
+  return {
+    complete: totals?.complete ?? 0,
+    total: totals?.total ?? 0,
+    incomplete_cards: incomplete.map((c) => toSummary(c, undefined, undefined)),
+  };
+}

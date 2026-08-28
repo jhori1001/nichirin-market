@@ -1,0 +1,75 @@
+// リンクを知っている人だけが見られるようにするためのBasic認証。
+//
+// Vercel の無料プランにはパスワード保護機能が無い（Proの機能）ため、
+// ここで自前でかける。URLが漏れてもパスワードが無ければ中身は見られない。
+//
+// 環境変数 BASIC_AUTH_USER / BASIC_AUTH_PASSWORD で設定する。
+//
+// Vercel 上では、この2つが設定されていなければ素通しではなく拒否する。
+// 素通しにすると、設定を忘れた環境（Preview デプロイなど）が
+// 誰でも見られる状態で公開されてしまうため。
+// ローカル開発（VERCEL が付かない）では未設定なら認証をかけない。
+
+import { NextResponse, type NextRequest } from "next/server";
+
+/** 文字列の比較にかかる時間から答えが漏れないようにする。 */
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function unauthorized(): NextResponse {
+  return new NextResponse("認証が必要です", {
+    status: 401,
+    headers: {
+      "WWW-Authenticate": 'Basic realm="nichirin-market", charset="UTF-8"',
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
+export function middleware(request: NextRequest) {
+  const user = process.env.BASIC_AUTH_USER;
+  const password = process.env.BASIC_AUTH_PASSWORD;
+
+  // 限定公開なので、検索エンジンには常に載せない
+  const pass = () => {
+    const res = NextResponse.next();
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return res;
+  };
+
+  if (!user || !password) {
+    // Vercel 上なら「設定漏れ = 公開」にせず、閉じておく
+    return process.env.VERCEL ? unauthorized() : pass();
+  }
+
+  const header = request.headers.get("authorization");
+  if (!header?.startsWith("Basic ")) return unauthorized();
+
+  let decoded: string;
+  try {
+    decoded = atob(header.slice("Basic ".length));
+  } catch {
+    return unauthorized();
+  }
+
+  // パスワードに : が入っていても壊れないよう、最初の : だけで分ける
+  const separator = decoded.indexOf(":");
+  if (separator < 0) return unauthorized();
+
+  const givenUser = decoded.slice(0, separator);
+  const givenPassword = decoded.slice(separator + 1);
+
+  if (safeEqual(givenUser, user) && safeEqual(givenPassword, password)) return pass();
+  return unauthorized();
+}
+
+export const config = {
+  // 画像やJSなどの静的ファイルまで認証にかけると表示が壊れるので除く
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

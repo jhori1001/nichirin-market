@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { apiGet, buildQuery } from "@/lib/api";
+import { fetchCards } from "@/lib/api";
 import { num, pickCondition, yen } from "@/lib/format";
-import type { CardListResponse, CardSummary } from "@/lib/types";
+import type { CardSummary } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { CardFilters } from "@/components/CardFilters";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -29,10 +29,10 @@ function CardTile({ card }: { card: CardSummary }) {
   const mint = pickCondition(card.conditions, "mint");
   const all = pickCondition(card.conditions, "all");
   const shown =
-    mint && (mint.median_price !== null || mint.lowest_asking_price !== null) ? mint : all;
+    mint && (mint.average_price !== null || mint.lowest_asking_price !== null) ? mint : all;
 
-  const price = shown?.median_price ?? shown?.lowest_asking_price ?? null;
-  const isAsking = shown?.median_price === null || shown?.median_price === undefined;
+  const price = shown?.average_price ?? shown?.lowest_asking_price ?? null;
+  const isAsking = shown?.average_price === null || shown?.average_price === undefined;
   const gradeLabel = shown?.grade === "mint" ? "完美品" : shown?.grade === "damaged" ? "傷あり" : "";
 
   return (
@@ -64,19 +64,21 @@ export default async function CardsPage({
   const sp = await searchParams;
   const page = Math.max(1, Number(first(sp.page)) || 1);
 
-  const query = buildQuery({
-    q: first(sp.q),
-    rarity: first(sp.rarity),
-    card_type: first(sp.card_type),
-    is_parallel: first(sp.is_parallel),
-    sort: first(sp.sort) || "card_id",
-    page,
-    per_page: PER_PAGE,
-  });
+  // URLでは "true" / "false" の文字列で来る。未指定なら絞り込まない
+  const parallelParam = first(sp.is_parallel);
+  const isParallel = parallelParam ? parallelParam === "true" : null;
 
   const [listRes, allRes] = await Promise.all([
-    apiGet<CardListResponse>(`/api/cards${query}`),
-    apiGet<CardListResponse>("/api/cards?per_page=200"),
+    fetchCards({
+      q: first(sp.q),
+      rarity: first(sp.rarity),
+      card_type: first(sp.card_type),
+      is_parallel: isParallel,
+      sort: first(sp.sort) || "card_id",
+      page,
+      per_page: PER_PAGE,
+    }),
+    fetchCards({ per_page: 200 }),
   ]);
 
   if (!listRes.ok) {

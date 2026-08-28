@@ -60,8 +60,17 @@ if (Test-Port $WebPort) {
     if (-not $npm) {
         Write-Host "  npm が見つかりません（Node.js を確認してください）" -ForegroundColor Red
     } else {
-        $env:API_BASE_URL = "http://127.0.0.1:$ApiPort"
-        $env:NEXT_PUBLIC_API_BASE = "http://localhost:$ApiPort"
+        # 画面は FastAPI を経由せず Neon を直接読む（Vercel が Python を動かせないため）。
+        # 接続先は backend\.env の DATABASE_URL をそのまま渡す。
+        # -Encoding UTF8 は必須。既定のANSIで読むと、日本語コメントのバイト列が
+        # 改行を飲み込んでしまい、次の行の DATABASE_URL= を見つけられなくなる
+        $envLine = Get-Content (Join-Path $Backend ".env") -Encoding UTF8 |
+            Where-Object { $_ -like "DATABASE_URL=*" } | Select-Object -First 1
+        if (-not $envLine) {
+            Write-Host "  backend\.env に DATABASE_URL がありません" -ForegroundColor Red
+            exit 1
+        }
+        $env:DATABASE_URL = $envLine.Substring("DATABASE_URL=".Length).Trim()
         $env:NEXT_TELEMETRY_DISABLED = "1"
         Start-Process -FilePath $npm -ArgumentList "run", "start" `
             -WorkingDirectory $Frontend -WindowStyle Hidden

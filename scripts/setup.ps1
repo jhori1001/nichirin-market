@@ -186,6 +186,8 @@ $env:NEXT_TELEMETRY_DISABLED = "1"
 & $npm.Source run build 2>&1 | Select-String "Compiled successfully|Failed"
 Pop-Location
 
+. (Join-Path $PSScriptRoot "_config.ps1")
+
 Write-Host "`n=== セットアップ完了 ===" -ForegroundColor Green
 Write-Host "起動する : .\scripts\start-local.ps1" -ForegroundColor Yellow
 Write-Host "画面     : http://localhost:$WebPort"

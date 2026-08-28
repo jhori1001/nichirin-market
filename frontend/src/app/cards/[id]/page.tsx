@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
+import { fetchCard, fetchPriceHistory, fetchSales } from "@/lib/api";
 import {
   CARD_TYPE_LABEL,
   dateLabel,
@@ -58,7 +58,7 @@ export default async function CardDetailPage({
     ? first(sp.condition)
     : "mint";
 
-  const cardRes = await apiGet<CardSummary>(`/api/cards/${encodeURIComponent(id)}`);
+  const cardRes = await fetchCard(id);
   if (!cardRes.ok) {
     return (
       <>
@@ -72,12 +72,13 @@ export default async function CardDetailPage({
   const card = cardRes.data;
 
   const [pricesRes, salesRes] = await Promise.all([
-    apiGet<PriceHistoryResponse>(
-      `/api/cards/${encodeURIComponent(id)}/prices?range=${range}&source=yahoo_flea&condition=${condition}`,
-    ),
-    apiGet<SalesResponse>(
-      `/api/cards/${encodeURIComponent(id)}/sales?include_excluded=true&limit=80&source=yahoo_flea&condition=${condition}`,
-    ),
+    fetchPriceHistory(id, { range, source: "yahoo_flea", condition }),
+    fetchSales(id, {
+      include_excluded: true,
+      limit: 80,
+      source: "yahoo_flea",
+      condition,
+    }),
   ]);
 
   const points = pricesRes.data?.points ?? [];
@@ -85,7 +86,7 @@ export default async function CardDetailPage({
   const sales = salesRes.data;
 
   const current = pickCondition(card.conditions, condition);
-  const hasMedian = (current?.median_price ?? null) !== null;
+  const hasSoldPrice = (current?.average_price ?? null) !== null;
 
   function href(next: { range?: string; condition?: string }) {
     const q = new URLSearchParams();
@@ -136,14 +137,14 @@ export default async function CardDetailPage({
           <div className="panel">
             <div className="stat-label">
               {CONDITIONS.find(([c]) => c === condition)?.[1]}の
-              {hasMedian ? "現在相場（成約中央値）" : "販売中の最安値"}
+              {hasSoldPrice ? "現在相場（成約平均）" : "販売中の最安値"}
             </div>
             <div className="price-hero">
-              {yen(hasMedian ? current?.median_price : current?.lowest_asking_price)}
+              {yen(hasSoldPrice ? current?.average_price : current?.lowest_asking_price)}
             </div>
 
             <div style={{ marginTop: 8 }} className="chip-row">
-              {hasMedian && current ? (
+              {hasSoldPrice && current ? (
                 <DiffCell
                   amount={current.diff_amount}
                   ratio={current.diff_ratio}
@@ -156,7 +157,7 @@ export default async function CardDetailPage({
               />
             </div>
 
-            {!hasMedian ? (
+            {!hasSoldPrice ? (
               <div className="stat-note" style={{ marginTop: 10 }}>
                 この状態の成約データはまだありません。Yahoo!フリマの出品を毎日追跡していて、
                 売れた時点で成約価格として記録されます。
@@ -167,10 +168,10 @@ export default async function CardDetailPage({
             ) : null}
 
             <dl className="kv" style={{ marginTop: 16 }}>
-              {hasMedian ? (
+              {hasSoldPrice ? (
                 <>
-                  <dt>平均価格</dt>
-                  <dd>{yen(current?.average_price ?? null)}</dd>
+                  <dt>中央値</dt>
+                  <dd>{yen(current?.median_price ?? null)}</dd>
                   <dt>最安 / 最高</dt>
                   <dd>
                     {yen(latest?.min_price ?? null)} / {yen(latest?.max_price ?? null)}

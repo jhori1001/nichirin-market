@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
+import { fetchBatches, fetchLogs, fetchMasterStatus } from "@/lib/api";
 import { dateLabel, num } from "@/lib/format";
-import type { BatchOut, CrawlLogOut, MasterStatus } from "@/lib/types";
 import { CardArtMini } from "@/components/CardThumb";
 import { ErrorBox } from "@/components/ErrorBox";
 
@@ -29,9 +28,9 @@ function statusBadge(status: string) {
 
 export default async function AdminPage() {
   const [batchesRes, logsRes, masterRes] = await Promise.all([
-    apiGet<BatchOut[]>("/api/admin/batches?limit=20"),
-    apiGet<CrawlLogOut[]>("/api/admin/logs?status=failed&limit=50"),
-    apiGet<MasterStatus>("/api/admin/master/status?limit=200"),
+    fetchBatches(20),
+    fetchLogs({ status: "failed", limit: 50 }),
+    fetchMasterStatus(200),
   ]);
 
   if (!batchesRes.ok) {

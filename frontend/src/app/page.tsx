@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
+import { fetchBatches, fetchCards, fetchMasterStatus } from "@/lib/api";
 import { dateLabel, num, yen } from "@/lib/format";
-import type { BatchOut, CardListResponse, CardSummary, MasterStatus } from "@/lib/types";
+import type { CardSummary } from "@/lib/types";
 import { CardArtMini } from "@/components/CardThumb";
 import { DiffCell } from "@/components/Badges";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -57,9 +57,9 @@ function RankList({
 
 export default async function DashboardPage() {
   const [cardsRes, masterRes, batchRes] = await Promise.all([
-    apiGet<CardListResponse>("/api/cards?per_page=200&sort=card_id"),
-    apiGet<MasterStatus>("/api/admin/master/status?limit=1"),
-    apiGet<BatchOut[]>("/api/admin/batches?limit=1"),
+    fetchCards({ per_page: 200, sort: "card_id" }),
+    fetchMasterStatus(1),
+    fetchBatches(1),
   ]);
 
   if (!cardsRes.ok) {
@@ -72,15 +72,15 @@ export default async function DashboardPage() {
   }
 
   const cards = cardsRes.data.items;
-  const withPrice = cards.filter((c) => c.median_price !== null);
+  const withPrice = cards.filter((c) => c.average_price !== null);
   const withAsking = cards.filter((c) => c.lowest_asking_price !== null);
   const withDiff = cards.filter((c) => c.diff_ratio !== null);
 
   const topPrice = [...(withPrice.length ? withPrice : withAsking)]
     .sort(
       (a, b) =>
-        (b.median_price ?? b.lowest_asking_price ?? 0) -
-        (a.median_price ?? a.lowest_asking_price ?? 0),
+        (b.average_price ?? b.lowest_asking_price ?? 0) -
+        (a.average_price ?? a.lowest_asking_price ?? 0),
     )
     .slice(0, RANK_SIZE);
   const gainers = [...withDiff]
@@ -146,10 +146,10 @@ export default async function DashboardPage() {
 
       <RankList
         title="高額カード"
-        note={withPrice.length ? "成約中央値" : "販売中の最安値"}
+        note={withPrice.length ? "成約平均" : "販売中の最安値"}
         cards={topPrice}
         emptyText="価格データがまだありません。"
-        render={(c) => yen(c.median_price ?? c.lowest_asking_price)}
+        render={(c) => yen(c.average_price ?? c.lowest_asking_price)}
       />
 
       <RankList

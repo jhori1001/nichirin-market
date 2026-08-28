@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, nulls_last, or_, select
+from sqlalchemy import func, nulls_last, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -74,25 +74,30 @@ def _latest_prices(db: Session, card_ids: list[int]) -> dict[int, dict[str, Dail
 def _prev_prices(
     db: Session, latest: dict[int, dict[str, DailyPrice]]
 ) -> dict[int, dict[str, DailyPrice]]:
-    """前日データ。前日比の計算に使う。無ければ空。"""
-    result: dict[int, dict[str, DailyPrice]] = {}
-    for card_pk, by_grade in latest.items():
-        today = by_grade.get(conditions.GRADE_ALL)
-        if today is None:
-            continue
-        rows = (
-            db.execute(
-                select(DailyPrice).where(
-                    DailyPrice.card_pk == card_pk,
-                    DailyPrice.date == today.date - dt.timedelta(days=1),
-                    DailyPrice.source == today.source,
-                )
+    """前日データ。前日比の計算に使う。無ければ空。
+
+    カードごとに引くとDBへの往復が枚数ぶん発生するため（クラウドDBだと1往復
+    200ms近くかかる）、(カード, 前日, ソース) の組をまとめて1回で引く。
+    """
+    keys = [
+        (card_pk, today.date - dt.timedelta(days=1), today.source)
+        for card_pk, by_grade in latest.items()
+        if (today := by_grade.get(conditions.GRADE_ALL)) is not None
+    ]
+    if not keys:
+        return {}
+    rows = (
+        db.execute(
+            select(DailyPrice).where(
+                tuple_(DailyPrice.card_pk, DailyPrice.date, DailyPrice.source).in_(keys)
             )
-            .scalars()
-            .all()
         )
-        if rows:
-            result[card_pk] = {r.condition_grade: r for r in rows}
+        .scalars()
+        .all()
+    )
+    result: dict[int, dict[str, DailyPrice]] = {}
+    for row in rows:
+        result.setdefault(row.card_pk, {})[row.condition_grade] = row
     return result
 
 
