@@ -31,6 +31,23 @@ function getClient(): NeonQueryFunction<false, false> {
 }
 
 /**
+ * ドライバは date / timestamp 列を JS の Date オブジェクトのまま返す。
+ * 以前の FastAPI は JSON化の時点で文字列になっていて、画面側の型（types.ts）も
+ * すべて string 前提で作られているため、ここで ISO文字列に統一しておく。
+ * （Date のまま画面に渡ると React が「オブジェクトを子要素として描画できない」
+ * エラーで落ちる）
+ */
+function normalizeRow<T>(row: T): T {
+  if (row === null || typeof row !== "object") return row;
+  const out: Record<string, unknown> = { ...(row as Record<string, unknown>) };
+  for (const key of Object.keys(out)) {
+    const value = out[key];
+    if (value instanceof Date) out[key] = value.toISOString();
+  }
+  return out as T;
+}
+
+/**
  * SQLを実行して行の配列を返す。
  *
  * 値は必ず params で渡すこと（文字列連結で組み立てるとSQLインジェクションになる）。
@@ -40,5 +57,5 @@ export async function query<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   const rows = await getClient().query(text, params);
-  return rows as T[];
+  return (rows as T[]).map(normalizeRow);
 }

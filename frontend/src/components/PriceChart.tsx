@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { dayLabel } from "@/lib/format";
 import type { PricePoint } from "@/lib/types";
 
 type Row = {
@@ -24,7 +25,9 @@ type Row = {
 export function PriceChart({ points }: { points: PricePoint[] }) {
   const rows: Row[] = points.map((p) => ({
     date: p.date,
-    label: p.date.slice(5).replace("-", "/"),
+    // date は "2026-08-31" とも "2026-08-31T00:00:00.000Z"（DB由来のDate）とも
+    // 来うるので、文字列の切り出しではなく実際にパースして揃える
+    label: dayLabel(p.date),
     median: p.median_price,
     asking: p.lowest_asking_price,
     buyback: p.surugaya_buy_price,

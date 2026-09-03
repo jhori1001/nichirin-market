@@ -3,6 +3,7 @@ import { fetchCard, fetchPriceHistory, fetchSales } from "@/lib/api";
 import {
   CARD_TYPE_LABEL,
   dateLabel,
+  dayLabel,
   exclusionLabel,
   num,
   pickCondition,
@@ -200,7 +201,7 @@ export default async function CardDetailPage({
                 </>
               ) : null}
               <dt>集計日</dt>
-              <dd>{card.price_date ?? "—"}</dd>
+              <dd>{dayLabel(card.price_date)}</dd>
             </dl>
           </div>
 
