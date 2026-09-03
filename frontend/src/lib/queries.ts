@@ -465,7 +465,11 @@ export async function getSales(
             condition_grade, collected_at
        from sale_listings
       where ${filters.join(" and ")}
-      order by is_adopted desc, sold_at desc nulls last, id desc
+      order by is_adopted desc,
+               (listing_status = 'open') desc,
+               case when listing_status = 'sold' then price end desc nulls last,
+               sold_at desc nulls last,
+               id desc
       limit $${values.length + 1}`,
     [...values, limit],
   );
