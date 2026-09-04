@@ -2,19 +2,32 @@ import Link from "next/link";
 import { fetchBatches, fetchCards, fetchMasterStatus } from "@/lib/api";
 import { dateLabel, num, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
-import { CardArtMini } from "@/components/CardThumb";
-import { DiffCell } from "@/components/Badges";
+import { CardArt } from "@/components/CardThumb";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
 
-const RANK_SIZE = 6;
+const RANK_SIZE = 8;
 
 function cardHref(card: CardSummary) {
   return `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
 }
 
-function RankList({
+/** ランキング1件ぶんの、価格の下に出す小さな増減表示（%のみ）。 */
+function RankDelta({ ratio }: { ratio: number | null }) {
+  if (ratio === null) return null;
+  const cls = ratio > 0 ? "diff-up" : ratio < 0 ? "diff-down" : "diff-none";
+  const sign = ratio > 0 ? "+" : "";
+  return (
+    <div className={`rank-tile-delta ${cls}`}>
+      {sign}
+      {ratio.toFixed(1)}%
+    </div>
+  );
+}
+
+/** カード画像つきの横スクロールランキング。 */
+function RankCarousel({
   title,
   note,
   cards,
@@ -35,18 +48,17 @@ function RankList({
       {cards.length === 0 ? (
         <div className="empty">{emptyText}</div>
       ) : (
-        <div className="panel" style={{ padding: "4px 12px" }}>
+        <div className="rank-carousel">
           {cards.map((card, i) => (
-            <Link key={card.id} href={cardHref(card)} className="rank-row">
-              <span className="rank-no">{i + 1}</span>
-              <CardArtMini card={card} />
-              <span className="rank-body">
-                <span className="rank-name">{card.name ?? "（名称未入力）"}</span>
-                <span className="faint mono" style={{ display: "block", fontSize: 11 }}>
-                  {card.card_id ?? ""} {card.is_parallel ? "パラレル" : ""}
-                </span>
-              </span>
-              <span className="rank-value">{render(card)}</span>
+            <Link key={card.id} href={cardHref(card)} className="rank-tile">
+              <div className="rank-tile-art">
+                <CardArt card={card} width={128} showChips={false} />
+                <span className="rank-tile-no">{i + 1}</span>
+              </div>
+              <div className="rank-tile-meta">
+                <div className="rank-tile-name">{card.name ?? "（名称未入力）"}</div>
+                {render(card)}
+              </div>
             </Link>
           ))}
         </div>
@@ -105,67 +117,84 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="page-title">ホーム</h1>
-      <p className="page-sub">鬼滅の刃 日輪バトルスラッシュ カード相場</p>
-
-      <section className="stat-row">
-        <div className="panel">
-          <div className="stat-label">カード</div>
-          <div className="stat-value">{num(cardsRes.data.total)}</div>
-          <div className="stat-note">公式サイト掲載中</div>
-        </div>
-        <div className="panel">
-          <div className="stat-label">追跡中の出品</div>
-          <div className="stat-value">{num(totalAsking)}</div>
-          <div className="stat-note">Yahoo!フリマ 販売中</div>
-        </div>
-        <div className="panel">
-          <div className="stat-label">成約相場あり</div>
-          <div className="stat-value">{num(withPrice.length)}</div>
-          <div className="stat-note">
-            {withPrice.length === 0 ? "売れ次第たまります" : "枚のカードで算出済み"}
+      <section className="hero">
+        <span className="hero-badge">
+          <span className="hero-badge-dot" />
+          最新データを表示中
+        </span>
+        <h1 className="hero-title">
+          最新の<span className="accent">日輪バトルスラッシュ相場</span>を、ひと目でチェック
+        </h1>
+        <p className="hero-sub">
+          Yahoo!フリマの成約価格を毎日自動で追跡し、カード別にすばやく確認できます。
+        </p>
+        <div className="hero-stats">
+          <div className="hero-stat">
+            <div className="hero-stat-value">{num(cardsRes.data.total)}</div>
+            <div className="hero-stat-label">収録カード</div>
           </div>
-        </div>
-        <div className="panel">
-          <div className="stat-label">最終更新</div>
-          <div className="stat-value" style={{ fontSize: 16 }}>
-            {lastBatch ? (batchStatusLabel[lastBatch.status] ?? lastBatch.status) : "未実行"}
+          <div className="hero-stat">
+            <div className="hero-stat-value">{num(totalAsking)}</div>
+            <div className="hero-stat-label">追跡中の出品</div>
           </div>
-          <div className="stat-note">
-            {lastBatch ? dateLabel(lastBatch.started_at) : "—"}
+          <div className="hero-stat">
+            <div className="hero-stat-value">{num(withPrice.length)}</div>
+            <div className="hero-stat-label">相場が付いた枚数</div>
+          </div>
+          <div className="hero-stat">
+            <div className="hero-stat-value" style={{ fontSize: 15 }}>
+              {lastBatch ? (batchStatusLabel[lastBatch.status] ?? lastBatch.status) : "未実行"}
+            </div>
+            <div className="hero-stat-label">
+              {lastBatch ? dateLabel(lastBatch.started_at) : "最終更新"}
+            </div>
           </div>
         </div>
       </section>
 
       {master && master.complete < master.total ? (
         <div className="notice" style={{ marginTop: 16 }}>
-          <h3>カードマスタが未整備です（{master.complete}/{master.total}）</h3>
+          <h3>
+            カードマスタが未整備です（{master.complete}/{master.total}）
+          </h3>
           <Link href="/admin">管理画面で確認する</Link>
         </div>
       ) : null}
 
-      <RankList
+      <RankCarousel
         title="高額カード"
         note={withPrice.length ? "成約平均" : "販売中の最安値"}
         cards={topPrice}
         emptyText="価格データがまだありません。"
-        render={(c) => yen(c.average_price ?? c.lowest_asking_price)}
+        render={(c) => (
+          <div className="rank-tile-price">{yen(c.average_price ?? c.lowest_asking_price)}</div>
+        )}
       />
 
-      <RankList
+      <RankCarousel
         title="値上がり"
         note="前日比"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <DiffCell amount={c.diff_amount} ratio={c.diff_ratio} label={c.diff_label} />}
+        render={(c) => (
+          <>
+            <div className="rank-tile-price">{yen(c.average_price)}</div>
+            <RankDelta ratio={c.diff_ratio} />
+          </>
+        )}
       />
 
-      <RankList
+      <RankCarousel
         title="値下がり"
         note="前日比"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <DiffCell amount={c.diff_amount} ratio={c.diff_ratio} label={c.diff_label} />}
+        render={(c) => (
+          <>
+            <div className="rank-tile-price">{yen(c.average_price)}</div>
+            <RankDelta ratio={c.diff_ratio} />
+          </>
+        )}
       />
 
       <p className="faint" style={{ fontSize: 11.5, marginTop: 20 }}>

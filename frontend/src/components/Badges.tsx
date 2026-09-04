@@ -33,6 +33,27 @@ export function ConfidenceBadge({
   return <span className={`badge ${cls}`}>{confidence + suffix}</span>;
 }
 
+/** 詳細ページの価格パネル用。7日間・30日間変動のように、金額と率を2段で見せる。 */
+export function MiniChange({ amount, ratio }: { amount: number | null; ratio: number | null }) {
+  if (amount === null || ratio === null) {
+    return <div className="stat-mini-value diff-none">—</div>;
+  }
+  const cls = amount > 0 ? "diff-up" : amount < 0 ? "diff-down" : "diff-none";
+  const sign = amount > 0 ? "+" : "";
+  return (
+    <div className={cls}>
+      <div className="stat-mini-value">
+        {sign}
+        {yen(amount)}
+      </div>
+      <div style={{ fontSize: 11, fontWeight: 700 }}>
+        {sign}
+        {ratio.toFixed(1)}%
+      </div>
+    </div>
+  );
+}
+
 /** 前日比。データが無い場合は「比較データなし」をそのまま出す。 */
 export function DiffCell({
   amount,

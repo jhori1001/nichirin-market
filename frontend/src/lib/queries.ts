@@ -139,12 +139,14 @@ async function latestPrices(cardIds: number[]): Promise<PriceMap> {
 }
 
 /**
- * 前日データ。前日比の計算に使う。
+ * `daysBack` 日前に一番近い（それより前の）daily_prices。前日比・7日間比・
+ * 30日間比の計算に使う。ちょうどその日にバッチが失敗していても、直前の
+ * 成功日まで遡って比較できるよう「以前」で一番新しい行を取る。
  *
  * カードごとに引くとDBへの往復が枚数ぶん発生する（クラウドDBだと1往復が
  * 数十msかかる）ので、1回のクエリでまとめて取る。
  */
-async function prevPrices(cardIds: number[]): Promise<PriceMap> {
+async function pricesAtOffset(cardIds: number[], daysBack: number): Promise<PriceMap> {
   if (cardIds.length === 0) return new Map();
 
   const rows = await query<PriceRow>(
@@ -161,15 +163,22 @@ async function prevPrices(cardIds: number[]): Promise<PriceMap> {
         from daily_prices d
         join latest l on l.card_pk = d.card_pk and l.max_date = d.date
        where d.condition_grade = $2
+    ),
+    ranked as (
+      select p.*,
+             row_number() over (
+               partition by p.card_pk, p.condition_grade
+               order by p.date desc
+             ) as rn
+        from daily_prices p
+        join base b
+          on p.card_pk = b.card_pk
+         and p.source = b.source
+         and p.date <= b.date - $3::int
     )
-    select p.*
-      from daily_prices p
-      join base b
-        on p.card_pk = b.card_pk
-       and p.date = b.date - 1
-       and p.source = b.source
+    select * from ranked where rn = 1
     `,
-    [cardIds, GRADE_ALL],
+    [cardIds, GRADE_ALL, daysBack],
   );
   return groupByCardAndGrade(rows);
 }
@@ -189,10 +198,23 @@ function groupByCardAndGrade(rows: PriceRow[]): PriceMap {
 
 // ---------------------------------------------------------------- 組み立て
 
+/** 差分の金額・比率だけを計算する。前日比・7日間比・30日間比で共通。 */
+function computeDiff(
+  todayValue: number | null,
+  pastValue: number | null | undefined,
+): { amount: number | null; ratio: number | null } {
+  if (todayValue === null || !pastValue) return { amount: null, ratio: null };
+  const amount = todayValue - pastValue;
+  const ratio = Math.round((amount / pastValue) * 1000) / 10;
+  return { amount, ratio };
+}
+
 function conditionPrice(
   grade: ConditionGrade,
   today: PriceRow | undefined,
   prev: PriceRow | undefined,
+  at7: PriceRow | undefined,
+  at30: PriceRow | undefined,
 ): ConditionPrice {
   const item: ConditionPrice = {
     grade,
@@ -206,20 +228,32 @@ function conditionPrice(
     diff_amount: null,
     diff_ratio: null,
     diff_label: "",
+    change_7d_amount: null,
+    change_7d_ratio: null,
+    change_30d_amount: null,
+    change_30d_ratio: null,
   };
 
-  // 前日比は、大きく表示している数字（平均）と同じ指標で出す。
+  // 増減は、大きく表示している数字（平均）と同じ指標で出す。
   // ここが中央値だと、上の金額と増減の説明が食い違って見える。
   const todayValue = today?.average_price ?? null;
-  const prevValue = prev?.average_price ?? null;
-  if (todayValue !== null && prevValue) {
-    const amount = todayValue - prevValue;
-    const ratio = Math.round((amount / prevValue) * 1000) / 10;
-    const sign = amount >= 0 ? "+" : "";
-    item.diff_amount = amount;
-    item.diff_ratio = ratio;
-    item.diff_label = `${sign}${amount.toLocaleString("ja-JP")}円 (${sign}${ratio.toFixed(1)}%)`;
+
+  const diff = computeDiff(todayValue, prev?.average_price);
+  if (diff.amount !== null && diff.ratio !== null) {
+    const sign = diff.amount >= 0 ? "+" : "";
+    item.diff_amount = diff.amount;
+    item.diff_ratio = diff.ratio;
+    item.diff_label = `${sign}${diff.amount.toLocaleString("ja-JP")}円 (${sign}${diff.ratio.toFixed(1)}%)`;
   }
+
+  const diff7 = computeDiff(todayValue, at7?.average_price);
+  item.change_7d_amount = diff7.amount;
+  item.change_7d_ratio = diff7.ratio;
+
+  const diff30 = computeDiff(todayValue, at30?.average_price);
+  item.change_30d_amount = diff30.amount;
+  item.change_30d_ratio = diff30.ratio;
+
   return item;
 }
 
@@ -227,9 +261,11 @@ function toSummary(
   card: CardRow,
   latest: Map<string, PriceRow> | undefined,
   prev: Map<string, PriceRow> | undefined,
+  at7: Map<string, PriceRow> | undefined,
+  at30: Map<string, PriceRow> | undefined,
 ): CardSummary {
   const conditions = PRICED_GRADES.map((grade) =>
-    conditionPrice(grade, latest?.get(grade), prev?.get(grade)),
+    conditionPrice(grade, latest?.get(grade), prev?.get(grade), at7?.get(grade), at30?.get(grade)),
   );
   const overall = conditions.find((c) => c.grade === GRADE_ALL) ?? null;
   const todayAll = latest?.get(GRADE_ALL);
@@ -270,10 +306,25 @@ function toSummary(
   };
 }
 
-async function summarize(cards: CardRow[]): Promise<CardSummary[]> {
+/**
+ * `withLongTermChange` は1件ずつのカード詳細でだけ true にする。一覧の
+ * 60枚ぶんまで7日・30日比較を毎回引くのは、一覧の表示には使わない情報の
+ * ためにクラウドDBへの往復を増やすだけなので避けている。
+ */
+async function summarize(
+  cards: CardRow[],
+  withLongTermChange = false,
+): Promise<CardSummary[]> {
   const ids = cards.map((c) => c.id);
-  const [latest, prev] = await Promise.all([latestPrices(ids), prevPrices(ids)]);
-  return cards.map((c) => toSummary(c, latest.get(c.id), prev.get(c.id)));
+  const [latest, prev, at7, at30] = await Promise.all([
+    latestPrices(ids),
+    pricesAtOffset(ids, 1),
+    withLongTermChange ? pricesAtOffset(ids, 7) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
+    withLongTermChange ? pricesAtOffset(ids, 30) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
+  ]);
+  return cards.map((c) =>
+    toSummary(c, latest.get(c.id), prev.get(c.id), at7.get(c.id), at30.get(c.id)),
+  );
 }
 
 // ---------------------------------------------------------------- 一覧
@@ -383,7 +434,7 @@ async function resolveCard(identifier: string): Promise<CardRow | null> {
 export async function getCard(identifier: string): Promise<CardSummary | null> {
   const card = await resolveCard(identifier);
   if (!card) return null;
-  const [summary] = await summarize([card]);
+  const [summary] = await summarize([card], true);
   return summary;
 }
 
@@ -552,6 +603,6 @@ export async function getMasterStatus(limit = 100): Promise<MasterStatus> {
   return {
     complete: totals?.complete ?? 0,
     total: totals?.total ?? 0,
-    incomplete_cards: incomplete.map((c) => toSummary(c, undefined, undefined)),
+    incomplete_cards: incomplete.map((c) => toSummary(c, undefined, undefined, undefined, undefined)),
   };
 }

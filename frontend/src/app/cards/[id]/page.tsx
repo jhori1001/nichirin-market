@@ -11,7 +11,7 @@ import {
 } from "@/lib/format";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
 import { CardArtLarge, isLandscape } from "@/components/CardThumb";
-import { ConfidenceBadge, DiffCell } from "@/components/Badges";
+import { ConfidenceBadge, DiffCell, MiniChange } from "@/components/Badges";
 import { PriceChart } from "@/components/PriceChart";
 import { ErrorBox } from "@/components/ErrorBox";
 
@@ -157,6 +157,29 @@ export default async function CardDetailPage({
                 sampleCount={current?.sample_count ?? null}
               />
             </div>
+
+            {hasSoldPrice ? (
+              <div className="stat-mini-row">
+                <div>
+                  <div className="stat-mini-label">データ数</div>
+                  <div className="stat-mini-value">{num(current?.sample_count ?? 0)}件</div>
+                </div>
+                <div>
+                  <div className="stat-mini-label">7日間変動</div>
+                  <MiniChange
+                    amount={current?.change_7d_amount ?? null}
+                    ratio={current?.change_7d_ratio ?? null}
+                  />
+                </div>
+                <div>
+                  <div className="stat-mini-label">30日間変動</div>
+                  <MiniChange
+                    amount={current?.change_30d_amount ?? null}
+                    ratio={current?.change_30d_ratio ?? null}
+                  />
+                </div>
+              </div>
+            ) : null}
 
             {!hasSoldPrice ? (
               <div className="stat-note" style={{ marginTop: 10 }}>

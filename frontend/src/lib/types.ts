@@ -15,6 +15,12 @@ export type ConditionPrice = {
   diff_amount: number | null;
   diff_ratio: number | null;
   diff_label: string;
+  // 7日間・30日間の変動。backend/app/schemas.py には無い、詳細ページの
+  // 見出し表示のために画面側だけで計算しているフィールド（lib/queries.ts）。
+  change_7d_amount: number | null;
+  change_7d_ratio: number | null;
+  change_30d_amount: number | null;
+  change_30d_ratio: number | null;
 };
 
 export type CardSummary = {
