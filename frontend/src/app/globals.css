@@ -741,13 +741,35 @@ th.num {
   gap: 18px;
 }
 
+/* スマホは DOM の順（名前 → 画像 → 相場・グラフ）そのまま。
+   画像の下に詰まりすぎないよう間隔だけ調整する。 */
+.detail-head .chip-row {
+  margin-bottom: 0;
+}
+
 @media (min-width: 820px) {
+  /* PCは画像を左に置き、右列に名前と中身を積む。
+     DOM順は変えずに grid の行・列だけで並べ替える。 */
   .detail-hero {
     grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
+    column-gap: 24px;
   }
   .detail-hero.landscape-hero {
     grid-template-columns: 490px minmax(0, 1fr);
+  }
+  .detail-hero .detail-art {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .detail-head {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .detail-body {
+    grid-column: 2;
+    grid-row: 2;
   }
 }
 

@@ -106,14 +106,17 @@ export default async function CardDetailPage({
         ← カード一覧
       </Link>
 
+      {/*
+        スマホは「名前 → 画像 → 相場 → グラフ」の順で読ませたいので、
+        名前を画像と別の要素にしてある。
+        PCでは画像を左に置き、名前と中身を右列に積む（CSSの grid-row で入れ替える）。
+      */}
       <div className={`detail-hero ${isLandscape(card) ? "landscape-hero" : ""}`}>
-        <CardArtLarge card={card} />
-
-        <div>
+        <div className="detail-head">
           <h1 className="page-title" style={{ marginTop: 0 }}>
             {card.name ?? "（名称未入力）"}
           </h1>
-          <div className="chip-row" style={{ marginBottom: 14 }}>
+          <div className="chip-row">
             <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
             {card.rarity ? (
               <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>
@@ -125,7 +128,11 @@ export default async function CardDetailPage({
             {card.battle_type ? <span className="badge">{card.battle_type}</span> : null}
             {card.series ? <span className="badge">{card.series}</span> : null}
           </div>
+        </div>
 
+        <CardArtLarge card={card} />
+
+        <div className="detail-body">
           {/* 状態の切り替え。完美品と傷ありで相場は別に集計している */}
           <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
 
