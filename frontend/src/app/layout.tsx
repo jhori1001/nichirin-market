@@ -1,13 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { Footer } from "@/components/Footer";
+import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "日輪バトルスラッシュ カード相場",
-  description: "鬼滅の刃 日輪バトルスラッシュのカード相場と価格推移",
+  title: {
+    default: `${SITE.name}｜${SITE.tagline}`,
+    template: `%s`,
+  },
+  description:
+    "カードの取引価格を毎日記録し、値動きをグラフで確認できます。何件の取引をもとにした数字かも表示しています。",
   appleWebApp: {
     capable: true,
-    title: "カード相場",
+    title: SITE.name,
     statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
@@ -35,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="site-header-inner">
             <Link href="/" className="brand">
-              日輪バトルスラッシュ <span>カード相場</span>
+              カド<span>ソバ</span>
             </Link>
             <nav className="nav-desktop">
               {TABS.map((tab) => (
@@ -48,6 +54,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
 
         <main>{children}</main>
+
+        <Footer />
 
         {/* スマホ用の下部タブ。PCでは非表示 */}
         <nav className="tabbar">

@@ -1182,3 +1182,148 @@ th.num {
     margin-inline: auto;
   }
 }
+
+/* ---------------- フッター ---------------- */
+
+/* 広告を載せる以上、非公式である旨と各ポリシーへの導線は全ページに要る。
+   スマホは下部タブバーがあるので、その分だけ余白を足す。 */
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  margin-top: 48px;
+  padding: 28px 14px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px);
+}
+
+@media (min-width: 768px) {
+  .site-footer {
+    padding: 32px 20px 40px;
+  }
+}
+
+.footer-inner {
+  max-width: 940px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.footer-nav a {
+  color: var(--text-dim);
+}
+
+.footer-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+
+.footer-rights {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* ---------------- 文書ページ（運営者情報・免責事項など） ---------------- */
+
+/* 読み物なので、一覧やグラフとは別の組み方にする。
+   1行が長すぎると読みにくいので、幅を詰めて行間を広げる。 */
+.doc {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.doc h1 {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 8px 0 18px;
+  letter-spacing: 0.01em;
+}
+
+.doc h2 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 34px 0 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.doc p {
+  margin: 0 0 14px;
+  line-height: 1.9;
+}
+
+.doc ul {
+  margin: 0 0 16px;
+  padding-left: 1.3em;
+  line-height: 1.9;
+}
+
+.doc li {
+  margin-bottom: 4px;
+}
+
+.doc a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.doc-lead {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.doc-kv {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0 0 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.doc-kv dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.doc-kv dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.doc-pending {
+  color: var(--text-faint);
+  font-weight: 500;
+}
+
+.doc-rights {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
