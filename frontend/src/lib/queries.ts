@@ -100,6 +100,7 @@ type PriceRow = {
   max_price: number | null;
   sample_count: number;
   excluded_count: number;
+  window_days: number | null;
   confidence: string | null;
   lowest_asking_price: number | null;
   asking_count: number;
@@ -224,6 +225,7 @@ function conditionPrice(
     lowest_asking_price: today?.lowest_asking_price ?? null,
     sample_count: today?.sample_count ?? 0,
     asking_count: today?.asking_count ?? 0,
+    window_days: today?.window_days ?? null,
     confidence: today?.confidence ?? null,
     diff_amount: null,
     diff_ratio: null,
@@ -462,7 +464,7 @@ export async function getPriceHistory(
 
   const points = await query<PricePoint>(
     `select date, median_price, average_price, min_price, max_price, sample_count,
-            excluded_count, confidence, lowest_asking_price, asking_count,
+            excluded_count, window_days, confidence, lowest_asking_price, asking_count,
             condition_grade, surugaya_buy_price
        from daily_prices
       where card_pk = $1 and source = $2 and condition_grade = $3 ${sinceSql}

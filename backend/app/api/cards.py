@@ -111,6 +111,7 @@ def _condition_price(
         item.lowest_asking_price = today.lowest_asking_price
         item.sample_count = today.sample_count
         item.asking_count = today.asking_count
+        item.window_days = today.window_days
         item.confidence = today.confidence
     if today and prev and prev.median_price and today.median_price:
         item.diff_amount = today.median_price - prev.median_price

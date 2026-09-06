@@ -216,6 +216,11 @@ export default async function CardDetailPage({
                 <dd>
                   {num(current?.sample_count ?? 0)} / {num(latest?.excluded_count ?? null)}
                 </dd>
+                {/* 何日ぶんの取引で出した数字かは、件数と同じくらい重要な前提 */}
+                <dt>集計期間</dt>
+                <dd>
+                  {current?.window_days ? `過去${current.window_days}日` : "—"}
+                </dd>
               </>
             ) : null}
             <dt>販売中の最安</dt>

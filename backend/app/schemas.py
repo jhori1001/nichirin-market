@@ -19,6 +19,8 @@ class ConditionPrice(BaseModel):
     lowest_asking_price: int | None = None
     sample_count: int = 0
     asking_count: int = 0
+    # 何日ぶりの成約から出した相場か（30 / 90）。画面に「過去30日」と添える
+    window_days: int | None = None
     confidence: str | None = None
     diff_amount: int | None = None
     diff_ratio: float | None = None
@@ -131,6 +133,8 @@ class PricePoint(BaseModel):
     max_price: int | None
     sample_count: int
     excluded_count: int
+    # 何日ぶんの成約から出した相場か（30 / 90）。出せなかった日は None
+    window_days: int | None
     confidence: str | None
     lowest_asking_price: int | None
     asking_count: int

@@ -11,6 +11,8 @@ export type ConditionPrice = {
   lowest_asking_price: number | null;
   sample_count: number;
   asking_count: number;
+  // 何日ぶんの成約から出した相場か（30 / 90）。出せなかった日は null
+  window_days: number | null;
   confidence: string | null;
   diff_amount: number | null;
   diff_ratio: number | null;
@@ -71,6 +73,7 @@ export type PricePoint = {
   max_price: number | null;
   sample_count: number;
   excluded_count: number;
+  window_days: number | null;
   confidence: string | null;
   lowest_asking_price: number | null;
   asking_count: number;

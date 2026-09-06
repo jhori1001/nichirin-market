@@ -19,7 +19,7 @@ import dataclasses
 import datetime as dt
 import logging
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -114,6 +114,10 @@ def _upsert_open_listing(
         "description_excerpt": None,
         "price": listing.price,
         "sold_at": now if is_sold else None,
+        # 初めて見た時点で既に売却済みなら、実際に売れた日は分からない。
+        # sold_at には発見日時が入るので「未確定」として印を付ける
+        # （backfill_sold_dates が商品ページの更新日で上書きする）。
+        "sold_at_confirmed": False,
         "image_url": listing.thumbnail_url,
         "item_condition": listing.condition,
         "condition_grade": conditions.classify(listing.condition, mint_grades),
@@ -173,6 +177,20 @@ def _upsert_open_listing(
             ),
             # 販売中→売却済みに変わったときだけ入れる。確定済みの日時は上書きしない
             "sold_at": func.coalesce(SaleListing.sold_at, stmt.excluded.sold_at),
+            # 昨日まで「販売中」だったものが今日「売却済み」で返ってきたなら、
+            # 前回の走査から今日までの間に売れたことになる（毎日走らせているので誤差1日）。
+            # これは推定ではなく観測なので確定扱いにする。
+            "sold_at_confirmed": case(
+                (SaleListing.sold_at_confirmed.is_(True), True),
+                (
+                    and_(
+                        SaleListing.listing_status == ListingStatus.OPEN,
+                        literal(is_sold),
+                    ),
+                    True,
+                ),
+                else_=SaleListing.sold_at_confirmed,
+            ),
         },
     )
     # xmax = 0 なら INSERT、それ以外は UPDATE
@@ -354,6 +372,8 @@ def resolve_stale(
                 listing.price = detail.price
             # 売却日時は最終更新日時で近似する（正確な成約時刻は公開されていない）
             listing.sold_at = detail.update_date or now
+            # 商品ページの更新日が取れたなら本物。取れなければ今の時刻＝推定のまま
+            listing.sold_at_confirmed = detail.update_date is not None
             result.sold += 1
         elif detail.is_open:
             # まだ売れていない（検索に出てこなかっただけ）
@@ -364,4 +384,87 @@ def resolve_stale(
             listing.last_seen_at = now
 
     db.flush()
+    return result
+
+
+# ---------------------------------------------------------------- 3. 成約日の埋め直し
+
+
+@dataclasses.dataclass
+class BackfillResult:
+    targets: int = 0
+    checked: int = 0
+    fixed: int = 0
+    gone: int = 0
+    unresolved: int = 0
+    errors: int = 0
+
+
+def backfill_sold_dates(
+    db: Session,
+    collector: YahooFleaCollector,
+    *,
+    source_code: str = SaleSource.YAHOO_FLEA,
+    limit: int = 400,
+) -> BackfillResult:
+    """発見日時で埋まっている成約日を、商品ページの更新日で置き換える。
+
+    検索結果で最初から「売却済み」だった出品には、実際に売れた日が入っていない
+    （見つけた日時が入っている）。運用開始時に過去の成約をまとめて拾うため、
+    それらが全部同じ日付になり、期間を区切った集計ができなかった。
+
+    商品ページ /item/<id> は robots.txt で許可されているので、そこから
+    最終更新日を取って本物の成約日に直す。1回流せば済む後始末処理で、
+    以降に増える分は「販売中→売却済み」の観測で確定するため対象にならない。
+    """
+    stmt = (
+        select(SaleListing)
+        .where(
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.sold_at_confirmed.is_(False),
+        )
+        .order_by(SaleListing.id)
+        .limit(limit)
+    )
+    targets = list(db.execute(stmt).scalars().all())
+
+    result = BackfillResult(targets=len(targets))
+    logger.info("成約日を埋め直す対象: %d 件", len(targets))
+
+    for listing in targets:
+        result.checked += 1
+        try:
+            detail = collector.fetch_item(listing.external_id)
+        except Exception as exc:  # noqa: BLE001 - 1件の失敗で止めない
+            result.errors += 1
+            logger.warning("商品ページの取得に失敗 item=%s: %s", listing.external_id, exc)
+            continue
+
+        if detail is None:
+            # ページごと消えている。もう本物の日付は取れないので、
+            # 推定のままだと期間集計に入れられない。印だけ残して次へ。
+            result.gone += 1
+            continue
+
+        if detail.update_date is not None:
+            listing.sold_at = detail.update_date
+            listing.sold_at_confirmed = True
+            listing.raw_status = detail.status
+            result.fixed += 1
+        else:
+            result.unresolved += 1
+
+        if result.checked % 20 == 0:
+            db.commit()
+            logger.info("  %d / %d 件（確定 %d）", result.checked, len(targets), result.fixed)
+
+    db.commit()
+    logger.info(
+        "成約日の埋め直し: 確定 %d / ページ消失 %d / 日付なし %d / 失敗 %d",
+        result.fixed,
+        result.gone,
+        result.unresolved,
+        result.errors,
+    )
     return result

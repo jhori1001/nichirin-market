@@ -184,6 +184,10 @@ class SaleListing(Base):
     price: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(8), nullable=False, default="JPY")
     sold_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # sold_at が本物か（商品ページの更新日、または「販売中→売却」を観測できたもの）。
+    # 検索結果でいきなり売却済みとして見つけた出品は、実際に売れた日が分からないため
+    # 発見日時が入っている。それを相場の期間集計に混ぜないよう False で区別する。
+    sold_at_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     image_url: Mapped[str | None] = mapped_column(Text)
     image_phash: Mapped[int | None] = mapped_column(BigInteger)
     item_condition: Mapped[str | None] = mapped_column(String(32))
@@ -247,6 +251,8 @@ class DailyPrice(Base):
     max_price: Mapped[int | None] = mapped_column(Integer)
     sample_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     excluded_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 何日ぶんの成約から出した相場か（30 / 90 など）。画面に「過去30日」と出すのに使う
+    window_days: Mapped[int | None] = mapped_column(Integer)
     confidence: Mapped[str | None] = mapped_column(String(16))
 
     # 成約データが溜まるまでの間の目安として、販売中の最安値も持っておく

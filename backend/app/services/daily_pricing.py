@@ -48,12 +48,23 @@ def _grade_filter(stmt, grade: str):
 
 
 def _adopted_prices(
-    db: Session, card_pk: int, source_code: str, limit: int, grade: str = conditions.GRADE_ALL
+    db: Session,
+    card_pk: int,
+    source_code: str,
+    limit: int,
+    grade: str = conditions.GRADE_ALL,
+    *,
+    since: dt.datetime | None = None,
 ) -> list[int]:
     """相場計算に使う価格を新しい順に。
 
     「売却済み(sold)」かつ「判定で採用された」ものだけを使う。
     販売中(open)は出品価格でしかないので、成約相場には混ぜない。
+
+    since を渡すと、その日時以降に売れたものだけに絞る。このとき
+    成約日が確定しているもの（sold_at_confirmed）しか使わない。
+    検索で最初から売却済みとして見つけた出品には発見日時が入っていて、
+    それを「最近売れた」と扱うと相場が実態からずれるため。
     """
     stmt = (
         select(SaleListing.price)
@@ -64,16 +75,63 @@ def _adopted_prices(
             SaleListing.is_adopted.is_(True),
         )
     )
+    if since is not None:
+        stmt = stmt.where(
+            SaleListing.sold_at_confirmed.is_(True),
+            SaleListing.sold_at.is_not(None),
+            SaleListing.sold_at >= since,
+        )
     stmt = _grade_filter(stmt, grade).order_by(
         nulls_last(SaleListing.sold_at.desc()), SaleListing.id.desc()
     ).limit(limit)
     return list(db.execute(stmt).scalars().all())
 
 
+def _prices_in_window(
+    db: Session,
+    card_pk: int,
+    source_code: str,
+    grade: str,
+    config: pricing.PricingConfig,
+    now: dt.datetime,
+) -> tuple[list[int], int | None]:
+    """期間を区切って価格を集める。戻り値は (価格, 使った日数)。
+
+    まず既定の期間（30日）で見て、件数が足りなければ広げる（90日）。
+    それでも足りなければ相場を出さない。
+    「何日ぶんで出したか」を画面に添えるため、使った日数も返す。
+    """
+    windows = [config.window_days, config.window_days_fallback]
+    last: list[int] = []
+    for days in windows:
+        since = now - dt.timedelta(days=days)
+        prices = _adopted_prices(
+            db, card_pk, source_code, config.max_scan_items, grade, since=since
+        )
+        last = prices
+        if len(prices) >= config.min_samples_window:
+            return prices, days
+
+    # 広げても既定の件数に届かなかった場合。
+    # 参考として出せる最低件数はあるなら、いちばん広い期間の結果を使う。
+    if len(last) >= config.min_samples_publish:
+        return last, windows[-1]
+    return [], None
+
+
 def _excluded_count(
-    db: Session, card_pk: int, source_code: str, grade: str = conditions.GRADE_ALL
+    db: Session,
+    card_pk: int,
+    source_code: str,
+    grade: str = conditions.GRADE_ALL,
+    *,
+    since: dt.datetime | None = None,
 ) -> int:
-    """売却済みだったが判定で落とした件数（セット品など）。"""
+    """売却済みだったが判定で落とした件数（セット品など）。
+
+    採用件数と同じ期間で数える。片方だけ全期間にすると
+    「採用 5 / 除外 40」のように辻褄の合わない並びになるため。
+    """
     stmt = (
         select(func.count())
         .select_from(SaleListing)
@@ -84,6 +142,12 @@ def _excluded_count(
             SaleListing.is_adopted.is_(False),
         )
     )
+    if since is not None:
+        stmt = stmt.where(
+            SaleListing.sold_at_confirmed.is_(True),
+            SaleListing.sold_at.is_not(None),
+            SaleListing.sold_at >= since,
+        )
     return db.execute(_grade_filter(stmt, grade)).scalar_one()
 
 
@@ -135,11 +199,15 @@ def compute_for_card(
     """
     buyback = _latest_buyback(db, card.id, target_date)
     all_stats: pricing.PriceStats | None = None
+    now = dt.datetime.now(dt.timezone.utc)
 
     for grade in conditions.PRICED_GRADES:
-        prices = _adopted_prices(db, card.id, source_code, config.max_scan_items, grade)
+        prices, window_days = _prices_in_window(db, card.id, source_code, grade, config, now)
         stats = pricing.compute_price_stats(prices, config)
-        excluded = _excluded_count(db, card.id, source_code, grade) + stats.outlier_count
+        since = now - dt.timedelta(days=window_days) if window_days else None
+        excluded = (
+            _excluded_count(db, card.id, source_code, grade, since=since) + stats.outlier_count
+        )
         lowest_asking, asking_count = _asking_stats(db, card.id, source_code, grade)
 
         values = {
@@ -153,6 +221,7 @@ def compute_for_card(
             "max_price": stats.max_price,
             "sample_count": stats.sample_count,
             "excluded_count": excluded,
+            "window_days": window_days,
             "confidence": settings_store.confidence_label(db, stats.sample_count),
             "lowest_asking_price": lowest_asking,
             "asking_count": asking_count,

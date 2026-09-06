@@ -22,6 +22,14 @@ class PricingConfig:
     target_samples: int = 30
     max_scan_items: int = 120
 
+    # 相場を「いつの成約から出すか」。
+    # 期間を切らずに直近N件で出すと、取引の少ないカードでは数か月前の成約が
+    # ずっと混ざり続け、値上がりしてもグラフが動かなくなる。
+    window_days: int = 30
+    window_days_fallback: int = 90
+    min_samples_window: int = 5
+    min_samples_publish: int = 3
+
     @classmethod
     def from_settings(cls, get) -> "PricingConfig":
         """settings_store.get_setting を渡して DB の値から組み立てる。"""
@@ -31,6 +39,10 @@ class PricingConfig:
             median_upper_ratio=float(get("pricing.median_upper_ratio", 2.0)),
             target_samples=int(get("pricing.target_samples", 30)),
             max_scan_items=int(get("pricing.max_scan_items", 120)),
+            window_days=int(get("pricing.window_days", 30)),
+            window_days_fallback=int(get("pricing.window_days_fallback", 90)),
+            min_samples_window=int(get("pricing.min_samples_window", 5)),
+            min_samples_publish=int(get("pricing.min_samples_publish", 3)),
         )
 
 

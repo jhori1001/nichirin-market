@@ -10,8 +10,9 @@ name: 日次更新
 
 on:
   schedule:
-    # GitHub Actions のcronはUTC。15:00 UTC = 翌00:00 JST
-    - cron: "0 15 * * *"
+    # GitHub Actions のcronはUTC。15:07 UTC = 翌00:07 JST
+    # 毎時00分は世界中のジョブが集中して数時間ずれ込むので、少し外している
+    - cron: "7 15 * * *"
   # 手動でも流せるようにしておく（初回テスト用）
   workflow_dispatch:
 
@@ -66,6 +67,13 @@ jobs:
         # 画像はローカルPCに置いてあるので、ここではダウンロードしない
         run: python -m app.jobs.crawl_konami --skip-images
 
+      - name: 成約日を埋め直す（残っている間だけ働く後始末）
+        # 運用開始時にまとめて拾った成約には「見つけた日時」が入っていて、
+        # 実際に売れた日が分からないままだと期間を区切った集計ができない。
+        # 商品ページの更新日で置き換える。対象が無くなれば即座に終わる。
+        # 相手サイトへの負荷を考えて1回60件までにし、数日かけて片付ける。
+        run: python -m app.jobs.backfill_sold_dates --limit 60
+
       - name: Yahoo!フリマの出品を追跡して相場を計算
         run: python -m app.jobs.track_yahoo_flea
 
@@ -80,9 +88,16 @@ jobs:
               (select count(*) from cards) as cards,
               (select count(*) from sale_listings where listing_status='open') as open_listings,
               (select count(*) from sale_listings where listing_status='sold') as sold,
-              (select count(*) from daily_prices where median_price is not null) as priced
+              (select count(*) from sale_listings
+                where listing_status='sold' and sold_at_confirmed) as sold_confirmed,
+              (select count(*) from sale_listings
+                where listing_status='sold' and not sold_at_confirmed) as sold_pending,
+              (select count(*) from daily_prices
+                where date = current_date and median_price is not null) as priced_today
           """
           with create_engine(settings.database_url).connect() as c:
               row = c.execute(text(sql)).one()
-              print(f"カード {row.cards} / 販売中 {row.open_listings} / 売却済み {row.sold} / 相場 {row.priced}")
+              print(f"カード {row.cards} / 販売中 {row.open_listings} / 売却済み {row.sold}")
+              print(f"成約日 確定 {row.sold_confirmed} / 未確定 {row.sold_pending}")
+              print(f"本日の相場 {row.priced_today} 行")
           PY
