@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-import { cardAccent } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 
 type ThumbCard = Pick<
@@ -12,11 +10,6 @@ type ThumbCard = Pick<
   | "is_parallel"
   | "card_type"
 >;
-
-/** 枠の色を CSS 変数として渡す。パラレルは金、それ以外はレアリティ色。 */
-function rarityStyle(card: Pick<CardSummary, "rarity" | "is_parallel">): CSSProperties {
-  return { "--rarity": cardAccent(card) } as CSSProperties;
-}
 
 /**
  * カード画像の向き。
@@ -53,7 +46,7 @@ export function CardArt({
   const src = thumbUrl(card, width ?? (isLandscape(card) ? 600 : 400));
   const alt = card.name ?? card.card_id ?? "カード画像";
   return (
-    <div className={`card-art ${isLandscape(card) ? "landscape" : ""}`} style={rarityStyle(card)}>
+    <div className={`card-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} loading="lazy" decoding="async" />
@@ -73,7 +66,7 @@ export function CardArtLarge({ card }: { card: ThumbCard }) {
   const src = thumbUrl(card, 600);
   const alt = card.name ?? card.card_id ?? "カード画像";
   return (
-    <div className={`detail-art ${isLandscape(card) ? "landscape" : ""}`} style={rarityStyle(card)}>
+    <div className={`detail-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} decoding="async" />
@@ -88,7 +81,7 @@ export function CardArtLarge({ card }: { card: ThumbCard }) {
 export function CardArtMini({ card }: { card: ThumbCard }) {
   const src = thumbUrl(card, 200);
   return (
-    <div className={`rank-art ${isLandscape(card) ? "landscape" : ""}`} style={rarityStyle(card)}>
+    <div className={`rank-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={card.name ?? ""} loading="lazy" decoding="async" />

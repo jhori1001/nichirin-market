@@ -1096,29 +1096,6 @@ th.num {
   flex: 0 0 auto;
 }
 
-/* ---------------- レアリティ枠 ---------------- */
-
-/* カード画像の周りにレアリティ色の枠を出す。
-   色は CardThumb が --rarity として渡す（UR=金 / SR=紫 / R=青 / C=灰）。
-   一覧をざっと見たときに、文字を読まなくてもレア度が分かるようにするため。 */
-.card-art,
-.detail-art,
-.rank-art {
-  box-shadow:
-    0 0 0 2.5px var(--rarity, transparent),
-    var(--shadow);
-}
-
-.detail-art {
-  box-shadow:
-    0 0 0 3.5px var(--rarity, transparent),
-    var(--shadow);
-}
-
-.rank-art {
-  box-shadow: 0 0 0 2px var(--rarity, transparent);
-}
-
 /* 詳細ページ：画像の右に「金額 → グラフ」を積む配置にした。
    グラフはヒーロー内の列幅に従うので、単独時の幅制限は外す。 */
 .detail-hero .price-panel {
