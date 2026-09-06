@@ -33,9 +33,7 @@ function CardTile({ card }: { card: CardSummary }) {
 
   const price = shown?.average_price ?? shown?.lowest_asking_price ?? null;
   const isAsking = shown?.average_price === null || shown?.average_price === undefined;
-
-  // 7日間の変動。上げ下げが一目で分かると、一覧を眺める意味が出る
-  const change = shown?.change_7d_ratio ?? null;
+  const gradeLabel = shown?.grade === "mint" ? "完美品" : shown?.grade === "damaged" ? "傷あり" : "";
 
   return (
     <Link href={cardHref(card)} className="card-tile">
@@ -43,20 +41,13 @@ function CardTile({ card }: { card: CardSummary }) {
       <div className="card-meta">
         <div className="card-name">{card.name ?? "（名称未入力）"}</div>
         {price !== null ? (
-          <>
-            <div className="card-price-label">
-              {isAsking ? "販売中の最安" : "現在価格"}
-            </div>
-            <div className="card-price-row">
-              <span className="card-price">{yen(price)}</span>
-              {change !== null ? (
-                <span className={`card-change ${change >= 0 ? "up" : "down"}`}>
-                  {change >= 0 ? "+" : ""}
-                  {change.toFixed(1)}%
-                </span>
-              ) : null}
-            </div>
-          </>
+          <div className="card-price">
+            <span className="card-price-label">
+              {gradeLabel}
+              {isAsking ? (gradeLabel ? " 出品中" : "出品中") : ""}
+            </span>
+            {yen(price)}
+          </div>
         ) : (
           <div className="card-price none">データなし</div>
         )}
@@ -83,11 +74,14 @@ export default async function CardsPage({
       rarity: first(sp.rarity),
       card_type: first(sp.card_type),
       is_parallel: isParallel,
+      // 値段が付いていないカードは出さない。
+      // Yahoo!フリマに単品出品が無いものは「データなし」が並ぶだけになるため。
+      has_price: true,
       sort: first(sp.sort) || "card_id",
       page,
       per_page: PER_PAGE,
     }),
-    fetchCards({ per_page: 200 }),
+    fetchCards({ has_price: true, per_page: 200 }),
   ]);
 
   if (!listRes.ok) {

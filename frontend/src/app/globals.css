@@ -219,25 +219,14 @@ main {
   }
 }
 
-/* 1枚の白いカード。画像は上端いっぱいに置き、下にテキスト帯を敷く。
-   画像の角はタイル側で切るので、画像自身には角丸を付けない。 */
 .card-tile {
   display: block;
-  background: var(--surface);
   border-radius: var(--radius);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease;
 }
 
 .card-tile:active {
   transform: scale(0.97);
-}
-
-@media (hover: hover) {
-  .card-tile:hover {
-    box-shadow: var(--shadow);
-  }
 }
 
 .card-art {
@@ -245,8 +234,10 @@ main {
   width: 100%;
   /* バトルカードは縦長 600x870。サポートカードは横長 870x600 なので .landscape で切り替える */
   aspect-ratio: 600 / 870;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface-2);
+  box-shadow: var(--shadow);
 }
 
 .card-art.landscape {
@@ -271,8 +262,8 @@ main {
 
 .card-art .rarity-chip {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 7px;
+  left: 7px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -290,8 +281,8 @@ main {
 
 .card-art .parallel-chip {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 7px;
+  right: 7px;
   padding: 2px 7px;
   border-radius: 999px;
   font-size: 10px;
@@ -302,7 +293,7 @@ main {
 }
 
 .card-meta {
-  padding: 10px 12px 13px;
+  padding: 8px 2px 0;
 }
 
 .card-name {
@@ -315,24 +306,15 @@ main {
   overflow: hidden;
 }
 
-/* 価格と変動率を1行に。価格は左、変動率は右端に寄せる */
-.card-price-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 1px;
-}
-
 .card-price {
-  font-size: 16px;
+  margin-top: 2px;
+  font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 
 .card-price.none {
-  margin-top: 4px;
   color: var(--text-faint);
   font-weight: 600;
   font-size: 13px;
@@ -342,22 +324,7 @@ main {
   font-size: 10.5px;
   color: var(--text-faint);
   font-weight: 600;
-  margin-top: 3px;
-}
-
-.card-change {
-  font-size: 12px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.card-change.up {
-  color: var(--up);
-}
-
-.card-change.down {
-  color: var(--down);
+  margin-right: 4px;
 }
 
 /* ---------------- 絞り込みバー ---------------- */

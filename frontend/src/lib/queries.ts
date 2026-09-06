@@ -338,6 +338,8 @@ export type CardListParams = {
   card_type?: string | null;
   is_parallel?: boolean | null;
   include_inactive?: boolean;
+  /** true なら、値段が付いているカードだけを返す */
+  has_price?: boolean;
   sort?: string;
   page?: number;
   per_page?: number;
@@ -369,6 +371,16 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
   if (params.card_type) where.push(`card_type = ${bind(params.card_type)}`);
   if (params.is_parallel !== undefined && params.is_parallel !== null) {
     where.push(`is_parallel = ${bind(params.is_parallel)}`);
+  }
+  // 値段が付いていないカードを一覧から外す。
+  // Yahoo!フリマに単品出品が無いカードは「データなし」が並ぶだけで、
+  // 相場表としては見る意味がないため。
+  if (params.has_price) {
+    where.push(`exists (
+      select 1 from daily_prices d
+       where d.card_pk = cards.id
+         and (d.average_price is not null or d.lowest_asking_price is not null)
+    )`);
   }
 
   const whereSql = where.length ? "where " + where.join(" and ") : "";
