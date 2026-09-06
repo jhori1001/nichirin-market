@@ -126,7 +126,7 @@ export default async function DashboardPage() {
           最新の<span className="accent">日輪バトルスラッシュ相場</span>を、ひと目でチェック
         </h1>
         <p className="hero-sub">
-          Yahoo!フリマの成約価格を毎日自動で追跡し、カード別にすばやく確認できます。
+          Yahoo!フリマの取引価格を毎日自動で追跡し、カード別にすばやく確認できます。
         </p>
         <div className="hero-stats">
           <div className="hero-stat">
@@ -163,7 +163,7 @@ export default async function DashboardPage() {
 
       <RankCarousel
         title="高額カード"
-        note={withPrice.length ? "成約平均" : "販売中の最安値"}
+        note={withPrice.length ? "平均取引価格" : "販売中の最安値"}
         cards={topPrice}
         emptyText="価格データがまだありません。"
         render={(c) => (
@@ -198,7 +198,7 @@ export default async function DashboardPage() {
       />
 
       <p className="faint" style={{ fontSize: 11.5, marginTop: 20 }}>
-        成約価格は Yahoo!フリマ の出品を毎日追跡して記録しています。
+        取引価格は Yahoo!フリマ の出品を毎日追跡して記録しています。
         追跡を始めた日より前の履歴は取得できないため、実用的な相場になるまで1〜2週間かかります。
       </p>
     </>

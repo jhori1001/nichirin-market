@@ -55,7 +55,7 @@ export function fetchSales(
   identifier: string,
   options: { source?: string; limit?: number; include_excluded?: boolean; condition?: string },
 ): Promise<ApiResult<SalesResponse>> {
-  return attempt("出品・成約の明細", () => queries.getSales(identifier, options));
+  return attempt("出品・取引の明細", () => queries.getSales(identifier, options));
 }
 
 export function fetchBatches(limit = 30): Promise<ApiResult<BatchOut[]>> {

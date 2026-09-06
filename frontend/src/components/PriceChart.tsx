@@ -16,7 +16,7 @@ import type { PricePoint } from "@/lib/types";
 type SeriesKey = "average" | "asking" | "buyback";
 
 const LABELS: Record<SeriesKey, string> = {
-  average: "成約平均",
+  average: "取引平均",
   asking: "販売中の最安",
   buyback: "駿河屋買取",
 };
@@ -97,8 +97,8 @@ export function PriceChart({
     // date は "2026-08-31" とも "2026-08-31T00:00:00.000Z"（DB由来のDate）とも
     // 来うるので、文字列の切り出しではなく実際にパースして揃える
     label: dayLabel(p.date),
-    // 日次の平均成約価格（backend/app/services/daily_pricing.py が
-    // 外れ値除去後の成約から毎日計算して daily_prices.average_price に保存済み）
+    // 日次の平均取引価格（backend/app/services/daily_pricing.py が
+    // 外れ値除去後の取引から毎日計算して daily_prices.average_price に保存済み）
     average: p.average_price,
     asking: p.lowest_asking_price,
     buyback: p.surugaya_buy_price,
@@ -108,7 +108,7 @@ export function PriceChart({
   // データが入っている系列だけを凡例に出す
   const available = ORDER.filter((key) => rows.some((r) => r[key] !== null));
 
-  // 凡例で1本ずつオンオフする。既定は主役の成約平均だけ。
+  // 凡例で1本ずつオンオフする。既定は主役の取引平均だけ。
   // （値幅の違う線を最初から重ねると、変化の小さい線が潰れて見えるため）
   const [off, setOff] = useState<Partial<Record<SeriesKey, boolean>>>({
     asking: true,

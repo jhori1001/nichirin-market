@@ -7,7 +7,6 @@ import {
   exclusionLabel,
   num,
   pickCondition,
-
   yen,
 } from "@/lib/format";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
@@ -137,9 +136,9 @@ export default async function CardDetailPage({
           <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
 
           <div className="panel">
+            {/* 状態（完美品/傷あり）はすぐ上のタブで示しているので、ここでは繰り返さない */}
             <div className="stat-label">
-              {CONDITIONS.find(([c]) => c === condition)?.[1]}の
-              {hasSoldPrice ? "現在相場（成約平均）" : "販売中の最安値"}
+              {hasSoldPrice ? "平均取引価格" : "販売中の最安値"}
             </div>
             <div className="price-hero">
               {yen(hasSoldPrice ? current?.average_price : current?.lowest_asking_price)}
@@ -184,8 +183,8 @@ export default async function CardDetailPage({
 
             {!hasSoldPrice ? (
               <div className="stat-note" style={{ marginTop: 10 }}>
-                この状態の成約データはまだありません。Yahoo!フリマの出品を毎日追跡していて、
-                売れた時点で成約価格として記録されます。
+                この状態の取引データはまだありません。Yahoo!フリマの出品を毎日追跡していて、
+                売れた時点で取引価格として記録されます。
                 {current?.asking_count
                   ? `いま ${current.asking_count} 件が出品中です。`
                   : ""}
@@ -258,7 +257,7 @@ export default async function CardDetailPage({
                         : "—"}
                     <span className="faint" style={{ fontWeight: 500 }}>
                       {c.median_price !== null
-                        ? ` / 成約${c.sample_count}件`
+                        ? ` / 取引${c.sample_count}件`
                         : c.asking_count
                           ? ` / 出品${c.asking_count}件`
                           : ""}
@@ -271,7 +270,7 @@ export default async function CardDetailPage({
       </div>
 
       <h2 className="section-title">
-        出品・成約の内訳 <small>相場の根拠</small>
+        出品・取引の内訳 <small>相場の根拠</small>
       </h2>
 
       {sales && Object.keys(sales.breakdown).length > 0 ? (
