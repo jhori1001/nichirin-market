@@ -1142,20 +1142,23 @@ th.num {
    バランスが崩れるため、全体幅・グラフの高さ・余白を抑える。 */
 @media (min-width: 820px) {
   .detail-hero {
-    max-width: 1060px;
+    max-width: 940px;
     margin-inline: auto;
-    grid-template-columns: 400px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
   }
   .detail-hero.landscape-hero {
-    max-width: 1100px;
-    grid-template-columns: 470px minmax(0, 1fr);
+    grid-template-columns: 360px minmax(0, 1fr);
   }
   .detail-hero .detail-art {
-    max-width: 400px;
+    max-width: 280px;
+    margin: 0;
+  }
+  .detail-hero.landscape-hero .detail-art {
+    max-width: 360px;
   }
   /* 上段のグラフは詰め気味に。単独ページの 340px より低くする */
   .detail-hero .chart-box {
-    height: 290px;
+    height: 270px;
   }
   .detail-hero .price-hero {
     font-size: 42px;
@@ -1172,7 +1175,7 @@ th.num {
 /* 「詳細」も上段と同じ幅に揃える */
 @media (min-width: 820px) {
   .detail-cols {
-    max-width: 1060px;
+    max-width: 940px;
     margin-inline: auto;
   }
 }
