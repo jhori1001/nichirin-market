@@ -762,6 +762,9 @@ th.num {
   .detail-hero .detail-art {
     grid-column: 1;
     grid-row: 1 / span 2;
+    /* 右側（金額＋グラフ）より背が低いので、上揃えだと下に大きな空白ができる。
+       高さの中央に置いて釣り合いを取る。 */
+    align-self: center;
   }
   .detail-head {
     grid-column: 2;
