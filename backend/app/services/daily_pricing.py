@@ -97,11 +97,13 @@ def _prices_in_window(
 ) -> tuple[list[int], int | None]:
     """期間を区切って価格を集める。戻り値は (価格, 使った日数)。
 
-    まず既定の期間（30日）で見て、件数が足りなければ広げる（90日）。
-    それでも足りなければ相場を出さない。
+    既定の期間（20日）で見て、件数が足りなければ相場を出さない。
+    設定で fallback を別の日数にすると、そちらまで広げる動きになる。
     「何日ぶんで出したか」を画面に添えるため、使った日数も返す。
     """
-    windows = [config.window_days, config.window_days_fallback]
+    # 同じ日数を2回引かないように重複を落とす。
+    # 2つを同じ値にすることで「期間を広げない」設定にできる。
+    windows = list(dict.fromkeys([config.window_days, config.window_days_fallback]))
     last: list[int] = []
     for days in windows:
         since = now - dt.timedelta(days=days)
