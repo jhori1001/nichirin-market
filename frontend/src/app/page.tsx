@@ -14,30 +14,19 @@ function cardHref(card: CardSummary) {
 }
 
 /** ランキング1件ぶんの、価格の下に出す小さな増減表示（%のみ）。 */
-/** 価格と変動率を1行に。一覧のタイルと同じ並べ方にそろえている。 */
-function RankPrice({
-  label,
-  price,
-  ratio,
-}: {
-  label: string;
-  price: number | null;
-  ratio?: number | null;
-}) {
+/** 価格と変動率を1行に。 */
+function RankPrice({ price, ratio }: { price: number | null; ratio?: number | null }) {
   const cls = ratio == null ? "" : ratio > 0 ? "diff-up" : ratio < 0 ? "diff-down" : "diff-none";
   return (
-    <>
-      <div className="rank-tile-label">{label}</div>
-      <div className="rank-tile-row">
-        <span className="rank-tile-price">{yen(price)}</span>
-        {ratio != null ? (
-          <span className={`rank-tile-delta ${cls}`}>
-            {ratio > 0 ? "+" : ""}
-            {ratio.toFixed(1)}%
-          </span>
-        ) : null}
-      </div>
-    </>
+    <div className="rank-tile-row">
+      <span className="rank-tile-price">{yen(price)}</span>
+      {ratio != null ? (
+        <span className={`rank-tile-delta ${cls}`}>
+          {ratio > 0 ? "+" : ""}
+          {ratio.toFixed(1)}%
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -103,13 +92,13 @@ export default async function DashboardPage() {
   const withAsking = cards.filter((c) => c.lowest_asking_price !== null);
   const withDiff = cards.filter((c) => c.diff_ratio !== null);
 
-  const topPrice = [...(withPrice.length ? withPrice : withAsking)]
-    .sort(
-      (a, b) =>
-        (b.average_price ?? b.lowest_asking_price ?? 0) -
-        (a.average_price ?? a.lowest_asking_price ?? 0),
-    )
-    .slice(0, RANK_SIZE);
+  // バトルとサポートは値段の桁が違うので、混ぜるとサポートが1枚も上位に出てこない。
+  // 種類ごとに分けて、それぞれの高額カードを見せる。
+  const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price ?? 0;
+  const byPrice = (a: CardSummary, b: CardSummary) => priceOf(b) - priceOf(a);
+  const priced = withPrice.length ? withPrice : withAsking;
+  const topBattle = priced.filter((c) => c.card_type !== "support").sort(byPrice).slice(0, RANK_SIZE);
+  const topSupport = priced.filter((c) => c.card_type === "support").sort(byPrice).slice(0, RANK_SIZE);
   const gainers = [...withDiff]
     .filter((c) => (c.diff_ratio ?? 0) > 0)
     .sort((a, b) => (b.diff_ratio ?? 0) - (a.diff_ratio ?? 0))
@@ -177,16 +166,22 @@ export default async function DashboardPage() {
       ) : null}
 
       <RankCarousel
-        title="高額カード"
+        title="高額カード（バトル）"
         note={withPrice.length ? "平均取引価格" : "販売中の最安値"}
-        cards={topPrice}
+        cards={topBattle}
         emptyText="価格データがまだありません。"
         render={(c) => (
-          <RankPrice
-            label={c.average_price !== null ? "現在価格" : "販売中の最安"}
-            price={c.average_price ?? c.lowest_asking_price}
-            ratio={c.diff_ratio}
-          />
+          <RankPrice price={c.average_price ?? c.lowest_asking_price} ratio={c.diff_ratio} />
+        )}
+      />
+
+      <RankCarousel
+        title="高額カード（サポート）"
+        note={withPrice.length ? "平均取引価格" : "販売中の最安値"}
+        cards={topSupport}
+        emptyText="サポートカードの価格データがまだありません。"
+        render={(c) => (
+          <RankPrice price={c.average_price ?? c.lowest_asking_price} ratio={c.diff_ratio} />
         )}
       />
 
@@ -196,7 +191,7 @@ export default async function DashboardPage() {
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => (
-          <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />
+          <RankPrice price={c.average_price} ratio={c.diff_ratio} />
         )}
       />
 
@@ -206,7 +201,7 @@ export default async function DashboardPage() {
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => (
-          <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />
+          <RankPrice price={c.average_price} ratio={c.diff_ratio} />
         )}
       />
 
