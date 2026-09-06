@@ -219,14 +219,26 @@ main {
   }
 }
 
+/* カードとテキストを1枚の白いタイルに収める。
+   画像だけが浮いているより、価格までが1つの情報のかたまりに見える。 */
 .card-tile {
   display: block;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  transition: transform 0.12s ease;
+  box-shadow: var(--shadow-sm);
+  padding: 10px 10px 12px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .card-tile:active {
   transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .card-tile:hover {
+    box-shadow: var(--shadow);
+  }
 }
 
 .card-art {
@@ -234,10 +246,9 @@ main {
   width: 100%;
   /* バトルカードは縦長 600x870。サポートカードは横長 870x600 なので .landscape で切り替える */
   aspect-ratio: 600 / 870;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface-2);
-  box-shadow: var(--shadow);
 }
 
 .card-art.landscape {
@@ -293,7 +304,7 @@ main {
 }
 
 .card-meta {
-  padding: 8px 2px 0;
+  padding: 10px 2px 0;
 }
 
 .card-name {
@@ -306,15 +317,24 @@ main {
   overflow: hidden;
 }
 
+/* 価格と変動率を1行に。価格は左、変動率は右端に寄せる */
+.card-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 1px;
+}
+
 .card-price {
-  margin-top: 2px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 
 .card-price.none {
+  margin-top: 4px;
   color: var(--text-faint);
   font-weight: 600;
   font-size: 13px;
@@ -324,7 +344,22 @@ main {
   font-size: 10.5px;
   color: var(--text-faint);
   font-weight: 600;
-  margin-right: 4px;
+  margin-top: 3px;
+}
+
+.card-change {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-change.up {
+  color: var(--up);
+}
+
+.card-change.down {
+  color: var(--down);
 }
 
 /* ---------------- 絞り込みバー ---------------- */
