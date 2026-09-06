@@ -33,7 +33,6 @@ function CardTile({ card }: { card: CardSummary }) {
 
   const price = shown?.average_price ?? shown?.lowest_asking_price ?? null;
   const isAsking = shown?.average_price === null || shown?.average_price === undefined;
-  const gradeLabel = shown?.grade === "mint" ? "完美品" : shown?.grade === "damaged" ? "傷あり" : "";
 
   // 7日間の変動。上げ下げが一目で分かると、一覧を眺める意味が出る
   const change = shown?.change_7d_ratio ?? null;
@@ -46,7 +45,7 @@ function CardTile({ card }: { card: CardSummary }) {
         {price !== null ? (
           <>
             <div className="card-price-label">
-              {isAsking ? "販売中の最安" : gradeLabel ? `${gradeLabel}の取引価格` : "取引価格"}
+              {isAsking ? "販売中の最安" : "現在価格"}
             </div>
             <div className="card-price-row">
               <span className="card-price">{yen(price)}</span>

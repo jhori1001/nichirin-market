@@ -219,14 +219,25 @@ main {
   }
 }
 
+/* 1枚の白いカード。画像は上端いっぱいに置き、下にテキスト帯を敷く。
+   画像の角はタイル側で切るので、画像自身には角丸を付けない。 */
 .card-tile {
   display: block;
+  background: var(--surface);
   border-radius: var(--radius);
-  transition: transform 0.12s ease;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .card-tile:active {
   transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .card-tile:hover {
+    box-shadow: var(--shadow);
+  }
 }
 
 .card-art {
@@ -234,13 +245,8 @@ main {
   width: 100%;
   /* バトルカードは縦長 600x870。サポートカードは横長 870x600 なので .landscape で切り替える */
   aspect-ratio: 600 / 870;
-  border-radius: var(--radius-sm);
   overflow: hidden;
-  /* カードを台紙に載せたように見せる。白い縁 → 細い線 → 影の順 */
-  background: var(--surface);
-  padding: 5px;
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-2);
 }
 
 .card-art.landscape {
@@ -252,7 +258,6 @@ main {
   height: 100%;
   object-fit: cover;
   display: block;
-  border-radius: 6px;
 }
 
 .card-art-empty {
@@ -266,8 +271,8 @@ main {
 
 .card-art .rarity-chip {
   position: absolute;
-  top: 11px;
-  left: 11px;
+  top: 8px;
+  left: 8px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -285,8 +290,8 @@ main {
 
 .card-art .parallel-chip {
   position: absolute;
-  top: 11px;
-  right: 11px;
+  top: 8px;
+  right: 8px;
   padding: 2px 7px;
   border-radius: 999px;
   font-size: 10px;
@@ -297,7 +302,7 @@ main {
 }
 
 .card-meta {
-  padding: 10px 2px 0;
+  padding: 10px 12px 13px;
 }
 
 .card-name {
@@ -811,15 +816,8 @@ th.num {
   aspect-ratio: 600 / 870;
   border-radius: 14px;
   overflow: hidden;
-  /* 一覧と同じ「台紙に載せた」見せ方。詳細は縁を少し広めに取る */
-  background: var(--surface);
-  padding: 7px;
-  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
   box-shadow: 0 6px 28px rgba(28, 29, 34, 0.16);
-}
-
-.detail-art img {
-  border-radius: 8px;
 }
 
 .detail-art.landscape {
