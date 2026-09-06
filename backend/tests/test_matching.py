@@ -31,9 +31,25 @@ def test_card_id_only_is_below_threshold():
     assert result.exclusion_reason == "low_score"
 
 
-def test_name_and_rarity_without_card_id_is_rejected():
+def test_name_and_rarity_without_card_id_is_accepted():
+    """番号が無くても、名前とレアリティが揃えば採用する。
+
+    当初は「番号なしは除外」にしていたが、実測すると出品者の約7割は
+    カード番号を書かない（A01-008で 30件 vs 100件）。除外し続けると
+    取引の大半が見えず、相場が実勢からずれる。
+
+    このセットでは「名前＋レアリティ＋パラレル区分」が60枚すべてで
+    重複しないため、番号が無くてもカードは一意に決まる。
+    別カードの番号が混ざっていれば other_card_id で落ちる。
+    """
     result = evaluate(TANJIRO, "日輪バトルスラッシュ 竈門炭治郎 UR")
-    assert result.score == 30
+    assert result.is_adopted is True
+    assert result.details["identified_without_id"] is True
+
+
+def test_name_only_without_rarity_is_rejected():
+    """名前だけでは足りない。レアリティ違いを拾ってしまうため。"""
+    result = evaluate(TANJIRO, "日輪バトルスラッシュ 竈門炭治郎")
     assert result.is_adopted is False
 
 

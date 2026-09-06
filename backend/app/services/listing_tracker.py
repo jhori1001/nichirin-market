@@ -67,10 +67,20 @@ class ResolveResult:
 
 
 def search_keyword_for(card: Card) -> str:
-    """カードごとの検索キーワード。cards.search_keywords があればそれを優先する。"""
+    """カードごとの検索キーワード。cards.search_keywords があればそれを優先する。
+
+    カード番号は入れない。実測では「A01-008 冨岡義勇 パラレル」で30件しか
+    出ないのに対し、番号を外すと100件出てくる。出品者の7割は番号を書かないため、
+    番号を条件にすると取引の大半が見えなくなる。
+
+    番号を外しても取り違えない。名前・レアリティ・パラレル区分の組み合わせは
+    このセットの60枚すべてで重複しないことを確認済み。
+    """
     if card.search_keywords:
         return card.search_keywords
-    parts = [card.card_id or "", card.name or "", DEFAULT_KEYWORD_SUFFIX]
+    parts = [card.name or "", DEFAULT_KEYWORD_SUFFIX]
+    if card.rarity:
+        parts.append(card.rarity)
     if card.is_parallel:
         parts.append("パラレル")
     return " ".join(p for p in parts if p)

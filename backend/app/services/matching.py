@@ -18,6 +18,10 @@ from app.services import normalize
 
 DEFAULT_WEIGHTS: dict[str, int] = {
     "card_id": 60,
+    # カード番号が無くても、名前とレアリティが一致し、パラレル区分も合っていれば
+    # このセットではカードが一意に決まる（60枚すべてで重複なしを確認済み）。
+    # 出品者の7割はカード番号を書かないので、これが無いと大半を取りこぼす。
+    "identified_without_id": 40,
     "name": 20,
     "rarity": 10,
     "image": 20,
@@ -191,11 +195,31 @@ def evaluate(
         details["name_match"] = False
 
     # --- 加点: レアリティ -----------------------------------------------
-    if criteria.rarity and criteria.rarity in detected_rarities:
+    rarity_match = bool(criteria.rarity and criteria.rarity in detected_rarities)
+    if rarity_match:
         score += weight["rarity"]
         details["rarity_match"] = True
     else:
         details["rarity_match"] = False
+
+    # --- 加点: 番号は無いが、名前とレアリティで特定できる -----------------
+    #
+    # 「A01-008 冨岡義勇 UR パラレル」と書く人は3割ほどで、残りは
+    # 「冨岡義勇 UR パラレル」のように番号を書かない。番号だけを頼りにすると
+    # 取引の7割が見えなくなる。
+    #
+    # ここまで来た時点で、パラレル区分とレアリティの取り違えは既に除外済み。
+    # 別カードの番号が書かれていれば other_card_id で大きく減点される。
+    # そのうえで名前とレアリティが揃っているなら、このセットでは一意に決まる。
+    identified = (
+        not details["card_id_match"]
+        and not other_ids
+        and details["name_match"]
+        and rarity_match
+    )
+    details["identified_without_id"] = identified
+    if identified:
+        score += weight["identified_without_id"]
 
     # --- 加点: 画像（Phase 7）------------------------------------------
     if image_hamming_distance is not None:

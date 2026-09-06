@@ -87,11 +87,36 @@ def looks_parallel(text: str | None) -> bool:
     return PARALLEL_STAR_RE.search(normalized) is not None
 
 
+# 出品タイトルでよく見かける表記ゆれ。左（公式表記）を右のどれで書かれても拾う。
+#
+# カード番号を書かない出品者が7割いるため、番号に頼れない。
+# 名前が唯一の手がかりになる場面が多く、この程度のゆれで取りこぼすと痛い。
+# ここに無い字は素直に不一致として扱う（勝手に曖昧一致させると別カードを拾う）。
+NAME_VARIANTS: dict[str, tuple[str, ...]] = {
+    "冨岡義勇": ("富岡義勇",),
+    "竈門炭治郎": ("竃門炭治郎", "かまど炭治郎"),
+    "竈門禰豆子": ("竃門禰豆子", "竈門ねずこ", "竈門祢豆子", "竃門祢豆子"),
+    "鋼鐵塚蛍": ("鋼鉄塚蛍",),
+    "錆兎": ("さびと",),
+    "栗花落カナヲ": ("つゆりカナヲ",),
+    "嘴平伊之助": ("嘴平猪之助",),
+}
+
+
+def name_candidates(name: str) -> list[str]:
+    """公式表記と、その表記ゆれを合わせた候補。"""
+    return [name, *NAME_VARIANTS.get(name, ())]
+
+
 def contains_name(text: str | None, name: str | None) -> bool:
-    """カード名が含まれるか。区切り記号のゆれを無視して比較する。"""
+    """カード名が含まれるか。区切り記号のゆれと、よくある誤字を無視して比較する。"""
     if not name:
         return False
-    needle = compact(name)
-    if not needle:
+    haystack = compact(text)
+    if not haystack:
         return False
-    return needle in compact(text)
+    for candidate in name_candidates(name):
+        needle = compact(candidate)
+        if needle and needle in haystack:
+            return True
+    return False
