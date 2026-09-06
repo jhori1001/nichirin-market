@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { rarityAccent } from "@/lib/format";
+import { cardAccent } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 
 type ThumbCard = Pick<
@@ -13,16 +13,16 @@ type ThumbCard = Pick<
   | "card_type"
 >;
 
+/** 枠の色を CSS 変数として渡す。パラレルは金、それ以外はレアリティ色。 */
+function rarityStyle(card: Pick<CardSummary, "rarity" | "is_parallel">): CSSProperties {
+  return { "--rarity": cardAccent(card) } as CSSProperties;
+}
+
 /**
  * カード画像の向き。
  * バトルカードは縦長 600x870、サポートカードは横長 870x600（実測）。
  * 枠を画像に合わせないと横が切れてしまう。
  */
-/** レアリティの色を CSS 変数として渡す。枠の色に使う。 */
-function rarityStyle(card: Pick<CardSummary, "rarity">): CSSProperties {
-  return { "--rarity": rarityAccent(card.rarity) } as CSSProperties;
-}
-
 export function isLandscape(card: Pick<CardSummary, "card_type">): boolean {
   return card.card_type === "support";
 }

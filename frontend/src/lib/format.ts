@@ -75,22 +75,28 @@ export const CONDITION_LABEL: Record<string, string> = {
 };
 
 /**
- * レアリティごとのアクセント色。
+ * カード画像の枠の色。
  *
- * グラフの線をカードのレアリティに合わせて変える。
- * 色そのものが「このカードは何レアか」を伝えるので、
- * バッジを探さなくても一目で分かる。
+ * 一覧をざっと見たときに、文字を読まなくてもレア度が分かるようにするためのもの。
  *
- * C の灰は「販売中の最安」の線（#8b93a3）と紛れないよう、少し濃くしてある。
+ * パラレルは最上位として扱い、レアリティに関係なく金にする
+ * （通常版とパラレルは値段の桁が変わるので、そこが一番に分かってほしい）。
  */
+const PARALLEL_GOLD = "#c9971f";
+const FALLBACK = "#d63b4a";
+
 const RARITY_ACCENT: Record<string, string> = {
-  UR: "#c9971f",
+  UR: "#d63b4a",
   SR: "#7d5bbe",
   R: "#3f7fb5",
   C: "#5f6b7a",
 };
 
-export function rarityAccent(rarity: string | null | undefined): string {
-  if (!rarity) return "#d63b4a";
-  return RARITY_ACCENT[rarity.toUpperCase()] ?? "#d63b4a";
+export function cardAccent(card: {
+  rarity?: string | null;
+  is_parallel?: boolean | null;
+}): string {
+  if (card.is_parallel) return PARALLEL_GOLD;
+  if (!card.rarity) return FALLBACK;
+  return RARITY_ACCENT[card.rarity.toUpperCase()] ?? FALLBACK;
 }
