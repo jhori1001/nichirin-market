@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { rarityAccent } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 
 type ThumbCard = Pick<
@@ -16,6 +18,11 @@ type ThumbCard = Pick<
  * バトルカードは縦長 600x870、サポートカードは横長 870x600（実測）。
  * 枠を画像に合わせないと横が切れてしまう。
  */
+/** レアリティの色を CSS 変数として渡す。枠の色に使う。 */
+function rarityStyle(card: Pick<CardSummary, "rarity">): CSSProperties {
+  return { "--rarity": rarityAccent(card.rarity) } as CSSProperties;
+}
+
 export function isLandscape(card: Pick<CardSummary, "card_type">): boolean {
   return card.card_type === "support";
 }
@@ -46,7 +53,7 @@ export function CardArt({
   const src = thumbUrl(card, width ?? (isLandscape(card) ? 600 : 400));
   const alt = card.name ?? card.card_id ?? "カード画像";
   return (
-    <div className={`card-art ${isLandscape(card) ? "landscape" : ""}`}>
+    <div className={`card-art ${isLandscape(card) ? "landscape" : ""}`} style={rarityStyle(card)}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} loading="lazy" decoding="async" />
@@ -66,7 +73,7 @@ export function CardArtLarge({ card }: { card: ThumbCard }) {
   const src = thumbUrl(card, 600);
   const alt = card.name ?? card.card_id ?? "カード画像";
   return (
-    <div className={`detail-art ${isLandscape(card) ? "landscape" : ""}`}>
+    <div className={`detail-art ${isLandscape(card) ? "landscape" : ""}`} style={rarityStyle(card)}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} decoding="async" />
@@ -81,7 +88,7 @@ export function CardArtLarge({ card }: { card: ThumbCard }) {
 export function CardArtMini({ card }: { card: ThumbCard }) {
   const src = thumbUrl(card, 200);
   return (
-    <div className={`rank-art ${isLandscape(card) ? "landscape" : ""}`}>
+    <div className={`rank-art ${isLandscape(card) ? "landscape" : ""}`} style={rarityStyle(card)}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={card.name ?? ""} loading="lazy" decoding="async" />

@@ -73,3 +73,24 @@ export const CONDITION_LABEL: Record<string, string> = {
   damaged: "傷あり",
   unknown: "状態不明",
 };
+
+/**
+ * レアリティごとのアクセント色。
+ *
+ * グラフの線をカードのレアリティに合わせて変える。
+ * 色そのものが「このカードは何レアか」を伝えるので、
+ * バッジを探さなくても一目で分かる。
+ *
+ * C の灰は「販売中の最安」の線（#8b93a3）と紛れないよう、少し濃くしてある。
+ */
+const RARITY_ACCENT: Record<string, string> = {
+  UR: "#c9971f",
+  SR: "#7d5bbe",
+  R: "#3f7fb5",
+  C: "#5f6b7a",
+};
+
+export function rarityAccent(rarity: string | null | undefined): string {
+  if (!rarity) return "#d63b4a";
+  return RARITY_ACCENT[rarity.toUpperCase()] ?? "#d63b4a";
+}

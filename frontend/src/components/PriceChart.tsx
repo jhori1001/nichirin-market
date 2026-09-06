@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
+  Area,
   CartesianGrid,
-  Line,
-  LineChart,
+  ComposedChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -15,11 +15,16 @@ import type { PricePoint } from "@/lib/types";
 
 type SeriesKey = "average" | "asking" | "buyback";
 
-const SERIES: Record<SeriesKey, { label: string; color: string }> = {
-  average: { label: "平均値", color: "var(--accent)" },
-  asking: { label: "最安値", color: "#7a8496" },
-  buyback: { label: "駿河屋買取", color: "var(--down)" },
+const LABELS: Record<SeriesKey, string> = {
+  average: "成約平均",
+  asking: "販売中の最安",
+  buyback: "駿河屋買取",
 };
+
+/** 主役の線の色。指定が無ければサイトのアクセント色。 */
+const DEFAULT_ACCENT = "#d63b4a";
+
+const ORDER: SeriesKey[] = ["average", "asking", "buyback"];
 
 type Row = {
   date: string;
@@ -30,26 +35,63 @@ type Row = {
   samples: number;
 };
 
+/** 目盛りの間隔として使う「きりのいい数」に丸める（1, 2, 2.5, 5 の桁上げ）。 */
+function niceStep(rough: number): number {
+  const exp = Math.floor(Math.log10(rough));
+  const base = Math.pow(10, exp);
+  const n = rough / base;
+  if (n <= 1) return 1 * base;
+  if (n <= 2) return 2 * base;
+  if (n <= 2.5) return 2.5 * base;
+  if (n <= 5) return 5 * base;
+  return 10 * base;
+}
+
 /**
- * Y軸の表示範囲。
+ * Y軸の範囲と目盛り。
  *
- * recharts の既定（domain未指定）は0を含む「きりのいい」範囲に広げがちで、
+ * recharts の既定（domain未指定）は0を含む範囲に広げがちで、
  * 実際の値動きが数百〜数千円でも軸いっぱいに対して線がほぼ平らに見えてしまう。
- * 実データの最小・最大にわずかな余白を付けるだけの範囲にして、変化を見やすくする。
+ * かといって実データの最小・最大をそのまま使うと目盛りが 652,240円 のような
+ * 半端な数字になって読みにくい。データの範囲に合わせつつ、
+ * 目盛りは 50,000 や 500 といったきりのいい数に載せる。
  */
-function tightDomain(values: number[]): [number, number] | undefined {
+function niceScale(values: number[]): { domain: [number, number]; ticks: number[] } | undefined {
   if (values.length === 0) return undefined;
   const min = Math.min(...values);
   const max = Math.max(...values);
-  if (min === max) {
-    const pad = Math.max(min * 0.1, 100);
-    return [Math.max(0, Math.round(min - pad)), Math.round(max + pad)];
-  }
-  const pad = (max - min) * 0.12;
-  return [Math.max(0, Math.round(min - pad)), Math.round(max + pad)];
+
+  // 全部同じ値でも線が真ん中に来るように、上下へ広げる
+  const spread = max === min ? Math.max(Math.abs(min) * 0.2, 100) : max - min;
+  const step = niceStep(spread / 4);
+
+  const lo = Math.max(0, Math.floor((min - spread * 0.1) / step) * step);
+  const hi = Math.ceil((max + spread * 0.1) / step) * step;
+
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v));
+  return { domain: [lo, hi], ticks };
 }
 
-export function PriceChart({ points }: { points: PricePoint[] }) {
+export function PriceChart({
+  points,
+  accent = DEFAULT_ACCENT,
+}: {
+  points: PricePoint[];
+  /** 主役の線の色。カードのレアリティに合わせて変える使い方を想定。 */
+  accent?: string;
+}) {
+  const colorOf: Record<SeriesKey, string> = {
+    average: accent,
+    asking: "#8b93a3",
+    buyback: "#3f8f6b",
+  };
+
+  // SVGのグラデーションIDはページ内で一意でないと、
+  // 同じ画面に複数のグラフを置いたとき先に定義されたものに引きずられる。
+  const uid = useId().replace(/:/g, "");
+  const fillId = (key: SeriesKey) => `fill-${uid}-${key}`;
+
   const rows: Row[] = points.map((p) => ({
     date: p.date,
     // date は "2026-08-31" とも "2026-08-31T00:00:00.000Z"（DB由来のDate）とも
@@ -63,91 +105,128 @@ export function PriceChart({ points }: { points: PricePoint[] }) {
     samples: p.sample_count,
   }));
 
-  // データが入っている系列だけを切り替え候補にする
-  const available = (Object.keys(SERIES) as SeriesKey[]).filter((key) =>
-    rows.some((r) => r[key] !== null),
-  );
+  // データが入っている系列だけを凡例に出す
+  const available = ORDER.filter((key) => rows.some((r) => r[key] !== null));
 
-  // シンプルさを優先し、常に1本だけ表示する（複数の値幅の違う線を重ねると
-  // 変化の小さい線が潰れて見えるため）。既定は主役の成約平均。
-  const [active, setActive] = useState<SeriesKey>(
-    available.includes("average") ? "average" : (available[0] ?? "average"),
-  );
-  const shown = available.includes(active) ? active : (available[0] ?? "average");
+  // 凡例で1本ずつオンオフする。既定は主役の成約平均だけ。
+  // （値幅の違う線を最初から重ねると、変化の小さい線が潰れて見えるため）
+  const [off, setOff] = useState<Partial<Record<SeriesKey, boolean>>>({
+    asking: true,
+    buyback: true,
+  });
 
-  if (rows.length === 0) {
-    return <div className="empty">この期間の価格データがまだありません。</div>;
-  }
-  if (available.length === 0) {
+  const shown = available.filter((key) => !off[key]);
+
+  if (rows.length === 0 || available.length === 0) {
     return <div className="empty">この期間の価格データがまだありません。</div>;
   }
 
   // 1日ぶんしか無いと線が引けないので、点だけでも見えるようにする
   const singlePoint = rows.length === 1;
-  const values = rows.map((r) => r[shown]).filter((v): v is number => v !== null);
-  const domain = tightDomain(values);
-  const series = SERIES[shown];
+  const values = shown.flatMap((key) =>
+    rows.map((r) => r[key]).filter((v): v is number => v !== null),
+  );
+  const scale = niceScale(values);
+
+  function toggle(key: SeriesKey) {
+    setOff((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      // 全部消すと何も見えなくなるので、最後の1本は残す
+      if (available.every((k) => next[k])) return prev;
+      return next;
+    });
+  }
 
   return (
     <div>
-      {available.length > 1 ? (
-        <div className="segmented" style={{ marginBottom: 12 }}>
-          {available.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className={key === shown ? "active" : ""}
-              onClick={() => setActive(key)}
-            >
-              {SERIES[key].label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div style={{ width: "100%", height: 280 }}>
+      <div className="chart-box">
         <ResponsiveContainer>
-          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          <ComposedChart data={rows} margin={{ top: 10, right: 16, bottom: 4, left: 4 }}>
+            <defs>
+              {shown.map((key) => (
+                <linearGradient key={key} id={fillId(key)} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={colorOf[key]} stopOpacity={0.22} />
+                  <stop offset="100%" stopColor={colorOf[key]} stopOpacity={0} />
+                </linearGradient>
+              ))}
+            </defs>
+            <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis
               dataKey="label"
               tick={{ fontSize: 11, fill: "var(--text-dim)" }}
               stroke="var(--border)"
+              tickLine={false}
               minTickGap={16}
             />
             <YAxis
-              domain={domain ?? ["auto", "auto"]}
+              domain={scale ? scale.domain : ["auto", "auto"]}
+              ticks={scale?.ticks}
               tick={{ fontSize: 11, fill: "var(--text-dim)" }}
               stroke="var(--border)"
-              width={64}
-              tickFormatter={(v: number) => `${v.toLocaleString("ja-JP")}`}
+              tickLine={false}
+              width={76}
+              tickFormatter={(v: number) => `${v.toLocaleString("ja-JP")}円`}
             />
             <Tooltip
               contentStyle={{
                 background: "var(--surface)",
-                border: "1px solid var(--border)",
-                borderRadius: 8,
+                border: "1px solid var(--border-strong)",
+                borderRadius: 6,
                 fontSize: 12,
                 color: "var(--text)",
+                boxShadow: "var(--shadow-sm)",
               }}
-              labelStyle={{ color: "var(--text-dim)" }}
-              formatter={(value: number | string) => [
+              labelStyle={{ color: "var(--text-dim)", marginBottom: 2 }}
+              formatter={(value: number | string, name: string) => [
                 typeof value === "number" ? `${value.toLocaleString("ja-JP")}円` : value,
-                series.label,
+                name,
               ]}
             />
-            <Line
-              type="monotone"
-              dataKey={shown}
-              stroke={series.color}
-              strokeWidth={2.5}
-              dot={{ r: singlePoint ? 5 : 4, fill: series.color, strokeWidth: 0 }}
-              activeDot={{ r: 6 }}
-              connectNulls
-            />
-          </LineChart>
+            {shown.map((key) => (
+              <Area
+                key={key}
+                name={LABELS[key]}
+                type="linear"
+                dataKey={key}
+                stroke={colorOf[key]}
+                strokeWidth={2.5}
+                // 主役の線はレアリティで色が変わるので、
+                // 補助の線は色ではなく破線で区別する（灰色同士でも紛れないように）
+                strokeDasharray={key === "average" ? undefined : "5 4"}
+                fill={`url(#${fillId(key)})`}
+                dot={{
+                  r: singlePoint ? 5 : 3.5,
+                  fill: "var(--surface)",
+                  stroke: colorOf[key],
+                  strokeWidth: 2,
+                }}
+                activeDot={{ r: 6, fill: colorOf[key], strokeWidth: 0 }}
+                connectNulls
+                isAnimationActive={false}
+              />
+            ))}
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
+
+      {available.length > 1 ? (
+        <div className="chart-legend">
+          {available.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className={off[key] ? "muted" : ""}
+              onClick={() => toggle(key)}
+            >
+              <span
+                className="legend-mark"
+                style={{ background: off[key] ? "var(--text-faint)" : colorOf[key] }}
+              />
+              {LABELS[key]}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

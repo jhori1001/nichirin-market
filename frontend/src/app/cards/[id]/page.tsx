@@ -7,12 +7,14 @@ import {
   exclusionLabel,
   num,
   pickCondition,
+
   yen,
 } from "@/lib/format";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
 import { CardArtLarge, isLandscape } from "@/components/CardThumb";
 import { ConfidenceBadge, DiffCell, MiniChange } from "@/components/Badges";
-import { PriceChart } from "@/components/PriceChart";
+import { PriceSection } from "@/components/PriceSection";
+import { ConditionTabs } from "@/components/ConditionTabs";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +75,9 @@ export default async function CardDetailPage({
   const card = cardRes.data;
 
   const [pricesRes, salesRes] = await Promise.all([
-    fetchPriceHistory(id, { range, source: "yahoo_flea", condition }),
+    // 期間の絞り込みはブラウザ側で行うので、ここでは全期間をまとめて取る。
+    // 1カードの履歴は日数ぶんしかなく軽いため、都度サーバーへ行くより速い。
+    fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition }),
     fetchSales(id, {
       include_excluded: true,
       limit: 80,
@@ -123,17 +127,7 @@ export default async function CardDetailPage({
           </div>
 
           {/* 状態の切り替え。完美品と傷ありで相場は別に集計している */}
-          <div className="segmented" style={{ marginBottom: 12 }}>
-            {CONDITIONS.map(([value, label]) => (
-              <Link
-                key={value}
-                href={href({ condition: value })}
-                className={value === condition ? "active" : ""}
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
+          <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
 
           <div className="panel">
             <div className="stat-label">
@@ -261,22 +255,7 @@ export default async function CardDetailPage({
       <h2 className="section-title">
         価格推移 <small>{CONDITIONS.find(([c]) => c === condition)?.[1]}</small>
       </h2>
-      <div style={{ marginBottom: 10 }}>
-        <div className="segmented">
-          {RANGES.map(([value, label]) => (
-            <Link
-              key={value}
-              href={href({ range: value })}
-              className={value === range ? "active" : ""}
-            >
-              {label}
-            </Link>
-          ))}
-        </div>
-      </div>
-      <div className="panel">
-        {pricesRes.error ? <ErrorBox error={pricesRes.error} /> : <PriceChart points={points} />}
-      </div>
+      <PriceSection points={points} initialRange={range} error={pricesRes.error} />
 
       <h2 className="section-title">
         出品・成約の内訳 <small>相場の根拠</small>
