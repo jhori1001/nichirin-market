@@ -989,10 +989,26 @@ th.num {
   -webkit-overflow-scrolling: touch;
 }
 
+/* 一覧のタイルと同じ作りにする。画像は上端いっぱい、下にテキスト帯。 */
 .rank-tile {
   flex: 0 0 auto;
-  width: 128px;
+  width: 138px;
   scroll-snap-align: start;
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.rank-tile:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .rank-tile:hover {
+    box-shadow: var(--shadow);
+  }
 }
 
 .rank-tile-art {
@@ -1018,7 +1034,7 @@ th.num {
 }
 
 .rank-tile-meta {
-  padding: 7px 1px 0;
+  padding: 9px 10px 11px;
 }
 
 .rank-tile-name {
@@ -1032,8 +1048,23 @@ th.num {
   min-height: 2.6em;
 }
 
+/* 価格の上に何の値かを添える。一覧の「現在価格」と揃える */
+.rank-tile-label {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.rank-tile-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 1px;
+}
+
 .rank-tile-price {
-  margin-top: 3px;
   font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

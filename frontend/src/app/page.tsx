@@ -14,15 +14,30 @@ function cardHref(card: CardSummary) {
 }
 
 /** ランキング1件ぶんの、価格の下に出す小さな増減表示（%のみ）。 */
-function RankDelta({ ratio }: { ratio: number | null }) {
-  if (ratio === null) return null;
-  const cls = ratio > 0 ? "diff-up" : ratio < 0 ? "diff-down" : "diff-none";
-  const sign = ratio > 0 ? "+" : "";
+/** 価格と変動率を1行に。一覧のタイルと同じ並べ方にそろえている。 */
+function RankPrice({
+  label,
+  price,
+  ratio,
+}: {
+  label: string;
+  price: number | null;
+  ratio?: number | null;
+}) {
+  const cls = ratio == null ? "" : ratio > 0 ? "diff-up" : ratio < 0 ? "diff-down" : "diff-none";
   return (
-    <div className={`rank-tile-delta ${cls}`}>
-      {sign}
-      {ratio.toFixed(1)}%
-    </div>
+    <>
+      <div className="rank-tile-label">{label}</div>
+      <div className="rank-tile-row">
+        <span className="rank-tile-price">{yen(price)}</span>
+        {ratio != null ? (
+          <span className={`rank-tile-delta ${cls}`}>
+            {ratio > 0 ? "+" : ""}
+            {ratio.toFixed(1)}%
+          </span>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -52,7 +67,7 @@ function RankCarousel({
           {cards.map((card, i) => (
             <Link key={card.id} href={cardHref(card)} className="rank-tile">
               <div className="rank-tile-art">
-                <CardArt card={card} width={128} showChips={false} />
+                <CardArt card={card} width={138} showChips={false} />
                 <span className="rank-tile-no">{i + 1}</span>
               </div>
               <div className="rank-tile-meta">
@@ -167,7 +182,11 @@ export default async function DashboardPage() {
         cards={topPrice}
         emptyText="価格データがまだありません。"
         render={(c) => (
-          <div className="rank-tile-price">{yen(c.average_price ?? c.lowest_asking_price)}</div>
+          <RankPrice
+            label={c.average_price !== null ? "現在価格" : "販売中の最安"}
+            price={c.average_price ?? c.lowest_asking_price}
+            ratio={c.diff_ratio}
+          />
         )}
       />
 
@@ -177,10 +196,7 @@ export default async function DashboardPage() {
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => (
-          <>
-            <div className="rank-tile-price">{yen(c.average_price)}</div>
-            <RankDelta ratio={c.diff_ratio} />
-          </>
+          <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />
         )}
       />
 
@@ -190,10 +206,7 @@ export default async function DashboardPage() {
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => (
-          <>
-            <div className="rank-tile-price">{yen(c.average_price)}</div>
-            <RankDelta ratio={c.diff_ratio} />
-          </>
+          <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />
         )}
       />
 
