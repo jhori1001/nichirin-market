@@ -1093,3 +1093,24 @@ th.num {
 .rank-art {
   box-shadow: 0 0 0 2px var(--rarity, transparent);
 }
+
+/* 詳細ページ：画像の右に「金額 → グラフ」を積む配置にした。
+   グラフはヒーロー内の列幅に従うので、単独時の幅制限は外す。 */
+.detail-hero .price-panel {
+  max-width: none;
+  margin-top: 12px;
+}
+
+/* 下段の「詳細」。PCでは2列、スマホでは1列 */
+.detail-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 820px) {
+  .detail-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}

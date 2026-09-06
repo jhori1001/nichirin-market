@@ -185,77 +185,83 @@ export default async function CardDetailPage({
               </div>
             ) : null}
 
-            <dl className="kv" style={{ marginTop: 16 }}>
-              {hasSoldPrice ? (
-                <>
-                  <dt>中央値</dt>
-                  <dd>{yen(current?.median_price ?? null)}</dd>
-                  <dt>最安 / 最高</dt>
-                  <dd>
-                    {yen(latest?.min_price ?? null)} / {yen(latest?.max_price ?? null)}
-                  </dd>
-                  <dt>採用 / 除外</dt>
-                  <dd>
-                    {num(current?.sample_count ?? 0)} / {num(latest?.excluded_count ?? null)}
-                  </dd>
-                </>
-              ) : null}
-              <dt>販売中の最安</dt>
-              <dd>
-                {yen(current?.lowest_asking_price ?? null)}
-                {current?.asking_count ? (
-                  <span className="faint" style={{ fontWeight: 500 }}>
-                    {" "}
-                    / {current.asking_count}件
-                  </span>
-                ) : null}
-              </dd>
-              {/* 駿河屋（Phase 3）は未実装。値が入るまで行ごと出さない */}
-              {card.surugaya_buy_price !== null ? (
-                <>
-                  <dt>駿河屋 買取</dt>
-                  <dd>{yen(card.surugaya_buy_price)}</dd>
-                </>
-              ) : null}
-              <dt>集計日</dt>
-              <dd>{dayLabel(card.price_date)}</dd>
-            </dl>
           </div>
 
-          {/* 状態ごとの比較 */}
-          <div className="panel" style={{ marginTop: 12 }}>
-            <div className="stat-label">状態別の比較</div>
-            <dl className="kv" style={{ marginTop: 8 }}>
-              {card.conditions
-                .filter((c) => c.grade !== "all")
-                .map((c) => (
-                  <div key={c.grade} style={{ display: "contents" }}>
-                    <dt>{c.label}</dt>
-                    <dd>
-                      {c.median_price !== null
-                        ? yen(c.median_price)
-                        : c.lowest_asking_price !== null
-                          ? `${yen(c.lowest_asking_price)}`
-                          : "—"}
-                      <span className="faint" style={{ fontWeight: 500 }}>
-                        {c.median_price !== null
-                          ? ` / 成約${c.sample_count}件`
-                          : c.asking_count
-                            ? ` / 出品${c.asking_count}件`
-                            : ""}
-                      </span>
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-          </div>
+          {/* グラフは画像の隣に置く。細かい数字は下の「詳細」へ回した */}
+          <PriceSection points={points} initialRange={range} error={pricesRes.error} />
         </div>
       </div>
 
       <h2 className="section-title">
-        価格推移 <small>{CONDITIONS.find(([c]) => c === condition)?.[1]}</small>
+        詳細 <small>{CONDITIONS.find(([c]) => c === condition)?.[1]}</small>
       </h2>
-      <PriceSection points={points} initialRange={range} error={pricesRes.error} />
+      <div className="detail-cols">
+        <div className="panel">
+          <dl className="kv">
+            {hasSoldPrice ? (
+              <>
+                <dt>中央値</dt>
+                <dd>{yen(current?.median_price ?? null)}</dd>
+                <dt>最安 / 最高</dt>
+                <dd>
+                  {yen(latest?.min_price ?? null)} / {yen(latest?.max_price ?? null)}
+                </dd>
+                <dt>採用 / 除外</dt>
+                <dd>
+                  {num(current?.sample_count ?? 0)} / {num(latest?.excluded_count ?? null)}
+                </dd>
+              </>
+            ) : null}
+            <dt>販売中の最安</dt>
+            <dd>
+              {yen(current?.lowest_asking_price ?? null)}
+              {current?.asking_count ? (
+                <span className="faint" style={{ fontWeight: 500 }}>
+                  {" "}
+                  / {current.asking_count}件
+                </span>
+              ) : null}
+            </dd>
+            {/* 駿河屋（Phase 3）は未実装。値が入るまで行ごと出さない */}
+            {card.surugaya_buy_price !== null ? (
+              <>
+                <dt>駿河屋 買取</dt>
+                <dd>{yen(card.surugaya_buy_price)}</dd>
+              </>
+            ) : null}
+            <dt>集計日</dt>
+            <dd>{dayLabel(card.price_date)}</dd>
+          </dl>
+        </div>
+
+        {/* 状態ごとの比較 */}
+        <div className="panel">
+          <div className="stat-label">状態別の比較</div>
+          <dl className="kv" style={{ marginTop: 8 }}>
+            {card.conditions
+              .filter((c) => c.grade !== "all")
+              .map((c) => (
+                <div key={c.grade} style={{ display: "contents" }}>
+                  <dt>{c.label}</dt>
+                  <dd>
+                    {c.median_price !== null
+                      ? yen(c.median_price)
+                      : c.lowest_asking_price !== null
+                        ? `${yen(c.lowest_asking_price)}`
+                        : "—"}
+                    <span className="faint" style={{ fontWeight: 500 }}>
+                      {c.median_price !== null
+                        ? ` / 成約${c.sample_count}件`
+                        : c.asking_count
+                          ? ` / 出品${c.asking_count}件`
+                          : ""}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </div>
+      </div>
 
       <h2 className="section-title">
         出品・成約の内訳 <small>相場の根拠</small>
