@@ -956,14 +956,38 @@ th.num {
   -webkit-overflow-scrolling: touch;
 }
 
+/* 白いタイルで囲い、画像を上端いっぱいに置いて、下にテキスト帯を敷く。
+   画像の角はタイル側で切るので、画像自身には角丸も影も付けない。 */
 .rank-tile {
   flex: 0 0 auto;
-  width: 138px;
+  width: 146px;
   scroll-snap-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.rank-tile:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .rank-tile:hover {
+    box-shadow: var(--shadow);
+  }
 }
 
 .rank-tile-art {
   position: relative;
+}
+
+/* タイルに収まるので、画像単体の角丸と影は消す */
+.rank-tile .card-art {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .rank-tile-no {
@@ -985,7 +1009,7 @@ th.num {
 }
 
 .rank-tile-meta {
-  padding: 7px 1px 0;
+  padding: 9px 10px 11px;
 }
 
 .rank-tile-name {
@@ -999,12 +1023,20 @@ th.num {
   min-height: 2.6em;
 }
 
+/* 価格の上に何の値かを添える（参考にしたサイトの「現在価格」に相当） */
+.rank-tile-label {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
 .rank-tile-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 5px;
-  margin-top: 3px;
+  margin-top: 1px;
 }
 
 .rank-tile-price {
