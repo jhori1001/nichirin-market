@@ -219,26 +219,14 @@ main {
   }
 }
 
-/* カードとテキストを1枚の白いタイルに収める。
-   画像だけが浮いているより、価格までが1つの情報のかたまりに見える。 */
 .card-tile {
   display: block;
-  background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  padding: 10px 10px 12px;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease;
 }
 
 .card-tile:active {
   transform: scale(0.97);
-}
-
-@media (hover: hover) {
-  .card-tile:hover {
-    box-shadow: var(--shadow);
-  }
 }
 
 .card-art {
@@ -248,7 +236,11 @@ main {
   aspect-ratio: 600 / 870;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--surface-2);
+  /* カードを台紙に載せたように見せる。白い縁 → 細い線 → 影の順 */
+  background: var(--surface);
+  padding: 5px;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
 }
 
 .card-art.landscape {
@@ -260,6 +252,7 @@ main {
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: 6px;
 }
 
 .card-art-empty {
@@ -273,8 +266,8 @@ main {
 
 .card-art .rarity-chip {
   position: absolute;
-  top: 7px;
-  left: 7px;
+  top: 11px;
+  left: 11px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -292,8 +285,8 @@ main {
 
 .card-art .parallel-chip {
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 11px;
+  right: 11px;
   padding: 2px 7px;
   border-radius: 999px;
   font-size: 10px;
@@ -816,10 +809,17 @@ th.num {
   max-width: 330px;
   margin: 0 auto;
   aspect-ratio: 600 / 870;
-  border-radius: 18px;
+  border-radius: 14px;
   overflow: hidden;
-  background: var(--surface-2);
+  /* 一覧と同じ「台紙に載せた」見せ方。詳細は縁を少し広めに取る */
+  background: var(--surface);
+  padding: 7px;
+  border: 1px solid var(--border-strong);
   box-shadow: 0 6px 28px rgba(28, 29, 34, 0.16);
+}
+
+.detail-art img {
+  border-radius: 8px;
 }
 
 .detail-art.landscape {
