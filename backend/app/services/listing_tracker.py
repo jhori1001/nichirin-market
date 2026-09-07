@@ -19,7 +19,7 @@ import dataclasses
 import datetime as dt
 import logging
 
-from sqlalchemy import and_, case, func, literal, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -100,49 +100,62 @@ def trackable_cards(db: Session, card_ids: list[str] | None = None) -> list[Card
 # ---------------------------------------------------------------- 1. 販売中の記録
 
 
-def _upsert_open_listing(
+def _bulk_upsert_open_listings(
     db: Session,
     *,
     card: Card,
-    listing: FleaListing,
-    verdict: matching.MatchResult,
+    entries: list[tuple[FleaListing, matching.MatchResult]],
     now: dt.datetime,
     source_code: str,
     mint_grades: tuple[str, ...] | None = None,
-) -> bool:
-    """戻り値: 新規なら True。"""
-    # 検索結果が最初から SOLD を返してくることがある。これを OPEN で保存すると
-    # 販売中として表示され続けるうえ、相場計算（sold のみ対象）からも漏れる。
-    # 消えるのを待たずに、ここで売却済みとして確定させる。
-    is_sold = listing.is_sold
-    values = {
-        "source": source_code,
-        "external_id": listing.item_id,
-        "card_pk": card.id,
-        "url": listing.url,
-        "title": listing.title,
-        "description_excerpt": None,
-        "price": listing.price,
-        "sold_at": now if is_sold else None,
-        # 初めて見た時点で既に売却済みなら、実際に売れた日は分からない。
-        # sold_at には発見日時が入るので「未確定」として印を付ける
-        # （backfill_sold_dates が商品ページの更新日で上書きする）。
-        "sold_at_confirmed": False,
-        "image_url": listing.thumbnail_url,
-        "item_condition": listing.condition,
-        "condition_grade": conditions.classify(listing.condition, mint_grades),
-        "match_score": verdict.score,
-        "is_adopted": verdict.is_adopted,
-        "exclusion_reason": verdict.exclusion_reason,
-        "listing_status": ListingStatus.SOLD if is_sold else ListingStatus.OPEN,
-        "raw_status": listing.status,
-        "first_seen_at": now,
-        "last_seen_at": now,
-        "collected_at": now,
-        "raw": {"search": listing.raw, "match": verdict.details},
-    }
+) -> int:
+    """戻り値: 新規に登録した件数。
 
-    stmt = insert(SaleListing).values(**values)
+    以前は出品1件ごとに db.execute() していたが、クラウドDB（Neon シンガポール）
+    への往復が GitHub Actions の実行環境（アメリカ）からだと1回あたり数百msかかり、
+    1カード最大300件×60カードで実行時間が30分のタイムアウトを超えるようになった
+    （実測: 60枚中25枚で打ち切り）。カード単位でまとめて1回のSQL文にする。
+    """
+    if not entries:
+        return 0
+
+    # 同じ商品IDが1回の検索結果に重複して出ることは無い想定だが、万一重複すると
+    # 1つのINSERT文の中で同じ行を2回更新できずPostgresがエラーになる。
+    # 念のため商品IDで一意化してから渡す（後に見つかったほうを採用）。
+    rows: dict[str, dict] = {}
+    for listing, verdict in entries:
+        # 検索結果が最初から SOLD を返してくることがある。これを OPEN で保存すると
+        # 販売中として表示され続けるうえ、相場計算（sold のみ対象）からも漏れる。
+        # 消えるのを待たずに、ここで売却済みとして確定させる。
+        is_sold = listing.is_sold
+        rows[listing.item_id] = {
+            "source": source_code,
+            "external_id": listing.item_id,
+            "card_pk": card.id,
+            "url": listing.url,
+            "title": listing.title,
+            "description_excerpt": None,
+            "price": listing.price,
+            "sold_at": now if is_sold else None,
+            # 初めて見た時点で既に売却済みなら、実際に売れた日は分からない。
+            # sold_at には発見日時が入るので「未確定」として印を付ける
+            # （backfill_sold_dates が商品ページの更新日で上書きする）。
+            "sold_at_confirmed": False,
+            "image_url": listing.thumbnail_url,
+            "item_condition": listing.condition,
+            "condition_grade": conditions.classify(listing.condition, mint_grades),
+            "match_score": verdict.score,
+            "is_adopted": verdict.is_adopted,
+            "exclusion_reason": verdict.exclusion_reason,
+            "listing_status": ListingStatus.SOLD if is_sold else ListingStatus.OPEN,
+            "raw_status": listing.status,
+            "first_seen_at": now,
+            "last_seen_at": now,
+            "collected_at": now,
+            "raw": {"search": listing.raw, "match": verdict.details},
+        }
+
+    stmt = insert(SaleListing).values(list(rows.values()))
 
     # 1つの出品が複数カードの検索にヒットすることがある
     # （例:「炭治郎 しのぶ 2枚セット」は A01-001 と A01-009 の両方で出てくる）。
@@ -150,6 +163,9 @@ def _upsert_open_listing(
     # 上書きしてしまうと、先に正しく紐づいていたカードから商品が消える。
     # そこで「判定スコアが高いカードが勝つ」ようにする。
     is_better = stmt.excluded.match_score > func.coalesce(SaleListing.match_score, -10000)
+    # is_sold は行ごとに違う値なので、複数行INSERTでは excluded 側の値を
+    # 行単位で参照する（Pythonの定数 literal(is_sold) は1件用だったので使えない）。
+    is_sold_excluded = stmt.excluded.listing_status == ListingStatus.SOLD
 
     stmt = stmt.on_conflict_do_update(
         index_elements=[SaleListing.source, SaleListing.external_id],
@@ -195,7 +211,7 @@ def _upsert_open_listing(
                 (
                     and_(
                         SaleListing.listing_status == ListingStatus.OPEN,
-                        literal(is_sold),
+                        is_sold_excluded,
                     ),
                     True,
                 ),
@@ -206,8 +222,8 @@ def _upsert_open_listing(
     # xmax = 0 なら INSERT、それ以外は UPDATE
     from sqlalchemy import text
 
-    row = db.execute(stmt.returning(text("(xmax = 0) AS inserted"))).first()
-    return bool(row[0]) if row else False
+    result = db.execute(stmt.returning(text("(xmax = 0) AS inserted")))
+    return sum(1 for row in result if row[0])
 
 
 def scan_card(
@@ -238,6 +254,7 @@ def scan_card(
         return result
 
     criteria = matching.CardCriteria.from_card(card)
+    entries: list[tuple[FleaListing, matching.MatchResult]] = []
     for listing in listings:
         verdict = matching.evaluate(
             criteria,
@@ -246,23 +263,22 @@ def scan_card(
             threshold=config.threshold,
             rarity_mismatch_excludes=config.rarity_mismatch_excludes,
         )
-        inserted = _upsert_open_listing(
-            db,
-            card=card,
-            listing=listing,
-            verdict=verdict,
-            now=now,
-            source_code=source_code,
-            mint_grades=mint_grades,
-        )
-        if inserted:
-            result.inserted += 1
-        else:
-            result.updated += 1
+        entries.append((listing, verdict))
         if verdict.is_adopted:
             result.adopted += 1
         else:
             result.excluded += 1
+
+    inserted_count = _bulk_upsert_open_listings(
+        db,
+        card=card,
+        entries=entries,
+        now=now,
+        source_code=source_code,
+        mint_grades=mint_grades,
+    )
+    result.inserted = inserted_count
+    result.updated = len(entries) - inserted_count
 
     return result
 
