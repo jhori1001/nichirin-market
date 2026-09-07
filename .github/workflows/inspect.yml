@@ -1,0 +1,131 @@
+name: DB調査
+
+# 本番DBを読むだけの手動ワークフロー。
+#
+# 会社のネットワークからは 5432番ポートが塞がれていて Neon に直接つなげないため、
+# 数字を確かめたいときはここから実行する。外部サイトへは一切アクセスしない。
+# 書き込みもしないので、何度実行しても影響はない。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 販売中と成約の突き合わせ
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+
+          # 状態は完美品にそろえる。混ぜると比較にならない
+          per_card = """
+          with o as (
+            select card_pk,
+                   count(*) as n,
+                   min(price) as lo,
+                   percentile_cont(0.5) within group (order by price)::int as med,
+                   avg(price)::int as avg
+              from sale_listings
+             where listing_status='open' and is_adopted and condition_grade='mint'
+             group by card_pk
+          ), s as (
+            select card_pk,
+                   count(*) as n,
+                   percentile_cont(0.5) within group (order by price)::int as med
+              from sale_listings
+             where listing_status='sold' and is_adopted and condition_grade='mint'
+             group by card_pk
+          )
+          select c.card_id, c.rarity, c.is_parallel,
+                 coalesce(o.n,0) as open_n, o.lo as open_lo, o.med as open_med, o.avg as open_avg,
+                 coalesce(s.n,0) as sold_n, s.med as sold_med,
+                 case when s.med > 0 and o.med is not null
+                      then round(o.med::numeric / s.med, 2) end as med_ratio,
+                 case when s.med > 0 and o.lo is not null
+                      then round(o.lo::numeric / s.med, 2) end as lo_ratio
+            from cards c
+            left join o on o.card_pk = c.id
+            left join s on s.card_pk = c.id
+           where c.is_active
+           order by coalesce(o.n,0) desc, c.card_id
+          """
+
+          with eng.connect() as cx:
+              rows = cx.execute(text(per_card)).all()
+
+              print("card_id  rare par | open_n  最安  中央値   平均 | sold_n 中央値 | 中/成 最/成")
+              print("-" * 92)
+              for r in rows:
+                  print(f"{r.card_id:<8} {r.rarity or '-':<4} "
+                        f"{'P' if r.is_parallel else ' '}   | "
+                        f"{r.open_n:>6} {str(r.open_lo or '-'):>6} {str(r.open_med or '-'):>7} "
+                        f"{str(r.open_avg or '-'):>6} | "
+                        f"{r.sold_n:>6} {str(r.sold_med or '-'):>6} | "
+                        f"{str(r.med_ratio or '-'):>5} {str(r.lo_ratio or '-'):>5}")
+
+              print()
+              summary = """
+              select
+                (select count(*) from cards where is_active) as cards,
+                (select count(distinct card_pk) from sale_listings
+                  where listing_status='open' and is_adopted and condition_grade='mint') as cards_with_open,
+                (select count(distinct card_pk) from sale_listings
+                  where listing_status='sold' and is_adopted and condition_grade='mint') as cards_with_sold,
+                (select count(*) from sale_listings
+                  where listing_status='open' and is_adopted and condition_grade='mint') as open_total,
+                (select count(*) from sale_listings
+                  where listing_status='sold' and is_adopted and condition_grade='mint') as sold_total
+              """
+              t = cx.execute(text(summary)).one()
+              print(f"収録カード          {t.cards}")
+              print(f"販売中がある枚数     {t.cards_with_open}   （合計 {t.open_total} 件）")
+              print(f"成約がある枚数       {t.cards_with_sold}   （合計 {t.sold_total} 件）")
+
+              # 販売中が何件以上あるカードが何枚あるか
+              dist = """
+              select bucket, count(*) as cards from (
+                select case when n >= 20 then '20件以上'
+                            when n >= 10 then '10-19件'
+                            when n >= 5  then '5-9件'
+                            when n >= 1  then '1-4件'
+                            else '0件' end as bucket
+                  from (select c.id, count(l.id) as n
+                          from cards c
+                          left join sale_listings l
+                            on l.card_pk = c.id and l.listing_status='open'
+                           and l.is_adopted and l.condition_grade='mint'
+                         where c.is_active group by c.id) x
+              ) y group by bucket
+              order by min(case bucket when '0件' then 0 when '1-4件' then 1
+                                       when '5-9件' then 2 when '10-19件' then 3 else 4 end)
+              """
+              print()
+              print("販売中の件数ごとのカード枚数")
+              for b in cx.execute(text(dist)).all():
+                  print(f"  {b.bucket:<10} {b.cards:>3} 枚")
+          PY
