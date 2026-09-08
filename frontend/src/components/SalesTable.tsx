@@ -69,9 +69,9 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
 
   return (
     <>
-      <div className="table-controls">
-        <div className="control">
-          <span className="control-label">種別</span>
+      <div className="table-filters">
+        <div className="filter-row">
+          <span className="filter-label">種別</span>
           <div className="segmented">
             {STATUS.map(([value, label]) => (
               <button
@@ -86,8 +86,8 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
           </div>
         </div>
 
-        <div className="control">
-          <span className="control-label">状態</span>
+        <div className="filter-row">
+          <span className="filter-label">状態</span>
           <div className="segmented">
             {GRADE.map(([value, label]) => (
               <button
@@ -102,8 +102,8 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
           </div>
         </div>
 
-        <div className="control">
-          <span className="control-label">並び順</span>
+        <div className="filter-row wide">
+          <span className="filter-label">並び順</span>
           <div className="segmented">
             {SORT.map(([value, label]) => (
               <button
@@ -118,20 +118,21 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
           </div>
         </div>
 
-        <label className="control-check">
-          <input
-            type="checkbox"
-            checked={showExcluded}
-            onChange={(e) => setShowExcluded(e.target.checked)}
-          />
-          除外したものも表示
-        </label>
+        <div className="filter-foot">
+          <label className="control-check">
+            <input
+              type="checkbox"
+              checked={showExcluded}
+              onChange={(e) => setShowExcluded(e.target.checked)}
+            />
+            除外したものも表示
+          </label>
+          <span className="filter-count">
+            {num(rows.length)}件
+            {showExcluded ? <span className="faint">／ 採用 {num(adopted)}件</span> : null}
+          </span>
+        </div>
       </div>
-
-      <p className="table-count">
-        {num(rows.length)}件
-        {showExcluded ? <span className="faint">（うち採用 {num(adopted)}件）</span> : null}
-      </p>
 
       {rows.length === 0 ? (
         <div className="empty">この条件に合う出品はありません。</div>
