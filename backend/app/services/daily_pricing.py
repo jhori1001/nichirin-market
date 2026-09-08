@@ -87,6 +87,39 @@ def _adopted_prices(
     return list(db.execute(stmt).scalars().all())
 
 
+def _adopted_prices_any_date(
+    db: Session,
+    card_pk: int,
+    source_code: str,
+    limit: int,
+    grade: str,
+    *,
+    since: dt.datetime,
+) -> list[int]:
+    """成約日が未確定のものも含めて、期間で絞って集める。
+
+    _adopted_prices の since は「確定した日付だけ」を使うが、こちらは
+    確定・未確定を問わない。未確定の sold_at は発見日時なので実際の成約日
+    ではないが、「その日までには売れていた」ことは確かなので、
+    古いものを落とす上限としては使える。
+    """
+    stmt = (
+        select(SaleListing.price)
+        .where(
+            SaleListing.card_pk == card_pk,
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.is_adopted.is_(True),
+            SaleListing.sold_at.is_not(None),
+            SaleListing.sold_at >= since,
+        )
+    )
+    stmt = _grade_filter(stmt, grade).order_by(
+        nulls_last(SaleListing.sold_at.desc()), SaleListing.id.desc()
+    ).limit(limit)
+    return list(db.execute(stmt).scalars().all())
+
+
 def _prices_in_window(
     db: Session,
     card_pk: int,
@@ -97,12 +130,11 @@ def _prices_in_window(
 ) -> tuple[list[int], int | None]:
     """期間を区切って価格を集める。戻り値は (価格, 使った日数)。
 
-    まず既定の期間（30日）で見て、件数が足りなければ広げる（90日）。
-    それでも足りなければ、期間を区切らず（成約日が確定していないものも
-    含めて）出す。それも無ければ相場を出さない。
-    fallback を主期間と同じ値にすると、広げない設定にできる。
-    「何日ぶんで出したか」を画面に添えるため、使った日数も返す
-    （0 は「期間を区切っていない」の意味）。
+    既定の期間（21日）に売れたもので出す。件数が足りなければ、
+    成約日が未確定のものも含めて同じ期間でもう一度試す。
+    それでも足りなければ相場を出さない。
+    fallback を別の日数にすると、そこまで広げる動きになる。
+    「何日ぶんで出したか」を画面に添えるため、使った日数も返す。
     """
     # 同じ日数を2回引かないように重複を落とす。
     # 2つを同じ値にすることで「期間を広げない」設定にできる。
@@ -123,17 +155,20 @@ def _prices_in_window(
         return last, windows[-1]
 
     # ここまでで使えるのは「成約日が確定している」ものだけだった。
-    # backfill_sold_dates が積み残し（運用開始時にまとめて拾った分）を
-    # 1日あたり少しずつしか処理できず、確定件数がまだ全体の1割にも
-    # 満たない。確定を待つと大半のカードで相場が消えてしまうので、
+    # backfill_sold_dates が積み残しを1日250件ずつ処理している途中で、
+    # 確定は全体の3割ほど。確定を待つと大半のカードで相場が消えるので、
     # 未確定（発見日を仮の成約日にしている）も含めて最後にもう一度試す。
-    # 期間は区切らない（未確定の日付は実際の成約日ではなく、これを基準に
-    # 「直近N日」と絞ると無意味なため）。
-    unconfirmed_included = _adopted_prices(
-        db, card_pk, source_code, config.max_scan_items, grade
+    #
+    # 期間は効かせる。未確定の sold_at には「こちらが売却済みとして
+    # 見つけた日時」が入っているので、実際の成約日ではないものの
+    # 「それより前に売れた」ことは確かで、古いものを落とす上限には使える。
+    widest = max(windows)
+    since = now - dt.timedelta(days=widest)
+    unconfirmed_included = _adopted_prices_any_date(
+        db, card_pk, source_code, config.max_scan_items, grade, since=since
     )
     if len(unconfirmed_included) >= config.min_samples_publish:
-        return unconfirmed_included, 0
+        return unconfirmed_included, widest
 
     return [], None
 

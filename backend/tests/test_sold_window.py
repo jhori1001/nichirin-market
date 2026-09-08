@@ -14,7 +14,7 @@ from app.services.pricing import PricingConfig
 
 def _config(**kwargs) -> PricingConfig:
     base = dict(
-        window_days=30,
+        window_days=21,
         window_days_fallback=90,
         min_samples_window=5,
         min_samples_publish=3,
@@ -41,11 +41,11 @@ def test_window_settings_are_read_from_db():
 def test_window_defaults():
     """設定が無くても既定値で動くこと（初回デプロイ時に落ちないため）。
 
-    既定は30日、足りなければ90日へ広げる。
+    既定は21日（3週間）。fallback を同じ値にして「広げない」を既定にしている。
     """
     config = PricingConfig.from_settings(lambda key, default: default)
-    assert config.window_days == 30
-    assert config.window_days_fallback == 90
+    assert config.window_days == 21
+    assert config.window_days_fallback == 21
     assert config.min_samples_window == 5
     assert config.min_samples_publish == 3
 
@@ -70,27 +70,27 @@ def _pick_window(counts: dict[int, int], config: PricingConfig) -> int | None:
 
 
 def test_uses_short_window_when_enough_samples():
-    assert _pick_window({30: 6, 90: 20}, _config()) == 30
+    assert _pick_window({21: 6, 90: 20}, _config()) == 21
 
 
 def test_widens_window_when_short_of_samples():
-    # 30日では4件しかないので90日へ広げる
-    assert _pick_window({30: 4, 90: 12}, _config()) == 90
+    # 21日では4件しかないので、fallbackを別の日数にすれば広げる
+    assert _pick_window({21: 4, 90: 12}, _config()) == 90
 
 
 def test_falls_back_to_reference_value():
     # 90日でも既定に届かないが、参考として出せる最低件数はある
-    assert _pick_window({30: 1, 90: 3}, _config()) == 90
+    assert _pick_window({21: 1, 90: 3}, _config()) == 90
 
 
 def test_no_price_when_too_few():
     # 参考値としても出せない
-    assert _pick_window({30: 0, 90: 2}, _config()) is None
+    assert _pick_window({21: 0, 90: 2}, _config()) is None
 
 
 def test_thin_market_card_gets_no_price():
     """取引が年に数回しかないカードは、無理に数字を出さない。"""
-    assert _pick_window({30: 0, 90: 1}, _config()) is None
+    assert _pick_window({21: 0, 90: 1}, _config()) is None
 
 
 # ---------------------------------------------------------------- 確度の考え方

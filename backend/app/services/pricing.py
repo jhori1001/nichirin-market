@@ -26,11 +26,11 @@ class PricingConfig:
     # 期間を切らずに直近N件で出すと、取引の少ないカードでは数か月前の成約が
     # ずっと混ざり続け、値上がりしてもグラフが動かなくなる。
     #
-    # 20日まで狭めると数字は今の相場に近づくが、この取引ペースでは
-    # 1枚あたり数件しか入らず、価格を出せるカードが5枚前後まで減る。
-    # 30日を主にし、足りないカードだけ90日へ広げる。
-    window_days: int = 30
-    window_days_fallback: int = 90
+    # 検索からカード番号を外して取得件数が30倍になり（新規 約176件/日）、
+    # 3週間でも1枚あたり十分な件数が入るようになった。
+    # fallback を同じ値にして期間を広げない（広げると古い成約が戻る）。
+    window_days: int = 21
+    window_days_fallback: int = 21
     min_samples_window: int = 5
     min_samples_publish: int = 3
 
@@ -50,8 +50,8 @@ class PricingConfig:
             median_upper_ratio=float(get("pricing.median_upper_ratio", 2.0)),
             target_samples=int(get("pricing.target_samples", 30)),
             max_scan_items=int(get("pricing.max_scan_items", 120)),
-            window_days=int(get("pricing.window_days", 30)),
-            window_days_fallback=int(get("pricing.window_days_fallback", 90)),
+            window_days=int(get("pricing.window_days", 21)),
+            window_days_fallback=int(get("pricing.window_days_fallback", 21)),
             min_samples_window=int(get("pricing.min_samples_window", 5)),
             min_samples_publish=int(get("pricing.min_samples_publish", 3)),
             hard_ratio=float(get("pricing.hard_ratio", 6.0)),
