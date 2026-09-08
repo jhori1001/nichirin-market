@@ -83,6 +83,20 @@ export default async function CardDetailPage({
   const current = pickCondition(card.conditions, condition);
   const hasSoldPrice = (current?.average_price ?? null) !== null;
 
+  // 「最安 / 最高」は販売中の出品から出す。成約の最安・最高は外れ値除去のあとの
+  // 値で、いま買えるかどうかとは関係がないため。
+  // 相場の集計と揃うよう、状態と採用の条件は同じにしている。
+  const openPrices = (sales?.items ?? [])
+    .filter(
+      (i) =>
+        i.listing_status === "open" &&
+        i.is_adopted &&
+        (condition === "all" || i.condition_grade === condition),
+    )
+    .map((i) => i.price);
+  const askingLow = openPrices.length ? Math.min(...openPrices) : null;
+  const askingHigh = openPrices.length ? Math.max(...openPrices) : null;
+
   function href(next: { range?: string; condition?: string }) {
     const q = new URLSearchParams();
     q.set("range", next.range ?? range);
@@ -192,20 +206,18 @@ export default async function CardDetailPage({
         </div>
       </div>
 
-      <h2 className="section-title">
-        詳細 <small>{CONDITIONS.find(([c]) => c === condition)?.[1]}</small>
-      </h2>
-      <div className="detail-cols">
+      {/* 主役は上の金額とグラフ。細かい数字は必要な人だけ開けばよい */}
+      <details className="more">
+        <summary>
+          詳細 <small>{CONDITIONS.find(([c]) => c === condition)?.[1]}</small>
+        </summary>
+        <div className="detail-cols">
         <div className="panel">
           <dl className="kv">
             {hasSoldPrice ? (
               <>
                 <dt>中央値</dt>
                 <dd>{yen(current?.median_price ?? null)}</dd>
-                <dt>最安 / 最高</dt>
-                <dd>
-                  {yen(latest?.min_price ?? null)} / {yen(latest?.max_price ?? null)}
-                </dd>
                 <dt>採用 / 除外</dt>
                 <dd>
                   {num(current?.sample_count ?? 0)} / {num(latest?.excluded_count ?? null)}
@@ -217,15 +229,19 @@ export default async function CardDetailPage({
                 </dd>
               </>
             ) : null}
-            <dt>販売中の最安</dt>
+            <dt>販売中の最安 / 最高</dt>
             <dd>
-              {yen(current?.lowest_asking_price ?? null)}
-              {current?.asking_count ? (
-                <span className="faint" style={{ fontWeight: 500 }}>
-                  {" "}
-                  / {current.asking_count}件
-                </span>
-              ) : null}
+              {askingLow !== null ? (
+                <>
+                  {yen(askingLow)} / {yen(askingHigh)}
+                  <span className="faint" style={{ fontWeight: 500 }}>
+                    {" "}
+                    / {openPrices.length}件
+                  </span>
+                </>
+              ) : (
+                "—"
+              )}
             </dd>
             {/* 駿河屋（Phase 3）は未実装。値が入るまで行ごと出さない */}
             {card.surugaya_buy_price !== null ? (
@@ -267,6 +283,7 @@ export default async function CardDetailPage({
           </dl>
         </div>
       </div>
+      </details>
 
       <h2 className="section-title">
         出品・取引の内訳 <small>相場の根拠</small>
