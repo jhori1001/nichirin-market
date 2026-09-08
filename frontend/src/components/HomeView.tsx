@@ -40,7 +40,7 @@ function RankPrice({
 function RankCarousel({
   title,
   note,
-  icon,
+  accent,
   moreHref,
   cards,
   render,
@@ -48,8 +48,8 @@ function RankCarousel({
 }: {
   title: string;
   note: string;
-  /** 見出しの先頭に出す絵。順位の列は王冠、値動きの列は矢印 */
-  icon: string;
+  /** 見出し左の色帯。並んだ4本の列を見分けるための目印 */
+  accent: "price" | "up" | "down";
   moreHref: string;
   cards: CardSummary[];
   render: (card: CardSummary) => React.ReactNode;
@@ -57,11 +57,8 @@ function RankCarousel({
 }) {
   return (
     <section className="rank-section">
-      <div className="section-head">
+      <div className={`section-head accent-${accent}`}>
         <h2 className="section-head-title">
-          <span className="section-head-icon" aria-hidden="true">
-            {icon}
-          </span>
           {title} <small>{note}</small>
         </h2>
         <Link href={moreHref} className="section-more">
@@ -128,8 +125,6 @@ export function HomeView({
   const priceLabel = (c: CardSummary) =>
     c.average_price !== null ? "現在価格" : "販売中の最安";
   const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price;
-  // 扇は縦長のバトルカードだけで作る。横長が混ざると重なり方が崩れる
-  const fan = topBattle.filter((c) => !isLandscape(c)).slice(0, 3);
 
   return (
     <>
@@ -151,50 +146,26 @@ export function HomeView({
             <span className="phrase">{num(total)}枚のカード別に毎日更新しています。</span>
           </p>
           <Link href="/cards" className="hero-cta">
-            カードを探す <span aria-hidden="true">→</span>
+            カードを探す
           </Link>
         </div>
 
-        {/* 右側の余白は、追跡しているカードを扇状に並べて埋める。
-            サイト内で既に出している画像なので、新しく持ち込むものは無い。 */}
-        {fan.length > 0 ? (
-          <div className="hero-fan" aria-hidden="true">
-            {fan.map((card, i) => (
-              <div key={card.id} className={`hero-fan-card fan-${i + 1}`}>
-                <CardArt card={card} showChips={false} />
-              </div>
-            ))}
-          </div>
-        ) : null}
-
         <div className="hero-stats">
           <div className="hero-stat">
-            <span className="hero-stat-icon" aria-hidden="true">🃏</span>
-            <span>
-              <span className="hero-stat-value">{num(total)}</span>
-              <span className="hero-stat-label">収録カード</span>
-            </span>
+            <div className="hero-stat-value">{num(total)}</div>
+            <div className="hero-stat-label">収録カード</div>
           </div>
           <div className="hero-stat">
-            <span className="hero-stat-icon" aria-hidden="true">📦</span>
-            <span>
-              <span className="hero-stat-value">{num(totalAsking)}</span>
-              <span className="hero-stat-label">追跡中の出品</span>
-            </span>
+            <div className="hero-stat-value">{num(totalAsking)}</div>
+            <div className="hero-stat-label">追跡中の出品</div>
           </div>
           <div className="hero-stat">
-            <span className="hero-stat-icon" aria-hidden="true">📈</span>
-            <span>
-              <span className="hero-stat-value">{num(pricedCount)}</span>
-              <span className="hero-stat-label">相場が付いた枚数</span>
-            </span>
+            <div className="hero-stat-value">{num(pricedCount)}</div>
+            <div className="hero-stat-label">相場が付いた枚数</div>
           </div>
           <div className="hero-stat">
-            <span className="hero-stat-icon" aria-hidden="true">🕒</span>
-            <span>
-              <span className="hero-stat-value small">{batchLabel}</span>
-              <span className="hero-stat-label">最終更新 {batchDate}</span>
-            </span>
+            <div className="hero-stat-value small">{batchLabel}</div>
+            <div className="hero-stat-label">{batchDate}</div>
           </div>
         </div>
       </section>
@@ -204,7 +175,7 @@ export function HomeView({
       <RankCarousel
         title="高額カード（バトル）"
         note="平均取引価格 ／ 成約が無いカードは販売中の最安"
-        icon="👑"
+        accent="price"
         moreHref="/cards?card_type=battle&sort=price_desc"
         cards={topBattle}
         emptyText="価格データがまだありません。"
@@ -216,7 +187,7 @@ export function HomeView({
       <RankCarousel
         title="高額カード（サポート）"
         note="平均取引価格 ／ 成約が無いカードは販売中の最安"
-        icon="👑"
+        accent="price"
         moreHref="/cards?card_type=support&sort=price_desc"
         cards={topSupport}
         emptyText="サポートカードの価格データがまだありません。"
@@ -228,7 +199,7 @@ export function HomeView({
       <RankCarousel
         title="値上がり"
         note="前日比"
-        icon="📈"
+        accent="up"
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
@@ -238,7 +209,7 @@ export function HomeView({
       <RankCarousel
         title="値下がり"
         note="前日比"
-        icon="📉"
+        accent="down"
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"

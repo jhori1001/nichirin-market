@@ -3,7 +3,6 @@ import Link from "next/link";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { HeaderSearch } from "@/components/HeaderSearch";
-import { SiteNav } from "@/components/SiteNav";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -30,6 +29,13 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
+/** ヘッダーの並び。管理はスマホでは出さない（幅が足りず、日常的にも使わない） */
+const NAV: { href: string; label: string; hideOnPhone?: boolean }[] = [
+  { href: "/", label: "ホーム" },
+  { href: "/cards", label: "カード" },
+  { href: "/admin", label: "管理", hideOnPhone: true },
+];
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">
@@ -37,15 +43,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="site-header-inner">
             <Link href="/" className="brand">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icon.png" alt="" width={28} height={28} />
-              <span className="brand-name">
-                カド<span>ソバ</span>
-              </span>
+              カド<span>ソバ</span>
             </Link>
-            {/* 何のサイトかを一言。狭い画面では出さない */}
-            <span className="brand-tag">鬼滅の刃 カード相場サイト</span>
-            <SiteNav />
+            <nav className="site-nav">
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={item.hideOnPhone ? "hide-on-phone" : undefined}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
 
             {/* 検索は右端。どのページからでもカードを探せるように */}
             <HeaderSearch />
