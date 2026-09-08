@@ -33,24 +33,29 @@ export function ConfidenceBadge({
   return <span className={`badge ${cls}`}>{confidence + suffix}</span>;
 }
 
-/** 詳細ページの価格パネル用。7日間・30日間変動のように、金額と率を2段で見せる。 */
+/**
+ * 詳細ページの価格パネル用。7日間・30日間の変動。
+ *
+ * 金額と率は同じ行に置く。狭い画面で段が増えると、
+ * 隣の「データ数」と高さが揃わず、余白だけが残るため。
+ */
 export function MiniChange({ amount, ratio }: { amount: number | null; ratio: number | null }) {
   if (amount === null || ratio === null) {
-    return <div className="stat-mini-value diff-none">—</div>;
+    return <span className="stat-mini-value diff-none">—</span>;
   }
   const cls = amount > 0 ? "diff-up" : amount < 0 ? "diff-down" : "diff-none";
   const sign = amount > 0 ? "+" : "";
   return (
-    <div className={cls}>
-      <div className="stat-mini-value">
+    <span className={cls}>
+      <span className="stat-mini-value">
         {sign}
         {yen(amount)}
-      </div>
-      <div style={{ fontSize: 11, fontWeight: 700 }}>
+      </span>
+      <span className="stat-mini-pct">
         {sign}
         {ratio.toFixed(1)}%
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }
 

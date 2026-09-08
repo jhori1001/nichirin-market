@@ -165,19 +165,19 @@ export default async function CardDetailPage({
 
             {hasSoldPrice ? (
               <div className="stat-mini-row">
-                <div>
-                  <div className="stat-mini-label">データ数</div>
-                  <div className="stat-mini-value">{num(current?.sample_count ?? 0)}件</div>
+                <div className="stat-mini-item">
+                  <span className="stat-mini-label">データ数</span>
+                  <span className="stat-mini-value">{num(current?.sample_count ?? 0)}件</span>
                 </div>
-                <div>
-                  <div className="stat-mini-label">7日間変動</div>
+                <div className="stat-mini-item">
+                  <span className="stat-mini-label">7日間</span>
                   <MiniChange
                     amount={current?.change_7d_amount ?? null}
                     ratio={current?.change_7d_ratio ?? null}
                   />
                 </div>
-                <div>
-                  <div className="stat-mini-label">30日間変動</div>
+                <div className="stat-mini-item">
+                  <span className="stat-mini-label">30日間</span>
                   <MiniChange
                     amount={current?.change_30d_amount ?? null}
                     ratio={current?.change_30d_ratio ?? null}
