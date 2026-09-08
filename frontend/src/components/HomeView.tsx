@@ -130,18 +130,19 @@ export function HomeView({
     <>
       <section className="hero">
         <div className="hero-body">
-          {/* 見出しを短くしたぶん、何のサイトかはこのバッジで示す */}
           <span className="hero-badge">
             <span className="hero-badge-dot" />
-            日輪バトルスラッシュ
-            <span className="hero-badge-sep">｜</span>
-            毎日更新
+            毎日更新中
           </span>
-          <h1 className="hero-title">今日の相場。</h1>
           {/* 語の途中で改行されないよう、意味の切れ目ごとに inline-block で包む */}
+          <h1 className="hero-title">
+            <span className="flame phrase">日輪バトルスラッシュ</span>
+            <span className="phrase">の相場を、</span>
+            <span className="phrase">売れた値段で斬る</span>
+          </h1>
           <p className="hero-sub">
-            <span className="phrase">実際に売れた値段だけを毎日記録。</span>
-            <span className="phrase">{num(total)}枚のカードの値動きを、グラフで追えます。</span>
+            <span className="phrase">値上がり・値下がりと最新の取引価格を、</span>
+            <span className="phrase">{num(total)}枚のカード別に毎日更新しています。</span>
           </p>
           <Link href="/cards" className="hero-cta">
             カードを探す
