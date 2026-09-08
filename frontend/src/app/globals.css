@@ -24,7 +24,12 @@
   --radius-sm: 10px;
   --shadow: 0 1px 2px rgba(28, 29, 34, 0.05), 0 4px 16px rgba(28, 29, 34, 0.06);
   --shadow-sm: 0 1px 3px rgba(28, 29, 34, 0.08);
-  --header-h: 52px;
+  --ink: #101014;
+  --ink-2: #17171d;
+  --ink-line: #2c2c35;
+  --ink-text: #f2f2f5;
+  --ink-dim: #9b9ba8;
+  --header-h: 56px;
 }
 
 * {
@@ -47,6 +52,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
+  /* ヒーローの黒帯は 100vw で main の幅を突き抜けるので、
+     縦スクロールバーのぶん横にはみ出さないよう切っておく */
+  overflow-x: clip;
 }
 
 a {
@@ -61,9 +69,8 @@ a {
   top: 0;
   z-index: 30;
   height: var(--header-h);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--border);
+  background: var(--ink);
+  border-bottom: 1px solid var(--ink-line);
   display: flex;
   align-items: center;
   padding: 0 16px;
@@ -86,15 +93,39 @@ a {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 800;
   font-size: 15px;
   letter-spacing: 0.01em;
   white-space: nowrap;
   user-select: none;
+  color: var(--ink-text);
 }
 
-.brand span {
+.brand img {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+}
+
+.brand-name span {
   color: var(--accent);
+}
+
+/* 何のサイトかの一言。狭い画面では場所が無いので出さない */
+.brand-tag {
+  display: none;
+  font-size: 12px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  .brand-tag {
+    display: inline;
+  }
 }
 
 /* 画面の下に固定するタブは置かない。行き先が2つしかないので、
@@ -103,9 +134,36 @@ a {
   display: flex;
   gap: 14px;
   font-size: 13px;
-  color: var(--text-dim);
-  font-weight: 600;
+  color: var(--ink-dim);
+  font-weight: 700;
   white-space: nowrap;
+}
+
+.site-nav a {
+  position: relative;
+  padding: 6px 0;
+}
+
+/* いま見ているページに下線。黒地なので色だけだと分かりにくい */
+.site-nav a.active {
+  color: var(--ink-text);
+}
+
+.site-nav a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+@media (hover: hover) {
+  .site-nav a:hover {
+    color: var(--ink-text);
+  }
 }
 
 /* 管理はスマホでは隠す。3つ並べると検索欄の幅が足りない */
@@ -976,74 +1034,74 @@ th.num {
 
 /* ---------------- ホームのヒーロー見出し ---------------- */
 
-/* 背景の薄い灰色に文字を直接置くと素っ気ないので、白いパネルに載せる。
-   右上から差す淡い赤は、サイトの色（日輪＝赤）をここだけで効かせるため。 */
+/* 黒地の帯。main の幅を突き抜けて画面いっぱいに広げる */
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: var(--shadow);
-  /* スマホでは1枚目の画面にカードが顔を出すよう、上下を詰める */
-  padding: 14px 14px 0;
-  margin-bottom: 4px;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: -16px;
+  margin-bottom: 20px;
+  padding: 18px 16px 0;
+  background: var(--ink);
+  color: var(--ink-text);
 }
 
-@media (min-width: 620px) {
+@media (min-width: 768px) {
   .hero {
-    padding: 26px 18px 0;
-  }
-  .hero-badge {
-    padding: 5px 12px;
-    font-size: 11.5px;
-  }
-  .hero-sub {
-    font-size: 13px;
-  }
-  .hero-cta {
-    padding: 10px 24px;
-    font-size: 13.5px;
-  }
-  .hero-stat {
-    padding: 6px 4px;
-  }
-  .hero-stat-value {
-    font-size: 20px;
-  }
-  .hero-stat-value.small {
-    font-size: 15px;
-  }
-  .hero-stat-label {
-    font-size: 11px;
+    margin-top: -24px;
+    padding: 40px 20px 0;
   }
 }
 
+/* 麻の葉ふうの地紋。うるさくならないよう、ごく薄く敷く */
 .hero::before {
   content: "";
   position: absolute;
-  top: -140px;
-  right: -110px;
-  width: 340px;
-  height: 340px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(214, 59, 74, 0.16), rgba(214, 59, 74, 0) 70%);
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 26px);
+  pointer-events: none;
+}
+
+/* 斜めに走る赤。日輪刀の一閃のつもり */
+.hero::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: -10%;
+  width: 70%;
+  height: 190%;
+  transform: rotate(14deg);
+  background: linear-gradient(
+    100deg,
+    rgba(214, 59, 74, 0) 0%,
+    rgba(214, 59, 74, 0.42) 45%,
+    rgba(140, 20, 30, 0.25) 70%,
+    rgba(214, 59, 74, 0) 100%
+  );
+  filter: blur(28px);
   pointer-events: none;
 }
 
 .hero-body {
   position: relative;
+  z-index: 1;
   text-align: center;
-  /* 広い画面では見出しを1行で見せたいので、本文より広めに取る */
   max-width: 860px;
   margin: 0 auto;
 }
 
-/* 説明文は横に伸びすぎると読みにくいので、ここだけ幅を戻す */
-.hero-sub {
-  max-width: 620px;
-  margin-left: auto;
-  margin-right: auto;
+/* 画像を置ける幅があるときは、文章を左に寄せて右に扇を出す */
+@media (min-width: 900px) {
+  .hero-body {
+    text-align: left;
+    max-width: 1240px;
+    padding-right: 380px;
+  }
 }
 
 .hero-badge {
@@ -1052,16 +1110,11 @@ th.num {
   gap: 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
+  background: rgba(214, 59, 74, 0.18);
+  border: 1px solid rgba(214, 59, 74, 0.45);
+  color: #ff8f9b;
   font-size: 11px;
   font-weight: 800;
-}
-
-/* 作品名と「毎日更新」の区切り。線として置いているので少し薄く */
-.hero-badge-sep {
-  opacity: 0.45;
-  margin: 0 1px;
 }
 
 .hero-badge-dot {
@@ -1070,7 +1123,6 @@ th.num {
   border-radius: 999px;
   background: var(--accent);
   display: inline-block;
-  /* 「毎日更新」が生きて動いている感じを出す */
   animation: hero-pulse 2.4s ease-in-out infinite;
 }
 
@@ -1093,12 +1145,12 @@ th.num {
 }
 
 .hero-title {
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 800;
   line-height: 1.4;
-  margin: 9px 0 6px;
-  /* 大きい字は詰めたほうが締まって見える */
+  margin: 10px 0 8px;
   letter-spacing: -0.01em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
 }
 
 @media (min-width: 560px) {
@@ -1107,50 +1159,51 @@ th.num {
   }
 }
 
-.hero-title .accent {
-  color: var(--accent);
-}
-
-/* 作品名は炎のグラデーションで抜く。日輪刀の色。
-   背景を文字型に切り抜くので、対応していないブラウザ向けに
-   先に単色を置いてから上書きする。 */
+/* 作品の呼び名だけ炎の色で抜く。日輪刀の色 */
 .hero-title .flame {
-  color: var(--accent);
+  color: #ff6a4d;
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .hero-title .flame {
-    background: linear-gradient(100deg, #c62828 0%, #e8412f 38%, #f5821f 72%, #d63b4a 100%);
+    background: linear-gradient(100deg, #ff3b30 0%, #ff6a2b 45%, #ffb03a 75%, #ff4d4d 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 }
 
-/* 日本語は行の折り返し位置を選べないので、意味のまとまりごとに
-   inline-block にして「売れた」のような語が途中で切れないようにする */
 .hero-title .phrase,
 .hero-sub .phrase {
   display: inline-block;
 }
 
 .hero-sub {
-  color: var(--text-dim);
+  color: var(--ink-dim);
   font-size: 12px;
-  line-height: 1.65;
+  line-height: 1.7;
   margin: 0 0 12px;
+  max-width: 620px;
+}
+
+@media (min-width: 620px) {
+  .hero-sub {
+    font-size: 13.5px;
+  }
 }
 
 .hero-cta {
-  display: inline-block;
-  padding: 8px 20px;
-  border-radius: 999px;
-  background: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--accent), #8f1f2b);
   color: #fff;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
-  box-shadow: 0 2px 10px rgba(214, 59, 74, 0.28);
-  transition: background 0.12s ease, transform 0.12s ease;
+  box-shadow: 0 4px 18px rgba(214, 59, 74, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .hero-cta:active {
@@ -1159,55 +1212,133 @@ th.num {
 
 @media (hover: hover) {
   .hero-cta:hover {
-    background: var(--accent-dark);
+    box-shadow: 0 6px 24px rgba(214, 59, 74, 0.5);
   }
 }
 
-/* 数字は縦線で区切ると狭い画面で折り返しが崩れるので、
-   小さな枠を並べる形にした。スマホ2列・PC4列。 */
-.hero-stats {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  margin: 14px -14px 0;
-  padding: 9px 12px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
+/* 追跡中のカードを扇状に。文章の邪魔になる幅では出さない */
+.hero-fan {
+  display: none;
 }
 
-@media (min-width: 620px) {
+@media (min-width: 900px) {
+  .hero-fan {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    right: max(24px, calc(50% - 600px));
+    bottom: 92px;
+    width: 340px;
+    height: 250px;
+    pointer-events: none;
+  }
+
+  .hero-fan-card {
+    position: absolute;
+    bottom: 0;
+    width: 148px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    transform-origin: bottom center;
+  }
+
+  .hero-fan-card .card-art {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .hero-fan-card.fan-1 {
+    left: 96px;
+    z-index: 3;
+    transform: rotate(6deg);
+  }
+  .hero-fan-card.fan-2 {
+    left: 34px;
+    z-index: 2;
+    transform: rotate(-7deg) translateY(10px);
+  }
+  .hero-fan-card.fan-3 {
+    left: 0;
+    z-index: 1;
+    transform: rotate(-18deg) translateY(24px);
+  }
+}
+
+/* 数字の帯。ヒーローの下端に敷く */
+.hero-stats {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 4px;
+  margin: 14px -16px 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ink-line);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 768px) {
   .hero-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin: 22px -18px 0;
-    padding: 14px 18px;
+    margin: 28px -20px 0;
+    padding: 14px 20px;
   }
 }
 
 .hero-stat {
-  text-align: center;
-  padding: 3px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 2px;
+}
+
+@media (min-width: 768px) {
+  .hero-stat + .hero-stat {
+    border-left: 1px solid var(--ink-line);
+  }
+}
+
+.hero-stat-icon {
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.85;
 }
 
 .hero-stat-value {
-  font-size: 17px;
+  display: block;
+  font-size: 18px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
+  color: var(--ink-text);
+}
+
+@media (min-width: 768px) {
+  .hero-stat-value {
+    font-size: 21px;
+  }
 }
 
 /* 更新結果は数字ではなく「成功」などの文字が入るので、少し小さくする */
 .hero-stat-value.small {
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
 }
 
 .hero-stat-label {
+  display: block;
   font-size: 10px;
-  color: var(--text-faint);
+  color: var(--ink-dim);
   font-weight: 700;
-  margin-top: 2px;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .hero-stat-label {
+    font-size: 11px;
+  }
 }
 
 /* ---------------- ホームの各ランキングの見出し ---------------- */
@@ -1221,19 +1352,11 @@ th.num {
   align-items: baseline;
   gap: 10px;
   margin-bottom: 10px;
-  padding-left: 10px;
-  border-left: 3px solid var(--border-strong);
 }
 
-/* 4本並ぶランキングを、見出しの色で見分けられるようにする */
-.section-head.accent-price {
-  border-left-color: var(--accent);
-}
-.section-head.accent-up {
-  border-left-color: var(--up);
-}
-.section-head.accent-down {
-  border-left-color: var(--down);
+.section-head-icon {
+  font-size: 15px;
+  margin-right: 2px;
 }
 
 .section-head-title {
@@ -1311,8 +1434,8 @@ th.num {
   /* 縦長カード(600x870)を基準にした幅。146 x 870/600 = 約212px の画像になる */
   width: 146px;
   scroll-snap-align: start;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--ink-2);
+  border: 1px solid var(--ink-line);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
@@ -1325,9 +1448,9 @@ th.num {
 
 @media (hover: hover) {
   .rank-tile:hover {
-    box-shadow: var(--shadow);
+    box-shadow: 0 10px 26px rgba(16, 16, 20, 0.35);
     transform: translateY(-2px);
-    border-color: var(--border-strong);
+    border-color: var(--accent);
   }
 }
 
@@ -1383,6 +1506,7 @@ th.num {
 }
 
 .rank-tile-name {
+  color: var(--ink-text);
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.3;
@@ -1398,7 +1522,7 @@ th.num {
   margin-top: 4px;
   font-size: 10px;
   font-weight: 600;
-  color: var(--text-faint);
+  color: var(--ink-dim);
 }
 
 .rank-tile-row {
@@ -1410,6 +1534,7 @@ th.num {
 }
 
 .rank-tile-price {
+  color: var(--ink-text);
   font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1905,10 +2030,10 @@ th.num {
   width: 100%;
   height: 34px;
   padding: 0 12px 0 30px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--ink-line);
   border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text);
+  background: #1e1e26;
+  color: var(--ink-text);
   font-size: 13px;
   font-family: inherit;
   outline: none;
@@ -1919,7 +2044,7 @@ th.num {
 }
 
 .header-search input:focus {
-  background: var(--surface);
+  background: #24242e;
   border-color: var(--accent);
 }
 
@@ -2002,28 +2127,30 @@ th.num {
     top: 50%;
     transform: translateY(-50%);
     z-index: 2;
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--ink-line);
     border-radius: 999px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-    color: var(--text);
-    font-size: 18px;
+    background: var(--ink);
+    box-shadow: 0 6px 18px rgba(16, 16, 20, 0.35);
+    color: var(--ink-text);
+    font-size: 20px;
     line-height: 1;
     cursor: pointer;
     padding: 0 0 2px;
+    transition: background 0.12s ease, border-color 0.12s ease;
   }
   .carousel-nav.prev {
-    left: -6px;
+    left: -10px;
   }
   .carousel-nav.next {
-    right: -6px;
+    right: -10px;
   }
   .carousel-nav:hover {
-    background: var(--surface-2);
+    background: var(--accent);
+    border-color: var(--accent);
   }
 }
