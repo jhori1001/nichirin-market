@@ -134,12 +134,15 @@ export function HomeView({
             <span className="hero-badge-dot" />
             毎日更新
           </span>
+          {/* 語の途中で改行されないよう、意味の切れ目ごとに inline-block で包む */}
           <h1 className="hero-title">
-            <span className="accent">売れた値段</span>だけで、相場を出しています
+            <span className="accent phrase">日輪バトルスラッシュ</span>
+            <span className="phrase">の相場を、</span>
+            <span className="phrase">売れた値段で出しています</span>
           </h1>
           <p className="hero-sub">
-            出品価格ではなく、実際に売れた価格だけを記録しています。
-            何件・何日ぶんの取引で出した数字かも一緒に表示します。
+            『鬼滅の刃 日輪バトルスラッシュ』のカードが、いまいくらで売れているか。
+            出品価格ではなく、実際に売れた価格を毎日記録しています。
           </p>
           <Link href="/cards" className="hero-cta">
             カードを探す

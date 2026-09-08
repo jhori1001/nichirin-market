@@ -1052,6 +1052,13 @@ th.num {
   color: var(--accent);
 }
 
+/* 日本語は行の折り返し位置を選べないので、見出しだけ意味のまとまりごとに
+   inline-block にして「売れた」のような語が途中で切れないようにする。
+   本文にも掛けると、1行に満たない端数が孤立して読みにくくなる */
+.hero-title .phrase {
+  display: inline-block;
+}
+
 .hero-sub {
   color: var(--text-dim);
   font-size: 13px;

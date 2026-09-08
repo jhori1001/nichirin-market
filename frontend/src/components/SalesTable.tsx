@@ -16,11 +16,6 @@ import type { SaleListingOut } from "@/lib/types";
 /** 1回に見せる件数。全部出すと100件超えて読めない */
 const PAGE = 10;
 
-/** 中央値から何倍離れたら「相場から外れている」とみなすか。
- *  backend の pricing.median_upper_ratio / median_lower_ratio と同じ考え方。 */
-const HIGH = 1.8;
-const LOW = 0.55;
-
 const STATUS: [string, string][] = [
   ["all", "すべて"],
   ["sold", "売却済み"],
@@ -59,27 +54,6 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
   const [sort, setSort] = useState("date");
   const [showExcluded, setShowExcluded] = useState(true);
   const [shown, setShown] = useState(PAGE);
-
-  // 相場から極端に離れた価格に印を付ける。
-  // 判定（採用/除外）は商品が合っているかどうかの話で、価格の妥当性は見ていない。
-  // まとめ売りや強気すぎる値付けが「採用」のまま並ぶと、
-  // なぜ相場に反映されないのかが読み手に分からない。
-  const outliers = useMemo(() => {
-    const sold = items
-      .filter((i) => i.listing_status === "sold" && i.is_adopted)
-      .map((i) => i.price)
-      .sort((a, b) => a - b);
-    if (sold.length < 4) return new Set<number>();
-    const mid = Math.floor(sold.length / 2);
-    const median =
-      sold.length % 2 ? sold[mid] : Math.round((sold[mid - 1] + sold[mid]) / 2);
-    if (median <= 0) return new Set<number>();
-    return new Set(
-      items
-        .filter((i) => i.price > median * HIGH || i.price < median * LOW)
-        .map((i) => i.id),
-    );
-  }, [items]);
 
   const rows = useMemo(() => {
     let list = items;
@@ -192,9 +166,7 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
               {visible.map((item) => (
                 <tr
                   key={item.id}
-                  style={
-                    item.is_adopted && !outliers.has(item.id) ? undefined : { opacity: 0.55 }
-                  }
+                  style={item.is_adopted ? undefined : { opacity: 0.55 }}
                 >
                   <td>
                     <span
@@ -226,12 +198,10 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                     )}
                   </td>
                   <td>
-                    {!item.is_adopted ? (
-                      <span className="badge">{exclusionLabel(item.exclusion_reason)}</span>
-                    ) : outliers.has(item.id) ? (
-                      <span className="badge badge-low">相場から外れ</span>
-                    ) : (
+                    {item.is_adopted ? (
                       <span className="badge badge-high">採用</span>
+                    ) : (
+                      <span className="badge">{exclusionLabel(item.exclusion_reason)}</span>
                     )}
                   </td>
                 </tr>

@@ -20,8 +20,8 @@ class PricingConfig:
     # 中央値からこの倍率を超えて離れた価格は落とす。実データでは
     # 同じカード・同じ状態で 0.22〜3.5倍の開きがあり、その大半は
     # まとめ売りや強気すぎる値付けだった。
-    median_lower_ratio: float = 0.55
-    median_upper_ratio: float = 1.8
+    median_lower_ratio: float = 0.5
+    median_upper_ratio: float = 2.0
     target_samples: int = 30
     max_scan_items: int = 120
 
@@ -42,22 +42,22 @@ class PricingConfig:
     # 高額カードとの抱き合わせが何件も混ざると基準そのものが持ち上がり、
     # 除去が効かなくなる（実測: SRの採用に49,500円が残り、中央値538円に対して
     # 90倍の開きが出ていた）。先に明らかな桁違いを落としてから通常の除去を行う。
-    hard_ratio: float = 3.0
+    hard_ratio: float = 6.0
 
     @classmethod
     def from_settings(cls, get) -> "PricingConfig":
         """settings_store.get_setting を渡して DB の値から組み立てる。"""
         return cls(
             iqr_multiplier=float(get("pricing.iqr_multiplier", 1.5)),
-            median_lower_ratio=float(get("pricing.median_lower_ratio", 0.55)),
-            median_upper_ratio=float(get("pricing.median_upper_ratio", 1.8)),
+            median_lower_ratio=float(get("pricing.median_lower_ratio", 0.5)),
+            median_upper_ratio=float(get("pricing.median_upper_ratio", 2.0)),
             target_samples=int(get("pricing.target_samples", 30)),
             max_scan_items=int(get("pricing.max_scan_items", 120)),
             window_days=int(get("pricing.window_days", 21)),
             window_days_fallback=int(get("pricing.window_days_fallback", 21)),
             min_samples_window=int(get("pricing.min_samples_window", 5)),
             min_samples_publish=int(get("pricing.min_samples_publish", 3)),
-            hard_ratio=float(get("pricing.hard_ratio", 3.0)),
+            hard_ratio=float(get("pricing.hard_ratio", 6.0)),
         )
 
 
