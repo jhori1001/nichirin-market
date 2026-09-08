@@ -955,9 +955,43 @@ th.num {
 
 /* ---------------- ホームのヒーロー見出し ---------------- */
 
+/* 背景の薄い灰色に文字を直接置くと素っ気ないので、白いパネルに載せる。
+   右上から差す淡い赤は、サイトの色（日輪＝赤）をここだけで効かせるため。 */
 .hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  /* スマホでは1枚目の画面にカードが顔を出すよう、上下を詰める */
+  padding: 18px 16px 0;
+  margin-bottom: 4px;
+}
+
+@media (min-width: 620px) {
+  .hero {
+    padding: 26px 18px 0;
+  }
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  top: -140px;
+  right: -110px;
+  width: 340px;
+  height: 340px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(214, 59, 74, 0.16), rgba(214, 59, 74, 0) 70%);
+  pointer-events: none;
+}
+
+.hero-body {
+  position: relative;
   text-align: center;
-  padding: 28px 8px 8px;
+  max-width: 620px;
+  margin: 0 auto;
 }
 
 .hero-badge {
@@ -978,13 +1012,33 @@ th.num {
   border-radius: 999px;
   background: var(--accent);
   display: inline-block;
+  /* 「毎日更新」が生きて動いている感じを出す */
+  animation: hero-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes hero-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-badge-dot {
+    animation: none;
+  }
 }
 
 .hero-title {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.4;
-  margin: 14px 0 8px;
+  margin: 12px 0 8px;
   letter-spacing: 0.01em;
 }
 
@@ -1001,23 +1055,55 @@ th.num {
 .hero-sub {
   color: var(--text-dim);
   font-size: 13px;
-  margin: 0 0 22px;
+  margin: 0 0 16px;
 }
 
+.hero-cta {
+  display: inline-block;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(214, 59, 74, 0.28);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.hero-cta:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .hero-cta:hover {
+    background: var(--accent-dark);
+  }
+}
+
+/* 数字は縦線で区切ると狭い画面で折り返しが崩れるので、
+   小さな枠を並べる形にした。スマホ2列・PC4列。 */
 .hero-stats {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px -16px 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+@media (min-width: 620px) {
+  .hero-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 22px -18px 0;
+    padding: 14px 18px;
+  }
 }
 
 .hero-stat {
-  padding: 0 20px;
-  border-left: 1px solid var(--border);
-}
-
-.hero-stat:first-child {
-  border-left: none;
+  text-align: center;
+  padding: 6px 4px;
 }
 
 .hero-stat-value {
@@ -1027,12 +1113,92 @@ th.num {
   line-height: 1.2;
 }
 
+/* 更新結果は数字ではなく「成功」などの文字が入るので、少し小さくする */
+.hero-stat-value.small {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
 .hero-stat-label {
   font-size: 11px;
   color: var(--text-faint);
   font-weight: 700;
   margin-top: 2px;
 }
+
+/* ---------------- ホームの各ランキングの見出し ---------------- */
+
+.rank-section {
+  margin-top: 26px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--border-strong);
+}
+
+/* 4本並ぶランキングを、見出しの色で見分けられるようにする */
+.section-head.accent-price {
+  border-left-color: var(--accent);
+}
+.section-head.accent-up {
+  border-left-color: var(--up);
+}
+.section-head.accent-down {
+  border-left-color: var(--down);
+}
+
+.section-head-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-head-title small {
+  font-weight: 500;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.section-more {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.section-more::after {
+  content: " ›";
+  font-weight: 800;
+}
+
+@media (hover: hover) {
+  .section-more:hover {
+    color: var(--accent);
+  }
+}
+
+/* ページ末尾の注意書き。ただの薄い文字だと浮くので囲う */
+.home-note {
+  margin-top: 26px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
 
 /* ---------------- カード画像付きランキング（横スクロール） ---------------- */
 
@@ -1076,6 +1242,8 @@ th.num {
 @media (hover: hover) {
   .rank-tile:hover {
     box-shadow: var(--shadow);
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
   }
 }
 
@@ -1113,6 +1281,17 @@ th.num {
   align-items: center;
   justify-content: center;
   box-shadow: var(--shadow-sm);
+}
+
+/* 1〜3位は金銀銅。4位以降は黒のままにして、上位が目立つようにする */
+.rank-tile-no.medal-1 {
+  background: linear-gradient(140deg, #e8b64a, #c8921f);
+}
+.rank-tile-no.medal-2 {
+  background: linear-gradient(140deg, #b9bec9, #8d939f);
+}
+.rank-tile-no.medal-3 {
+  background: linear-gradient(140deg, #cf9264, #a76c42);
 }
 
 .rank-tile-meta {

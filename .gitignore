@@ -16,4 +16,5 @@ scripts/local.config.ps1
 
 # 見た目確認用の仮ページと画像（コミットしない）
 frontend/src/app/preview-tmp/
+frontend/src/app/preview-home/
 frontend/public/demo/
