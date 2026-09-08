@@ -1034,16 +1034,8 @@ th.num {
 .hero-body {
   position: relative;
   text-align: center;
-  /* 広い画面では見出しを1行で見せたいので、本文より広めに取る */
-  max-width: 860px;
+  max-width: 640px;
   margin: 0 auto;
-}
-
-/* 説明文は横に伸びすぎると読みにくいので、ここだけ幅を戻す */
-.hero-sub {
-  max-width: 620px;
-  margin-left: auto;
-  margin-right: auto;
 }
 
 .hero-badge {
@@ -1129,7 +1121,13 @@ th.num {
 
 /* 日本語は行の折り返し位置を選べないので、意味のまとまりごとに
    inline-block にして「売れた」のような語が途中で切れないようにする */
-.hero-title .phrase,
+/* 見出しは意味の切れ目で必ず改行する。
+   広い画面で1行に伸ばすと、読ませたい2つの文がひと続きに見えるため */
+.hero-title .phrase {
+  display: block;
+}
+
+/* 説明文は行を固定しない。語の途中で切れないようにするだけ */
 .hero-sub .phrase {
   display: inline-block;
 }
