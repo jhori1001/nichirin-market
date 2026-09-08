@@ -236,6 +236,7 @@ def scan_card(
     now: dt.datetime,
     source_code: str = SaleSource.YAHOO_FLEA,
     mint_grades: tuple[str, ...] | None = None,
+    other_names: tuple[str, ...] | None = None,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
     keyword = search_keyword_for(card)
@@ -253,7 +254,8 @@ def scan_card(
         result.cards_without_hits.append(card.card_id or "")
         return result
 
-    criteria = matching.CardCriteria.from_card(card)
+    # 他カードのキャラ名を渡して、複数まとめ売りを見分けられるようにする
+    criteria = matching.CardCriteria.from_card(card, other_names=other_names or ())
     entries: list[tuple[FleaListing, matching.MatchResult]] = []
     for listing in listings:
         verdict = matching.evaluate(
@@ -302,6 +304,14 @@ def scan_all(
     )
     now = dt.datetime.now(dt.timezone.utc)
 
+    # 収録カードのキャラ名を全部渡しておく。商品名に他キャラの名前が
+    # 2つ以上並んでいれば、セットとも枚数とも書いていなくても
+    # まとめ売りとみなして除外できる（実データで
+    # 「UR 炭治郎 禰豆子 伊之助 善逸 義勇 しのぶ」が1枚として採用されていた）。
+    all_names = tuple(
+        {c.name for c in trackable_cards(db) if c.name}
+    )
+
     total = ScanResult()
     for card in trackable_cards(db, card_ids):
         card_result = scan_card(
@@ -313,6 +323,7 @@ def scan_all(
             now=now,
             source_code=source_code,
             mint_grades=mint_grades,
+            other_names=all_names,
         )
         total.merge(card_result)
         # 途中で失敗しても、ここまでの取得結果を失わないようカード単位で確定させる

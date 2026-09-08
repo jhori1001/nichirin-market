@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Iterable
 from typing import Any
 
 from app.services import normalize
@@ -30,6 +31,11 @@ DEFAULT_WEIGHTS: dict[str, int] = {
     "complete": -50,
     "deck": -30,
     "other_card_id": -100,
+    # 他のキャラ名が2つ以上並んでいる出品。実データで
+    # 「UR 炭治郎 禰豆子 伊之助 善逸 義勇 しのぶ」のように、
+    # セット・まとめ・◯枚 のどれも書かずに複数枚をまとめて売る例があり、
+    # そのうちの1枚として採用されて相場を壊していた。
+    "other_names": -100,
 }
 
 DEFAULT_THRESHOLD = 70
@@ -66,6 +72,7 @@ HIGH_CONFIDENCE_RARITIES = frozenset({"UR", "SR"})
 # 除外理由の優先順位（強い順）。複数該当したときにどれを記録するか。
 REASON_PRIORITY = (
     "other_card",
+    "other_names",
     "parallel_mismatch",
     "rarity_mismatch",
     "complete",
@@ -85,15 +92,22 @@ class CardCriteria:
     rarity: str | None = None
     is_parallel: bool = False
     search_keywords: str | None = None
+    # このカード以外のキャラ名。複数まとめ売りの検出に使う。
+    # 渡さなければ検出しない（従来どおりの判定になる）。
+    other_names: tuple[str, ...] = ()
 
     @classmethod
-    def from_card(cls, card: Any) -> "CardCriteria":
+    def from_card(cls, card: Any, other_names: Iterable[str] = ()) -> "CardCriteria":
+        own = normalize.compact(card.name or "")
         return cls(
             card_id=normalize.canonical_card_id(card.card_id),
             name=card.name,
             rarity=card.rarity,
             is_parallel=bool(card.is_parallel),
             search_keywords=card.search_keywords,
+            other_names=tuple(
+                n for n in other_names if n and normalize.compact(n) != own
+            ),
         )
 
 
@@ -186,6 +200,17 @@ def evaluate(
         score += weight["other_card_id"]
         reasons.append("other_card")
         details["other_card_ids"] = sorted(other_ids)
+
+    # --- 減点: 他のキャラ名が複数並んでいる -----------------------------
+    #
+    # 「炭治郎 禰豆子 伊之助 善逸 義勇 しのぶ」のように、セットとも
+    # まとめとも書かずに複数枚を売る出品がある。1つなら「〜も出品中」等の
+    # 言及かもしれないが、2つ以上並んでいれば中身は複数枚とみなす。
+    others = [n for n in criteria.other_names if normalize.contains_name(haystack, n)]
+    details["other_names_found"] = others[:6]
+    if len(others) >= 2:
+        score += weight["other_names"]
+        reasons.append("other_names")
 
     # --- 加点: カード名 -------------------------------------------------
     if normalize.contains_name(haystack, criteria.name):

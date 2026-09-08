@@ -34,6 +34,13 @@ class PricingConfig:
     min_samples_window: int = 5
     min_samples_publish: int = 3
 
+    # 中央値から極端に離れた価格を、外れ値除去の前に落とすための倍率。
+    # IQR法は「外れ値が少数である」ことを前提にしているので、
+    # 高額カードとの抱き合わせが何件も混ざると基準そのものが持ち上がり、
+    # 除去が効かなくなる（実測: SRの採用に49,500円が残り、中央値538円に対して
+    # 90倍の開きが出ていた）。先に明らかな桁違いを落としてから通常の除去を行う。
+    hard_ratio: float = 6.0
+
     @classmethod
     def from_settings(cls, get) -> "PricingConfig":
         """settings_store.get_setting を渡して DB の値から組み立てる。"""
@@ -47,6 +54,7 @@ class PricingConfig:
             window_days_fallback=int(get("pricing.window_days_fallback", 90)),
             min_samples_window=int(get("pricing.min_samples_window", 5)),
             min_samples_publish=int(get("pricing.min_samples_publish", 3)),
+            hard_ratio=float(get("pricing.hard_ratio", 6.0)),
         )
 
 
@@ -77,14 +85,46 @@ def quartiles(values: list[int]) -> tuple[float, float]:
     return q1, q3
 
 
+def drop_absurd(values: list[int], config: PricingConfig) -> tuple[list[int], list[int]]:
+    """中央値の hard_ratio 倍を超える／下回る価格を先に落とす。
+
+    IQR法は「外れ値は少数」という前提で成り立っている。高額カードとの
+    抱き合わせが何件も混ざると四分位そのものが持ち上がり、除去が効かなくなる。
+    桁違いのものを先に落としてから、通常の除去にかける。
+
+    中央値を基準にするので、混入が半数を超えない限り正しく働く。
+    """
+    if len(values) < MIN_SAMPLES_FOR_OUTLIER_REMOVAL or config.hard_ratio <= 1:
+        return list(values), []
+
+    median = statistics.median(values)
+    if median <= 0:
+        return list(values), []
+
+    hi = median * config.hard_ratio
+    lo = median / config.hard_ratio
+    kept = [v for v in values if lo <= v <= hi]
+    dropped = [v for v in values if v < lo or v > hi]
+    # 全部落ちることは無いはずだが、念のため安全弁を置く
+    if not kept:
+        return list(values), []
+    return kept, dropped
+
+
 def remove_outliers(values: list[int], config: PricingConfig) -> OutlierResult:
-    """IQR 法 + 中央値レシオガード。
+    """桁違いの除去 → IQR 法 + 中央値レシオガード。
 
     サンプルが少ないときに除去しすぎて0件になる事故を防ぐため、
     4件未満では除去自体を行わない。
     """
     if len(values) < MIN_SAMPLES_FOR_OUTLIER_REMOVAL:
         return OutlierResult(kept=list(values), removed=[], lower_bound=None, upper_bound=None)
+
+    values, absurd = drop_absurd(values, config)
+    if len(values) < MIN_SAMPLES_FOR_OUTLIER_REMOVAL:
+        return OutlierResult(
+            kept=list(values), removed=absurd, lower_bound=None, upper_bound=None
+        )
 
     median = statistics.median(values)
     q1, q3 = quartiles(values)
@@ -102,9 +142,13 @@ def remove_outliers(values: list[int], config: PricingConfig) -> OutlierResult:
 
     # 全部落ちてしまった場合は除去しなかったことにする（安全弁）
     if not kept:
-        return OutlierResult(kept=list(values), removed=[], lower_bound=lower, upper_bound=upper)
+        return OutlierResult(
+            kept=list(values), removed=absurd, lower_bound=lower, upper_bound=upper
+        )
 
-    return OutlierResult(kept=kept, removed=removed, lower_bound=lower, upper_bound=upper)
+    return OutlierResult(
+        kept=kept, removed=absurd + removed, lower_bound=lower, upper_bound=upper
+    )
 
 
 def compute_price_stats(values: list[int], config: PricingConfig | None = None) -> PriceStats:

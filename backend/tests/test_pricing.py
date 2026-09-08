@@ -89,3 +89,24 @@ def test_day_over_day_without_previous_data():
     assert diff is None
     assert ratio is None
     assert label == "比較データなし"
+
+
+def test_absurd_prices_dropped_before_iqr():
+    """桁違いの価格は、IQRの前に落とす。
+
+    高額カードとの抱き合わせが何件も混ざると四分位そのものが持ち上がり、
+    IQR法では落とせなくなる（実測: SRの採用に49,500円が残り、
+    中央値538円に対して90倍の開きが出ていた）。
+    """
+    values = [500, 520, 540, 560, 580, 600, 49500, 47000, 38000]
+    stats = pricing.compute_price_stats(values, CONFIG)
+    assert stats.max_price < 5000, f"桁違いが残っている: {stats.max_price}"
+    assert stats.median_price is not None and 500 <= stats.median_price <= 620
+
+
+def test_absurd_guard_keeps_normal_spread():
+    """通常のばらつきは落とさない。"""
+    values = [900, 1000, 1100, 1200, 1300, 1400, 1500]
+    stats = pricing.compute_price_stats(values, CONFIG)
+    assert stats.sample_count == len(values)
+    assert stats.outlier_count == 0

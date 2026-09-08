@@ -168,3 +168,40 @@ def test_official_parallel_notation_is_still_detected():
     """公式表記の UR＊ は引き続きパラレルとして扱う。"""
     result = evaluate(TANJIRO, "A01-002 竈門炭治郎 UR＊")
     assert result.exclusion_reason == "parallel_mismatch"
+
+
+def test_multiple_other_names_is_bulk():
+    """他カードのキャラ名が2つ以上並んでいたら、まとめ売りとみなす。
+
+    実データ（A01-011 として採用されていた 4,500円の出品）:
+      「★送料無料★1枚型番違いなので注意★ 日輪バトルスラッシュ 鬼滅の刃
+        UR 炭治郎 禰豆子 伊之助 善逸 義勇 しのぶ」
+
+    「セット」「まとめ」「◯枚」のどれも書いていないため、
+    従来の減点キーワードでは落とせなかった。
+    """
+    criteria = CardCriteria(
+        card_id="A01-011",
+        name="累",
+        rarity="UR",
+        is_parallel=False,
+        other_names=("竈門炭治郎", "竈門禰豆子", "嘴平伊之助", "我妻善逸", "冨岡義勇", "胡蝶しのぶ"),
+    )
+    result = evaluate(criteria, "日輪バトルスラッシュ 鬼滅の刃 UR 炭治郎 禰豆子 伊之助 善逸 義勇 しのぶ")
+    assert result.is_adopted is False
+
+
+def test_single_other_name_is_kept():
+    """他キャラ名が1つだけなら落とさない。
+
+    「〜も出品中」のような言及があるだけで単品のことがあるため。
+    """
+    criteria = CardCriteria(
+        card_id="A01-007",
+        name="冨岡義勇",
+        rarity="UR",
+        is_parallel=False,
+        other_names=("胡蝶しのぶ", "竈門炭治郎"),
+    )
+    result = evaluate(criteria, "冨岡義勇 UR 日輪バトルスラッシュ 胡蝶しのぶも出品中")
+    assert result.is_adopted is True
