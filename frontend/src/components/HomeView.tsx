@@ -136,9 +136,10 @@ export function HomeView({
           </span>
           {/* 語の途中で改行されないよう、意味の切れ目ごとに inline-block で包む */}
           <h1 className="hero-title">
-            <span className="flame phrase">日輪バトルスラッシュ</span>
-            <span className="phrase">の相場を、</span>
-            <span className="phrase">売れた値段で斬る</span>
+            <span className="phrase">フリマの実売データでわかる！</span>
+            <span className="phrase">
+              <span className="flame">バトスラ</span>最新相場
+            </span>
           </h1>
           <p className="hero-sub">
             <span className="phrase">値上がり・値下がりと最新の取引価格を、</span>
