@@ -13,6 +13,14 @@ import type { SaleListingOut } from "@/lib/types";
  * サーバーへ行かないので、押した瞬間に切り替わる。
  */
 
+/** 1回に見せる件数。全部出すと100件超えて読めない */
+const PAGE = 10;
+
+/** 中央値から何倍離れたら「相場から外れている」とみなすか。
+ *  backend の pricing.median_upper_ratio / median_lower_ratio と同じ考え方。 */
+const HIGH = 1.8;
+const LOW = 0.55;
+
 const STATUS: [string, string][] = [
   ["all", "すべて"],
   ["sold", "売却済み"],
@@ -50,6 +58,28 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
   const [grade, setGrade] = useState("all");
   const [sort, setSort] = useState("date");
   const [showExcluded, setShowExcluded] = useState(true);
+  const [shown, setShown] = useState(PAGE);
+
+  // 相場から極端に離れた価格に印を付ける。
+  // 判定（採用/除外）は商品が合っているかどうかの話で、価格の妥当性は見ていない。
+  // まとめ売りや強気すぎる値付けが「採用」のまま並ぶと、
+  // なぜ相場に反映されないのかが読み手に分からない。
+  const outliers = useMemo(() => {
+    const sold = items
+      .filter((i) => i.listing_status === "sold" && i.is_adopted)
+      .map((i) => i.price)
+      .sort((a, b) => a - b);
+    if (sold.length < 4) return new Set<number>();
+    const mid = Math.floor(sold.length / 2);
+    const median =
+      sold.length % 2 ? sold[mid] : Math.round((sold[mid - 1] + sold[mid]) / 2);
+    if (median <= 0) return new Set<number>();
+    return new Set(
+      items
+        .filter((i) => i.price > median * HIGH || i.price < median * LOW)
+        .map((i) => i.id),
+    );
+  }, [items]);
 
   const rows = useMemo(() => {
     let list = items;
@@ -64,6 +94,9 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
     return sorted;
   }, [items, status, grade, sort, showExcluded]);
 
+  // 絞り込みを変えたら先頭に戻す
+  const visible = rows.slice(0, shown);
+
   // 絞り込んだ結果の内訳。表と数字が食い違わないようここで数える
   const adopted = rows.filter((i) => i.is_adopted).length;
 
@@ -72,13 +105,16 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
       <div className="table-filters">
         <div className="filter-row">
           <span className="filter-label">種別</span>
-          <div className="segmented">
+          <div className="segmented tone-status">
             {STATUS.map(([value, label]) => (
               <button
                 key={value}
                 type="button"
                 className={value === status ? "active" : ""}
-                onClick={() => setStatus(value)}
+                onClick={() => {
+                  setStatus(value);
+                  setShown(PAGE);
+                }}
               >
                 {label}
               </button>
@@ -88,13 +124,16 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
 
         <div className="filter-row">
           <span className="filter-label">状態</span>
-          <div className="segmented">
+          <div className="segmented tone-grade">
             {GRADE.map(([value, label]) => (
               <button
                 key={value}
                 type="button"
                 className={value === grade ? "active" : ""}
-                onClick={() => setGrade(value)}
+                onClick={() => {
+                  setGrade(value);
+                  setShown(PAGE);
+                }}
               >
                 {label}
               </button>
@@ -104,7 +143,7 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
 
         <div className="filter-row wide">
           <span className="filter-label">並び順</span>
-          <div className="segmented">
+          <div className="segmented tone-sort">
             {SORT.map(([value, label]) => (
               <button
                 key={value}
@@ -150,8 +189,13 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((item) => (
-                <tr key={item.id} style={item.is_adopted ? undefined : { opacity: 0.55 }}>
+              {visible.map((item) => (
+                <tr
+                  key={item.id}
+                  style={
+                    item.is_adopted && !outliers.has(item.id) ? undefined : { opacity: 0.55 }
+                  }
+                >
                   <td>
                     <span
                       className={`badge ${item.listing_status === "sold" ? "badge-high" : ""}`}
@@ -182,10 +226,12 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                     )}
                   </td>
                   <td>
-                    {item.is_adopted ? (
-                      <span className="badge badge-high">採用</span>
-                    ) : (
+                    {!item.is_adopted ? (
                       <span className="badge">{exclusionLabel(item.exclusion_reason)}</span>
+                    ) : outliers.has(item.id) ? (
+                      <span className="badge badge-low">相場から外れ</span>
+                    ) : (
+                      <span className="badge badge-high">採用</span>
                     )}
                   </td>
                 </tr>
@@ -194,6 +240,13 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
           </table>
         </div>
       )}
+
+      {rows.length > visible.length ? (
+        <button type="button" className="more-btn" onClick={() => setShown(shown + PAGE)}>
+          さらに{Math.min(PAGE, rows.length - visible.length)}件を見る
+          <span className="faint">（残り {num(rows.length - visible.length)}件）</span>
+        </button>
+      ) : null}
     </>
   );
 }

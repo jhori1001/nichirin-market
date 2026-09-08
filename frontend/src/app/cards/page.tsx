@@ -72,6 +72,7 @@ export default async function CardsPage({
     fetchCards({
       q: first(sp.q),
       rarity: first(sp.rarity),
+      series: first(sp.series),
       card_type: first(sp.card_type),
       is_parallel: isParallel,
       // 値段が付いていないカードは出さない。
@@ -95,6 +96,8 @@ export default async function CardsPage({
 
   const all = allRes.data?.items ?? [];
   const rarityOptions = ["UR", "SR", "R", "C"].filter((r) => all.some((c) => c.rarity === r));
+  // 弾は決め打ちにしない。2弾が追加されれば自動で選択肢に出る
+  const seriesOptions = [...new Set(all.map((c) => c.series).filter(Boolean))].sort() as string[];
 
   const { items, total } = listRes.data;
   const lastPage = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -115,7 +118,7 @@ export default async function CardsPage({
       <p className="page-sub">{num(total)}枚 · タップすると相場と価格推移が見られます</p>
 
       <Suspense fallback={<div className="toolbar" />}>
-        <CardFilters rarityOptions={rarityOptions} />
+        <CardFilters rarityOptions={rarityOptions} seriesOptions={seriesOptions} />
       </Suspense>
 
       {items.length === 0 ? (

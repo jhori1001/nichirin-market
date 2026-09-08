@@ -3,6 +3,7 @@ import { fetchBatches, fetchCards, fetchMasterStatus } from "@/lib/api";
 import { dateLabel, num, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { CardArt, isLandscape } from "@/components/CardThumb";
+import { Carousel } from "@/components/Carousel";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ function RankCarousel({
       {cards.length === 0 ? (
         <div className="empty">{emptyText}</div>
       ) : (
-        <div className="rank-carousel">
+        <Carousel>
           {cards.map((card, i) => (
             <Link
               key={card.id}
@@ -82,7 +83,7 @@ function RankCarousel({
               </div>
             </Link>
           ))}
-        </div>
+        </Carousel>
       )}
     </section>
   );
@@ -145,13 +146,15 @@ export default async function DashboardPage() {
       <section className="hero">
         <span className="hero-badge">
           <span className="hero-badge-dot" />
-          最新データを表示中
+          毎日更新
         </span>
         <h1 className="hero-title">
-          最新の<span className="accent">日輪バトルスラッシュ相場</span>を、ひと目でチェック
+          <span className="accent">売れた値段</span>だけで、相場を出しています
         </h1>
         <p className="hero-sub">
-          Yahoo!フリマの取引価格を毎日自動で追跡し、カード別にすばやく確認できます。
+          出品価格ではなく、実際に取引が成立した価格を記録しています。
+          何件の取引にもとづく数字か、何日ぶんを見たかも一緒に出すので、
+          どこまで当てにしてよいかが分かります。
         </p>
         <div className="hero-stats">
           <div className="hero-stat">

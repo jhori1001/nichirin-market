@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
+import { HeaderSearch } from "@/components/HeaderSearch";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -50,6 +51,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </Link>
               ))}
             </nav>
+
+            {/* 検索は右端。どのページからでもカードを探せるように */}
+            <HeaderSearch />
           </div>
         </header>
 

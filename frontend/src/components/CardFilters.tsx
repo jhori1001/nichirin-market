@@ -15,7 +15,13 @@ const SORTS: [string, string][] = [
 type Chip = { key: string; value: string; label: string };
 
 /** スマホで押しやすいよう、絞り込みは横スクロールのチップにしている。 */
-export function CardFilters({ rarityOptions }: { rarityOptions: string[] }) {
+export function CardFilters({
+  rarityOptions,
+  seriesOptions = [],
+}: {
+  rarityOptions: string[];
+  seriesOptions?: string[];
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
@@ -32,6 +38,8 @@ export function CardFilters({ rarityOptions }: { rarityOptions: string[] }) {
   }
 
   const chips: Chip[] = [
+    // 弾は2弾以降が出たときに自動で増える（DBにある値をそのまま出す）
+    ...seriesOptions.map((v) => ({ key: "series", value: v, label: v })),
     ...rarityOptions.map((r) => ({ key: "rarity", value: r, label: r })),
     { key: "card_type", value: "battle", label: "バトル" },
     { key: "card_type", value: "support", label: "サポート" },
