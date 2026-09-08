@@ -8,6 +8,11 @@ name: DB調査
 
 on:
   workflow_dispatch:
+    inputs:
+      card_id:
+        description: "詳しく見たいカード番号（例 A01-008）。空なら全体だけ"
+        required: false
+        default: ""
 
 jobs:
   inspect:
@@ -175,4 +180,84 @@ jobs:
               for r in cx.execute(text(stat)).all():
                   print(f"  {r.rarity or '-':<3} 採用{r.adopted:>5}件  "
                         f"{r.lo:>7} 〜 {r.hi:>8}  中央値 {r.med}")
+          PY
+
+      - name: 指定カードの明細
+        if: inputs.card_id != ''
+        env:
+          CARD_ID: ${{ inputs.card_id }}
+        run: |
+          python - <<'PY'
+          import os
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          card_id = os.environ["CARD_ID"].strip()
+          eng = create_engine(settings.database_url)
+
+          with eng.connect() as cx:
+              card = cx.execute(text(
+                  "select id, card_id, name, rarity, is_parallel from cards where card_id = :c"
+              ).bindparams(c=card_id)).first()
+              if not card:
+                  print(f"{card_id} は見つかりません")
+                  raise SystemExit(0)
+
+              print(f"{card.card_id}  {card.name}  {card.rarity}"
+                    f"{'  パラレル' if card.is_parallel else ''}")
+              print()
+
+              # 完美品・採用の成約を、新しい順に
+              rows = cx.execute(text("""
+                  select price, sold_at::date as d, sold_at_confirmed as ok,
+                         left(title, 52) as title
+                    from sale_listings
+                   where card_pk = :pk and listing_status='sold'
+                     and is_adopted and condition_grade='mint'
+                   order by sold_at desc nulls last, id desc
+                   limit 45
+              """).bindparams(pk=card.id)).all()
+
+              print(f"完美品の成約（採用のみ・新しい順） {len(rows)}件")
+              print("  日付       確定 価格      タイトル")
+              for r in rows:
+                  print(f"  {str(r.d):<10} {'○' if r.ok else '×'}   {r.price:>7}円  {r.title}")
+
+              print()
+              agg = cx.execute(text("""
+                  select count(*) n,
+                         count(*) filter (where sold_at_confirmed) n_ok,
+                         min(price) lo, max(price) hi,
+                         percentile_cont(0.5) within group (order by price)::int med,
+                         avg(price)::int avg
+                    from sale_listings
+                   where card_pk = :pk and listing_status='sold'
+                     and is_adopted and condition_grade='mint'
+              """).bindparams(pk=card.id)).one()
+              print(f"全期間  {agg.n}件（確定 {agg.n_ok}） "
+                    f"{agg.lo}〜{agg.hi}円  中央値 {agg.med}  平均 {agg.avg}")
+
+              for days in (7, 14, 21, 30):
+                  a = cx.execute(text("""
+                      select count(*) n,
+                             percentile_cont(0.5) within group (order by price)::int med,
+                             avg(price)::int avg
+                        from sale_listings
+                       where card_pk = :pk and listing_status='sold'
+                         and is_adopted and condition_grade='mint'
+                         and sold_at >= now() - make_interval(days => :d)
+                  """).bindparams(pk=card.id, d=days)).one()
+                  print(f"直近{days:>2}日  {a.n:>3}件  中央値 {a.med}  平均 {a.avg}")
+
+              print()
+              dp = cx.execute(text("""
+                  select date, average_price, median_price, sample_count, window_days
+                    from daily_prices
+                   where card_pk = :pk and condition_grade='mint'
+                   order by date desc limit 5
+              """).bindparams(pk=card.id)).all()
+              print("保存されている相場（完美品）")
+              for r in dp:
+                  print(f"  {r.date}  平均 {r.average_price}  中央値 {r.median_price}  "
+                        f"{r.sample_count}件  期間 {r.window_days}日")
           PY
