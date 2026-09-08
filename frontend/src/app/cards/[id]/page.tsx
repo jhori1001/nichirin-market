@@ -14,16 +14,11 @@ import { CardArtLarge, isLandscape } from "@/components/CardThumb";
 import { ConfidenceBadge, DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
 import { ConditionTabs } from "@/components/ConditionTabs";
+import { SalesTable } from "@/components/SalesTable";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
 
-const LISTING_STATUS_LABEL: Record<string, string> = {
-  open: "販売中",
-  sold: "売却済み",
-  withdrawn: "取消",
-  unknown: "不明",
-};
 
 const RANGES: [string, string][] = [
   ["7d", "7日"],
@@ -77,12 +72,8 @@ export default async function CardDetailPage({
     // 期間の絞り込みはブラウザ側で行うので、ここでは全期間をまとめて取る。
     // 1カードの履歴は日数ぶんしかなく軽いため、都度サーバーへ行くより速い。
     fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition }),
-    fetchSales(id, {
-      include_excluded: true,
-      limit: 80,
-      source: "yahoo_flea",
-      condition,
-    }),
+    // 内訳の表は画面側で絞り込むので、状態を限定せずまとめて取る
+    fetchSales(id, { include_excluded: true, limit: 200, source: "yahoo_flea" }),
   ]);
 
   const points = pricesRes.data?.points ?? [];
@@ -288,63 +279,12 @@ export default async function CardDetailPage({
         </div>
       ) : null}
 
-      {salesRes.error || !sales || sales.items.length === 0 ? (
-        <div className="empty">
-          この状態の出品はまだ見つかっていません。
-          <br />
-          上の「すべて」に切り替えると、他の状態の出品が見られます。
-        </div>
+      {salesRes.error ? (
+        <ErrorBox error={salesRes.error} />
+      ) : !sales || sales.items.length === 0 ? (
+        <div className="empty">この カードの出品はまだ見つかっていません。</div>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>状態</th>
-                <th>コンディション</th>
-                <th className="num">価格</th>
-                <th>商品タイトル</th>
-                <th>判定</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.items.map((item) => (
-                <tr key={item.id} style={item.is_adopted ? undefined : { opacity: 0.55 }}>
-                  <td>
-                    <span
-                      className={`badge ${item.listing_status === "sold" ? "badge-high" : ""}`}
-                    >
-                      {LISTING_STATUS_LABEL[item.listing_status] ?? item.listing_status}
-                    </span>
-                  </td>
-                  <td>
-                    <span
-                      className={`badge ${item.condition_grade === "damaged" ? "badge-low" : ""}`}
-                    >
-                      {item.item_condition_label ?? "不明"}
-                    </span>
-                  </td>
-                  <td className="num">
-                    <strong>{yen(item.price)}</strong>
-                  </td>
-                  <td style={{ whiteSpace: "normal", minWidth: 220, maxWidth: 420 }}>
-                    {item.url ? (
-                      <a href={item.url} target="_blank" rel="noreferrer">
-                        {item.title ?? item.external_id}
-                      </a>
-                    ) : (
-                      (item.title ?? item.external_id)
-                    )}
-                  </td>
-                  <td>
-                    <span className={`badge ${item.is_adopted ? "badge-high" : "badge-low"}`}>
-                      {exclusionLabel(item.exclusion_reason)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SalesTable items={sales.items} />
       )}
 
       <p className="faint" style={{ fontSize: 11.5, marginTop: 14 }}>

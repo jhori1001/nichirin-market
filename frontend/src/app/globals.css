@@ -948,18 +948,27 @@ th.num {
 
 .rank-carousel {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
   overflow-x: auto;
-  padding: 4px 2px 10px;
+  padding: 4px 2px 6px;
   margin: 0 -2px;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+  /* 横スクロールのバーは出さない。指やホイールで動かせれば足りる */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.rank-carousel::-webkit-scrollbar {
+  display: none;
 }
 
 /* 白いタイルで囲い、画像を上端いっぱいに置いて、下にテキスト帯を敷く。
    画像の角はタイル側で切るので、画像自身には角丸も影も付けない。 */
 .rank-tile {
   flex: 0 0 auto;
+  /* 縦長カード(600x870)を基準にした幅。146 x 870/600 = 約212px の画像になる */
   width: 146px;
   scroll-snap-align: start;
   background: var(--surface);
@@ -988,6 +997,14 @@ th.num {
 .rank-tile .card-art {
   border-radius: 0;
   box-shadow: none;
+}
+
+/* サポートカードは横長(870x600)。同じ幅にすると背が低く、
+   縦長のタイルと並んだとき欠けたように見える。
+   画像の高さが揃うよう、横長のタイルだけ幅を広げる。
+   212 x 870/600 = 約307px */
+.rank-tile.landscape {
+  width: 300px;
 }
 
 .rank-tile-no {
@@ -1342,4 +1359,83 @@ th.num {
   gap: 2px;
   font-size: 12px;
   color: var(--text-dim);
+}
+
+/* ---------------- 出品・取引の内訳の絞り込み ---------------- */
+
+.table-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 12px;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.control-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+}
+
+.control-check input {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+}
+
+.table-count {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.table-count .faint {
+  font-weight: 500;
+  margin-left: 6px;
+}
+
+/* 日付や件数は折り返さない。タイトルだけ広く取る */
+.table-wrap td.nowrap {
+  white-space: nowrap;
+}
+
+.table-wrap td.title-cell {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 420px;
+}
+
+/* スマホでは絞り込みが縦に積まれるので、間隔を詰める */
+@media (max-width: 560px) {
+  .table-controls {
+    gap: 10px 12px;
+  }
+  .control {
+    width: 100%;
+  }
+  .control .segmented {
+    flex: 1;
+  }
+  .control .segmented button {
+    flex: 1;
+    padding: 7px 8px;
+  }
 }

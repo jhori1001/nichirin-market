@@ -2,7 +2,7 @@ import Link from "next/link";
 import { fetchBatches, fetchCards, fetchMasterStatus } from "@/lib/api";
 import { dateLabel, num, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
-import { CardArt } from "@/components/CardThumb";
+import { CardArt, isLandscape } from "@/components/CardThumb";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +24,16 @@ function RankPrice({
   price: number | null;
   ratio?: number | null;
 }) {
-  const cls = ratio == null ? "" : ratio > 0 ? "diff-up" : ratio < 0 ? "diff-down" : "diff-none";
+  // 変動なし(0.0%)は出さない。ほとんどのカードが動かない日に
+  // 「0.0%」が並ぶと、肝心の動いたカードが埋もれるため。
+  const moved = ratio != null && ratio !== 0;
   return (
     <>
       <div className="rank-tile-label">{label}</div>
       <div className="rank-tile-row">
         <span className="rank-tile-price">{yen(price)}</span>
-        {ratio != null ? (
-          <span className={`rank-tile-delta ${cls}`}>
+        {moved ? (
+          <span className={`rank-tile-delta ${ratio > 0 ? "diff-up" : "diff-down"}`}>
             {ratio > 0 ? "+" : ""}
             {ratio.toFixed(1)}%
           </span>
@@ -65,7 +67,11 @@ function RankCarousel({
       ) : (
         <div className="rank-carousel">
           {cards.map((card, i) => (
-            <Link key={card.id} href={cardHref(card)} className="rank-tile">
+            <Link
+              key={card.id}
+              href={cardHref(card)}
+              className={`rank-tile ${isLandscape(card) ? "landscape" : ""}`}
+            >
               <div className="rank-tile-art">
                 <CardArt card={card} width={146} showChips={false} />
                 <span className="rank-tile-no">{i + 1}</span>
@@ -100,14 +106,18 @@ export default async function DashboardPage() {
 
   const cards = cardsRes.data.items;
   const withPrice = cards.filter((c) => c.average_price !== null);
-  const withAsking = cards.filter((c) => c.lowest_asking_price !== null);
   const withDiff = cards.filter((c) => c.diff_ratio !== null);
 
   // バトルとサポートは値段の桁が違うので、混ぜるとサポートが1枚も上位に出てこない。
   // 種類ごとに分けて、それぞれの高額カードを見せる。
   const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price ?? 0;
   const byPrice = (a: CardSummary, b: CardSummary) => priceOf(b) - priceOf(a);
-  const priced = withPrice.length ? withPrice : withAsking;
+  // 成約がまだ無いカードも、販売中の出品があれば載せる。
+  // 「成約があるカードが1枚でもあれば成約のみ」という切り替え方だと、
+  // 販売中しか無いカード（実測で12枚）がランキングから丸ごと消えていた。
+  const priced = cards.filter(
+    (c) => c.average_price !== null || c.lowest_asking_price !== null,
+  );
   const topBattle = priced.filter((c) => c.card_type !== "support").sort(byPrice).slice(0, RANK_SIZE);
   const topSupport = priced.filter((c) => c.card_type === "support").sort(byPrice).slice(0, RANK_SIZE);
   const gainers = [...withDiff]
@@ -178,7 +188,7 @@ export default async function DashboardPage() {
 
       <RankCarousel
         title="高額カード（バトル）"
-        note={withPrice.length ? "平均取引価格" : "販売中の最安値"}
+        note="平均取引価格 ／ 成約が無いカードは販売中の最安"
         cards={topBattle}
         emptyText="価格データがまだありません。"
         render={(c) => (
@@ -192,7 +202,7 @@ export default async function DashboardPage() {
 
       <RankCarousel
         title="高額カード（サポート）"
-        note={withPrice.length ? "平均取引価格" : "販売中の最安値"}
+        note="平均取引価格 ／ 成約が無いカードは販売中の最安"
         cards={topSupport}
         emptyText="サポートカードの価格データがまだありません。"
         render={(c) => (
