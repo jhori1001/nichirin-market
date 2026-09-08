@@ -1006,6 +1006,12 @@ th.num {
   font-weight: 800;
 }
 
+/* 作品名と「毎日更新」の区切り。線として置いているので少し薄く */
+.hero-badge-sep {
+  opacity: 0.45;
+  margin: 0 1px;
+}
+
 .hero-badge-dot {
   width: 6px;
   height: 6px;
@@ -1034,17 +1040,18 @@ th.num {
   }
 }
 
+/* 一言だけの見出しなので、思い切って大きく出す */
 .hero-title {
-  font-size: 22px;
+  font-size: 32px;
   font-weight: 800;
-  line-height: 1.4;
+  line-height: 1.3;
   margin: 12px 0 8px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
 
 @media (min-width: 560px) {
   .hero-title {
-    font-size: 30px;
+    font-size: 44px;
   }
 }
 
@@ -1052,10 +1059,9 @@ th.num {
   color: var(--accent);
 }
 
-/* 日本語は行の折り返し位置を選べないので、見出しだけ意味のまとまりごとに
-   inline-block にして「売れた」のような語が途中で切れないようにする。
-   本文にも掛けると、1行に満たない端数が孤立して読みにくくなる */
-.hero-title .phrase {
+/* 日本語は行の折り返し位置を選べないので、意味のまとまりごとに
+   inline-block にして「売れた」のような語が途中で切れないようにする */
+.hero-sub .phrase {
   display: inline-block;
 }
 
