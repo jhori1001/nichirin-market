@@ -122,7 +122,7 @@ export default async function CardDetailPage({
 
         <CardArtLarge card={card} />
 
-        <div className="detail-body">
+        <div className="detail-price">
           {/* 状態の切り替え。完美品と傷ありで相場は別に集計している */}
           <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
 
@@ -183,8 +183,11 @@ export default async function CardDetailPage({
             ) : null}
 
           </div>
+        </div>
 
-          {/* グラフは画像の隣に置く。細かい数字は下の「詳細」へ回した */}
+        {/* グラフは独立させる。スマホでは [画像｜価格] の下に全幅で置き、
+            カードとグラフが1画面に収まるようにするため。 */}
+        <div className="detail-chart">
           <PriceSection points={points} initialRange={range} error={pricesRes.error} />
         </div>
       </div>

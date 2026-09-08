@@ -735,61 +735,109 @@ th.num {
   box-shadow: var(--shadow-sm);
 }
 
+/* 詳細ページの上段。
+   スマホは「名前 → [画像｜相場] → グラフ」の3段。
+   画像を小さくして横に相場を置くことで、iPhoneの1画面に
+   カードとグラフが両方入るようにしている（縦に積むと入らない）。 */
 .detail-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-areas:
+    "head  head"
+    "art   price"
+    "chart chart";
+  column-gap: 12px;
+  row-gap: 12px;
 }
 
-/* スマホは DOM の順（名前 → 画像 → 相場・グラフ）そのまま。
-   画像の下に詰まりすぎないよう間隔だけ調整する。 */
-.detail-head .chip-row {
-  margin-bottom: 0;
+.detail-head {
+  grid-area: head;
 }
 
-@media (min-width: 820px) {
-  /* PCは画像を左に置き、右列に名前と中身を積む。
-     DOM順は変えずに grid の行・列だけで並べ替える。 */
+.detail-hero .detail-art {
+  grid-area: art;
+}
+
+.detail-price {
+  grid-area: price;
+}
+
+.detail-chart {
+  grid-area: chart;
+}
+
+/* 画面が広ければ画像も大きくする（1画面の制約が無くなるため） */
+@media (min-width: 430px) {
   .detail-hero {
-    grid-template-columns: 340px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    align-items: start;
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 560px) {
+  .detail-hero {
+    grid-template-columns: 200px minmax(0, 1fr);
+    column-gap: 18px;
+  }
+}
+
+/* PCは画像を左に大きく置き、右列に名前・相場・グラフを積む */
+@media (min-width: 820px) {
+  .detail-hero {
+    max-width: 940px;
+    margin-inline: auto;
+    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-areas:
+      "art head"
+      "art price"
+      "art chart";
     column-gap: 24px;
+    align-items: start;
   }
   .detail-hero.landscape-hero {
-    grid-template-columns: 490px minmax(0, 1fr);
+    grid-template-columns: 360px minmax(0, 1fr);
   }
   .detail-hero .detail-art {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    /* 右側（金額＋グラフ）より背が低いので、上揃えだと下に大きな空白ができる。
-       高さの中央に置いて釣り合いを取る。 */
+    /* 右側より背が低いので、高さの中央に置いて釣り合いを取る */
     align-self: center;
   }
-  .detail-head {
-    grid-column: 2;
-    grid-row: 1;
+  .detail-hero .chart-box {
+    height: 270px;
   }
-  .detail-body {
-    grid-column: 2;
-    grid-row: 2;
+  .detail-hero .price-hero {
+    font-size: 42px;
+  }
+  .detail-hero .stat-mini-row {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .detail-hero .range-tabs {
+    margin-top: 10px;
   }
 }
 
 .detail-art {
   width: 100%;
-  max-width: 330px;
-  margin: 0 auto;
+  margin: 0;
   aspect-ratio: 600 / 870;
-  border-radius: 14px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--surface-2);
-  box-shadow: 0 6px 28px rgba(28, 29, 34, 0.16);
+  box-shadow: var(--shadow);
+}
+
+@media (min-width: 820px) {
+  .detail-art {
+    max-width: 280px;
+    border-radius: 14px;
+    box-shadow: 0 6px 28px rgba(28, 29, 34, 0.16);
+  }
+  .detail-hero.landscape-hero .detail-art {
+    max-width: 360px;
+  }
 }
 
 .detail-art.landscape {
   aspect-ratio: 870 / 600;
-  max-width: 480px;
 }
 
 .detail-art img {
@@ -797,6 +845,48 @@ th.num {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* スマホでは相場パネルを詰める。画像の高さ（132px幅で約191px）に
+   収めないと、グラフが1画面から押し出されるため。 */
+@media (max-width: 819px) {
+  .detail-hero .price-hero {
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .detail-hero .panel {
+    padding: 10px 12px 12px;
+  }
+  .detail-price .segmented {
+    margin-bottom: 8px !important;
+  }
+  .detail-price .segmented button,
+  .detail-price .segmented a {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .detail-hero .stat-mini-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    gap: 4px;
+  }
+  .detail-hero .stat-mini-value {
+    font-size: 13px;
+  }
+  .detail-hero .chart-box {
+    height: 210px;
+  }
+  .detail-hero .price-panel {
+    max-width: none;
+  }
+  .detail-hero .range-tabs {
+    margin-top: 8px;
+    gap: 4px;
+  }
+  .detail-hero .range-tabs button {
+    padding: 7px 2px;
+    font-size: 12px;
+  }
 }
 
 .rank-row {

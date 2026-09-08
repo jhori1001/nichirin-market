@@ -13,3 +13,7 @@ storage/imports/
 !backend/data/card_list_reference.csv
 logs/
 scripts/local.config.ps1
+
+# 見た目確認用の仮ページと画像（コミットしない）
+frontend/src/app/preview-tmp/
+frontend/public/demo/

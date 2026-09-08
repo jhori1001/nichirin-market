@@ -129,3 +129,50 @@ jobs:
               for b in cx.execute(text(dist)).all():
                   print(f"  {b.bucket:<10} {b.cards:>3} 枚")
           PY
+
+      - name: 採用したものに怪しいタイトルが混ざっていないか
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+
+          # 採用扱いなのに、まとめ売りを疑わせる語が入っているもの
+          sql = """
+          select c.card_id, c.rarity, l.price, l.listing_status, l.match_score,
+                 left(l.title, 60) as title
+            from sale_listings l join cards c on c.id = l.card_pk
+           where l.is_adopted
+             and (l.title ~ '[0-9]+\s*枚'
+                  or l.title ilike '%セット%' or l.title ilike '%まとめ%'
+                  or l.title ilike '%コンプ%' or l.title ilike '%デッキ%'
+                  or l.title ilike '%引退%' or l.title ilike '%全%種%')
+           order by c.rarity, l.price
+           limit 40
+          """
+          with eng.connect() as cx:
+              rows = cx.execute(text(sql)).all()
+              print(f"疑わしい採用: {len(rows)} 件（上限40）")
+              for r in rows:
+                  print(f"  {r.card_id} {r.rarity or '-':<3} {r.price:>7}円 "
+                        f"{r.listing_status:<5} {r.match_score:>3}点  {r.title}")
+
+              # レアリティ別に、採用件数と価格の散らばりを見る
+              print()
+              stat = """
+              select c.rarity,
+                     count(*) filter (where l.is_adopted) as adopted,
+                     min(l.price) filter (where l.is_adopted) as lo,
+                     max(l.price) filter (where l.is_adopted) as hi,
+                     percentile_cont(0.5) within group (order by l.price)
+                       filter (where l.is_adopted)::int as med
+                from sale_listings l join cards c on c.id = l.card_pk
+               where l.condition_grade = 'mint'
+               group by c.rarity order by c.rarity
+              """
+              print("レアリティ別（完美品・採用のみ）")
+              for r in cx.execute(text(stat)).all():
+                  print(f"  {r.rarity or '-':<3} 採用{r.adopted:>5}件  "
+                        f"{r.lo:>7} 〜 {r.hi:>8}  中央値 {r.med}")
+          PY
