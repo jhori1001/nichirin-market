@@ -25,7 +25,6 @@
   --shadow: 0 1px 2px rgba(28, 29, 34, 0.05), 0 4px 16px rgba(28, 29, 34, 0.06);
   --shadow-sm: 0 1px 3px rgba(28, 29, 34, 0.08);
   --header-h: 52px;
-  --tabbar-h: 58px;
 }
 
 * {
@@ -77,7 +76,13 @@ a {
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .site-header-inner {
+    gap: 24px;
+  }
 }
 
 .brand {
@@ -92,69 +97,37 @@ a {
   color: var(--accent);
 }
 
-/* PCのみ上部ナビ */
-.nav-desktop {
-  display: none;
-  gap: 20px;
-  font-size: 14px;
+/* 画面の下に固定するタブは置かない。行き先が2つしかないので、
+   ヘッダーに並べたほうが場所を取らず、指も届く */
+.site-nav {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
   color: var(--text-dim);
   font-weight: 600;
+  white-space: nowrap;
 }
 
-/* ---------------- 下部タブバー（スマホ） ---------------- */
-
-.tabbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: stretch;
-}
-
-.tabbar a {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-faint);
-  user-select: none;
-}
-
-.tabbar a:active {
-  background: var(--surface-2);
-}
-
-.tabbar .tab-icon {
-  font-size: 19px;
-  line-height: 1;
+/* 管理はスマホでは隠す。3つ並べると検索欄の幅が足りない */
+@media (max-width: 620px) {
+  .site-nav .hide-on-phone {
+    display: none;
+  }
 }
 
 main {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 16px 14px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px);
+  padding: 16px 14px calc(env(safe-area-inset-bottom) + 32px);
 }
 
 @media (min-width: 768px) {
   body {
     font-size: 14px;
   }
-  .nav-desktop {
-    display: flex;
-  }
-  .tabbar {
-    display: none;
+  .site-nav {
+    gap: 20px;
+    font-size: 14px;
   }
   main {
     padding: 24px 20px 64px;
@@ -965,13 +938,36 @@ th.num {
   border-radius: 18px;
   box-shadow: var(--shadow);
   /* スマホでは1枚目の画面にカードが顔を出すよう、上下を詰める */
-  padding: 18px 16px 0;
+  padding: 14px 14px 0;
   margin-bottom: 4px;
 }
 
 @media (min-width: 620px) {
   .hero {
     padding: 26px 18px 0;
+  }
+  .hero-badge {
+    padding: 5px 12px;
+    font-size: 11.5px;
+  }
+  .hero-sub {
+    font-size: 13px;
+  }
+  .hero-cta {
+    padding: 10px 24px;
+    font-size: 13.5px;
+  }
+  .hero-stat {
+    padding: 6px 4px;
+  }
+  .hero-stat-value {
+    font-size: 20px;
+  }
+  .hero-stat-value.small {
+    font-size: 15px;
+  }
+  .hero-stat-label {
+    font-size: 11px;
   }
 }
 
@@ -1006,11 +1002,11 @@ th.num {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent-dark);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -1049,10 +1045,10 @@ th.num {
 }
 
 .hero-title {
-  font-size: 23px;
+  font-size: 19px;
   font-weight: 800;
-  line-height: 1.35;
-  margin: 12px 0 8px;
+  line-height: 1.4;
+  margin: 9px 0 6px;
   /* 大きい字は詰めたほうが締まって見える */
   letter-spacing: -0.01em;
 }
@@ -1092,17 +1088,18 @@ th.num {
 
 .hero-sub {
   color: var(--text-dim);
-  font-size: 13px;
-  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0 0 12px;
 }
 
 .hero-cta {
   display: inline-block;
-  padding: 10px 24px;
+  padding: 8px 20px;
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   box-shadow: 0 2px 10px rgba(214, 59, 74, 0.28);
   transition: background 0.12s ease, transform 0.12s ease;
@@ -1124,9 +1121,9 @@ th.num {
   position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 16px -16px 0;
-  padding: 12px 16px;
+  gap: 4px;
+  margin: 14px -14px 0;
+  padding: 9px 12px;
   border-top: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -1134,6 +1131,7 @@ th.num {
 @media (min-width: 620px) {
   .hero-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
     margin: 22px -18px 0;
     padding: 14px 18px;
   }
@@ -1141,11 +1139,11 @@ th.num {
 
 .hero-stat {
   text-align: center;
-  padding: 6px 4px;
+  padding: 3px 2px;
 }
 
 .hero-stat-value {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -1153,12 +1151,12 @@ th.num {
 
 /* 更新結果は数字ではなく「成功」などの文字が入るので、少し小さくする */
 .hero-stat-value.small {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .hero-stat-label {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-faint);
   font-weight: 700;
   margin-top: 2px;
@@ -1525,13 +1523,12 @@ th.num {
 
 /* ---------------- フッター ---------------- */
 
-/* 広告を載せる以上、非公式である旨と各ポリシーへの導線は全ページに要る。
-   スマホは下部タブバーがあるので、その分だけ余白を足す。 */
+/* 広告を載せる以上、非公式である旨と各ポリシーへの導線は全ページに要る。 */
 .site-footer {
   border-top: 1px solid var(--border);
   background: var(--surface);
   margin-top: 48px;
-  padding: 28px 14px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px);
+  padding: 28px 14px calc(env(safe-area-inset-bottom) + 28px);
 }
 
 @media (min-width: 768px) {

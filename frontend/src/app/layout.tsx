@@ -29,10 +29,11 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-const TABS: { href: string; icon: string; label: string }[] = [
-  { href: "/", icon: "🏠", label: "ホーム" },
-  { href: "/cards", icon: "🃏", label: "カード" },
-  { href: "/admin", icon: "⚙️", label: "管理" },
+/** ヘッダーの並び。管理はスマホでは出さない（幅が足りず、日常的にも使わない） */
+const NAV: { href: string; label: string; hideOnPhone?: boolean }[] = [
+  { href: "/", label: "ホーム" },
+  { href: "/cards", label: "カード" },
+  { href: "/admin", label: "管理", hideOnPhone: true },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -44,10 +45,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="brand">
               カド<span>ソバ</span>
             </Link>
-            <nav className="nav-desktop">
-              {TABS.map((tab) => (
-                <Link key={tab.href} href={tab.href}>
-                  {tab.label}
+            <nav className="site-nav">
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={item.hideOnPhone ? "hide-on-phone" : undefined}
+                >
+                  {item.label}
                 </Link>
               ))}
             </nav>
@@ -60,16 +65,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
 
         <Footer />
-
-        {/* スマホ用の下部タブ。PCでは非表示 */}
-        <nav className="tabbar">
-          {TABS.map((tab) => (
-            <Link key={tab.href} href={tab.href}>
-              <span className="tab-icon">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </Link>
-          ))}
-        </nav>
       </body>
     </html>
   );
