@@ -75,7 +75,7 @@ jobs:
             # 中身が入っているかの目印
             case "$path" in
               /) grep -q "収録カード" /tmp/body.html && echo "   ホームの数字あり" ;;
-              /cards) grep -c 'class="card-tile"' /tmp/body.html | sed 's/^/   カードのタイル /' ;;
+              /cards) echo "   カードのタイル $(grep -o 'class="card-tile"' /tmp/body.html | wc -l) 個" ;;
               *) grep -q "平均取引価格\|販売中の最安" /tmp/body.html \
                    && echo "   相場の表示あり" || echo "   相場の表示なし" ;;
             esac
