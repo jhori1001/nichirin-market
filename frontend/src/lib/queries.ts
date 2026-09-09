@@ -23,6 +23,7 @@ import type {
 // ---------------------------------------------------------------- 定数
 
 const GRADE_ALL = "all";
+const GRADE_MINT = "mint";
 const PRICED_GRADES: ConditionGrade[] = ["all", "mint", "damaged"];
 
 const GRADE_LABEL: Record<string, string> = {
@@ -444,6 +445,52 @@ async function resolveCard(identifier: string): Promise<CardRow | null> {
     [identifier, numeric],
   );
   return rows[0] ?? null;
+}
+
+/**
+ * ホームの小さな折れ線に使う、カードごとの価格の並び。
+ *
+ * 相場は「美品」を見せているので、それが無いカードだけ「すべて」で埋める。
+ * カードごとに引くとDBへの往復が枚数ぶん発生するので1回のクエリでまとめて取る。
+ * 値の入っている日だけを日付順に返す（日付は使わないので数値だけ）。
+ */
+export async function getSparklines(
+  cardIds: number[],
+  days = 14,
+): Promise<Record<number, number[]>> {
+  if (cardIds.length === 0) return {};
+
+  const rows = await query<{ card_pk: number; condition_grade: string; average_price: number }>(
+    `
+    select card_pk, condition_grade, average_price
+      from daily_prices
+     where card_pk = any($1::int[])
+       and condition_grade = any($2::text[])
+       and average_price is not null
+       and date >= current_date - $3::int
+     order by card_pk, condition_grade, date
+    `,
+    [cardIds, [GRADE_MINT, GRADE_ALL], days],
+  );
+
+  const byGrade = new Map<string, Map<number, number[]>>();
+  for (const r of rows) {
+    let per = byGrade.get(r.condition_grade);
+    if (!per) byGrade.set(r.condition_grade, (per = new Map()));
+    const list = per.get(r.card_pk) ?? [];
+    list.push(Number(r.average_price));
+    per.set(r.card_pk, list);
+  }
+
+  const mint = byGrade.get(GRADE_MINT) ?? new Map();
+  const all = byGrade.get(GRADE_ALL) ?? new Map();
+  const out: Record<number, number[]> = {};
+  for (const id of cardIds) {
+    // 2点以上ないと線が引けないので、その場合は入れない
+    const series = (mint.get(id)?.length ?? 0) >= 2 ? mint.get(id) : all.get(id);
+    if (series && series.length >= 2) out[id] = series;
+  }
+  return out;
 }
 
 export async function getCard(identifier: string): Promise<CardSummary | null> {

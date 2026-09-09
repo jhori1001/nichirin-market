@@ -4,6 +4,7 @@ import type { CardSummary } from "@/lib/types";
 import { CardArt, isLandscape } from "@/components/CardThumb";
 import { Carousel } from "@/components/Carousel";
 import { Marquee } from "@/components/Marquee";
+import { Sparkline } from "@/components/Sparkline";
 
 const cardHref = (card: CardSummary) =>
   `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
@@ -59,6 +60,7 @@ function RankCarousel({
   cards,
   render,
   emptyText,
+  sparks,
 }: {
   title: string;
   note: string;
@@ -68,6 +70,8 @@ function RankCarousel({
   cards: CardSummary[];
   render: (card: CardSummary) => React.ReactNode;
   emptyText: string;
+  /** カードID → 直近の価格の並び。無いカードは線を出さない */
+  sparks: Record<number, number[]>;
 }) {
   return (
     <section className="rank-section">
@@ -99,6 +103,11 @@ function RankCarousel({
                 <div className="rank-tile-name">{card.name ?? "（名称未入力）"}</div>
                 {render(card)}
               </div>
+              {sparks[card.id] ? (
+                <div className="rank-tile-spark">
+                  <Sparkline values={sparks[card.id]} />
+                </div>
+              ) : null}
             </Link>
           ))}
         </Carousel>
@@ -108,7 +117,15 @@ function RankCarousel({
 }
 
 /** 1行ぶんの縦ランキング。画像・名前・価格・前日比・7日前を並べる。 */
-function RankRow({ card, no }: { card: CardSummary; no: number }) {
+function RankRow({
+  card,
+  no,
+  spark,
+}: {
+  card: CardSummary;
+  no: number;
+  spark?: number[];
+}) {
   const price = priceOf(card);
   const ratio = card.diff_ratio;
   const moved = ratio != null && ratio !== 0;
@@ -147,6 +164,11 @@ function RankRow({ card, no }: { card: CardSummary; no: number }) {
           <dd>{CARD_TYPE_LABEL[card.card_type] ?? card.card_type}</dd>
         </dl>
       </div>
+      {spark ? (
+        <div className="rank-row-spark">
+          <Sparkline values={spark} width={72} height={30} />
+        </div>
+      ) : null}
     </Link>
   );
 }
@@ -169,6 +191,7 @@ export function HomeView({
   losers,
   parallels,
   overall,
+  sparks,
   notice,
 }: {
   total: number;
@@ -184,6 +207,8 @@ export function HomeView({
   parallels: CardSummary[];
   /** 縦に並べる総合ランキング */
   overall: CardSummary[];
+  /** カードID → 直近の価格の並び（小さな折れ線用） */
+  sparks: Record<number, number[]>;
   notice?: React.ReactNode;
 }) {
   const priceLabel = (c: CardSummary) =>
@@ -263,6 +288,7 @@ export function HomeView({
         moreHref="/cards?card_type=battle&sort=price_desc"
         cards={topBattle}
         emptyText="価格データがまだありません。"
+        sparks={sparks}
         render={(c) => (
           <RankPrice label={priceLabel(c)} price={priceOf(c)} ratio={c.diff_ratio} />
         )}
@@ -275,6 +301,7 @@ export function HomeView({
         moreHref="/cards?card_type=support&sort=price_desc"
         cards={topSupport}
         emptyText="サポートカードの価格データがまだありません。"
+        sparks={sparks}
         render={(c) => (
           <RankPrice label={priceLabel(c)} price={priceOf(c)} ratio={c.diff_ratio} />
         )}
@@ -287,6 +314,7 @@ export function HomeView({
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
+        sparks={sparks}
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
@@ -297,6 +325,7 @@ export function HomeView({
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
+        sparks={sparks}
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
@@ -312,7 +341,7 @@ export function HomeView({
           </div>
           <div className="rank-list">
             {overall.map((card, i) => (
-              <RankRow key={card.id} card={card} no={i + 1} />
+              <RankRow key={card.id} card={card} no={i + 1} spark={sparks[card.id]} />
             ))}
           </div>
         </section>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fetchBatches, fetchCards, fetchMasterStatus } from "@/lib/api";
+import { fetchBatches, fetchCards, fetchMasterStatus, fetchSparklines } from "@/lib/api";
 import { dateLabel } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -68,6 +68,14 @@ export default async function DashboardPage() {
   // 縦の総合ランキング。バトルとサポートを混ぜた通しの順位
   const overall = [...priced].sort(byPrice).slice(0, 15);
 
+  // 小さな折れ線は、ホームに出すカードのぶんだけ1回のクエリでまとめて取る
+  const shownIds = [
+    ...new Set(
+      [...topBattle, ...topSupport, ...gainers, ...losers, ...overall].map((c) => c.id),
+    ),
+  ];
+  const sparkRes = await fetchSparklines(shownIds, 14);
+
   const master = masterRes.data;
   const lastBatch = batchRes.data?.[0] ?? null;
   const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
@@ -87,6 +95,7 @@ export default async function DashboardPage() {
       losers={losers}
       parallels={parallels}
       overall={overall}
+      sparks={sparkRes.data ?? {}}
       notice={
         master && master.complete < master.total ? (
           <div className="notice" style={{ marginTop: 16 }}>

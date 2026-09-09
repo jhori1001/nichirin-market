@@ -2423,3 +2423,35 @@ th.num {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------------- タイルの小さな折れ線 ---------------- */
+
+/* 値動きの形だけ見せる。目盛りも数字も出さない */
+.spark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rank-tile-spark {
+  margin-top: 2px;
+}
+
+.rank-row-item .rank-row-spark {
+  align-self: center;
+  width: 72px;
+}
+
+/* 折れ線を置くぶん、縦ランキングの列を1つ増やす */
+@media (min-width: 420px) {
+  .rank-row-item {
+    grid-template-columns: 26px 68px minmax(0, 1fr) 72px;
+  }
+}
+
+/* 狭い画面では折れ線を出さない。名前と価格を削ってまで置くものではない */
+@media (max-width: 419px) {
+  .rank-row-spark {
+    display: none;
+  }
+}

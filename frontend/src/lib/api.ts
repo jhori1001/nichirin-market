@@ -40,6 +40,13 @@ export function fetchCards(params: queries.CardListParams = {}): Promise<ApiResu
   return attempt("カード一覧", () => queries.getCards(params));
 }
 
+export function fetchSparklines(
+  cardIds: number[],
+  days = 14,
+): Promise<ApiResult<Record<number, number[]>>> {
+  return attempt("値動きの折れ線", () => queries.getSparklines(cardIds, days));
+}
+
 export function fetchCard(identifier: string): Promise<ApiResult<CardSummary>> {
   return attempt("カード", () => queries.getCard(identifier));
 }
