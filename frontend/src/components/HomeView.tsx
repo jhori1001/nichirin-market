@@ -60,6 +60,8 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
       {/* ページを移るのは「詳細を見る」だけ。画像や数字を触っただけでは移らない
           （横にスライドさせようとして画像を掴むと飛んでしまうため） */}
       <div className="big-tile-head">
+      {/* 詳細ページと同じ並びで、名前を先に置く */}
+      <div className="big-tile-name">{card.name ?? "（名称未入力）"}</div>
       <div className="chip-row big-tile-chips">
         <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
         {card.rarity ? (
