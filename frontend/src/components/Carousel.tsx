@@ -9,7 +9,14 @@ import { useEffect, useRef, useState } from "react";
  * 端にいないときだけ矢印を出す。指で触れる端末では矢印は出さない
  * （スワイプで動かせるうえ、矢印が中身に重なるため）。
  */
-export function Carousel({ children }: { children: React.ReactNode }) {
+export function Carousel({
+  children,
+  /** 1枚ずつ止めたい並びに "snap-one" を渡す */
+  variant,
+}: {
+  children: React.ReactNode;
+  variant?: "snap-one";
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(true);
@@ -40,7 +47,7 @@ export function Carousel({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="carousel">
-      <div className="rank-carousel" ref={ref} onScroll={update}>
+      <div className={`rank-carousel ${variant ?? ""}`} ref={ref} onScroll={update}>
         {children}
       </div>
 

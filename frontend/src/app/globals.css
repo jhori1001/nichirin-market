@@ -198,10 +198,6 @@ main {
   transition: transform 0.12s ease;
 }
 
-.card-tile:active {
-  transform: scale(0.97);
-}
-
 .card-art {
   position: relative;
   width: 100%;
@@ -1313,6 +1309,8 @@ th.num {
   margin: 0 -2px;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+  /* 惰性で流れても行き過ぎないよう、止め位置は指を離した時点の次の1枚 */
+  overscroll-behavior-x: contain;
   /* 横スクロールのバーは出さない。指やホイールで動かせれば足りる */
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1332,10 +1330,6 @@ th.num {
   transition: transform 0.12s ease;
 }
 
-.rank-tile:active {
-  transform: scale(0.97);
-}
-
 @media (hover: hover) {
   .rank-tile:hover {
     transform: translateY(-3px);
@@ -1343,6 +1337,12 @@ th.num {
   .rank-tile:hover .card-art {
     box-shadow: var(--shadow);
   }
+}
+
+/* 1枚ずつ確実に止める並び。惰性で2枚3枚と飛ばさない */
+.rank-carousel.snap-one {
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 2px;
 }
 
 .rank-tile-art {
@@ -2448,7 +2448,9 @@ th.num {
 .big-tile {
   flex: 0 0 auto;
   width: min(340px, 86vw);
-  scroll-snap-align: center;
+  /* 左端に揃えて止める。中央揃えだと端の1枚が半端な位置で止まる */
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   background: var(--bg);
   border-radius: 14px;
   padding: 2px;
@@ -2536,8 +2538,4 @@ th.num {
 .big-tile-chart .range-tabs button {
   padding: 7px 2px;
   font-size: 11.5px;
-}
-
-.big-tile:active {
-  transform: scale(0.99);
 }

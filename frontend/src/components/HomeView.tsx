@@ -371,7 +371,7 @@ export function HomeView({
         {topBattle.length === 0 ? (
           <div className="empty">価格データがまだありません。</div>
         ) : (
-          <Carousel>
+          <Carousel variant="snap-one">
             {topBattle.map((card) => (
               <BigTile key={card.id} card={card} points={histories[card.id]} />
             ))}
