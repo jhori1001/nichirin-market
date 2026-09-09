@@ -2065,43 +2065,15 @@ th.num {
 
 /* ---------------- 横スクロールの矢印 ---------------- */
 
-.carousel {
-  position: relative;
-}
-
-/* 指で触れる端末ではスワイプできるので矢印は出さない */
-.carousel-nav {
-  display: none;
-}
-
+/* マウスで掴んで動かせるようにする。スクロールバーを隠しているので、
+   掴めることが分かるようカーソルを変える。 */
 @media (hover: hover) and (pointer: fine) {
-  .carousel-nav {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-    color: var(--text);
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 0 2px;
+  .rank-carousel {
+    cursor: grab;
   }
-  .carousel-nav.prev {
-    left: -6px;
-  }
-  .carousel-nav.next {
-    right: -6px;
-  }
-  .carousel-nav:hover {
-    background: var(--surface-2);
+  .rank-carousel:active {
+    cursor: grabbing;
+    /* 引きずっている間に文字が選択されると、掴んだ感じが崩れる */
+    user-select: none;
   }
 }
