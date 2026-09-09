@@ -2445,3 +2445,83 @@ th.num {
 .rank-tile-spark {
   margin-top: 2px;
 }
+
+/* ---------------- 高額カード（バトル）の大きいタイル ---------------- */
+
+/* 詳細ページの上段と同じ形。1枚が画面の幅いっぱいに近く、横に流して見る */
+.big-tile {
+  flex: 0 0 auto;
+  width: min(340px, 86vw);
+  scroll-snap-align: center;
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 2px;
+}
+
+@media (min-width: 720px) {
+  .big-tile {
+    width: 360px;
+  }
+}
+
+.big-tile-chips {
+  margin-bottom: 8px;
+}
+
+/* 画像を左、相場を右。詳細ページと同じ並び */
+.big-tile-body {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+}
+
+.big-tile-art .card-art {
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.big-tile-panel {
+  padding: 12px 12px 10px;
+}
+
+/* 詳細ページより小さい枠に入るので、金額まわりを一段落とす */
+.big-tile .stat-label {
+  font-size: 11px;
+}
+
+.big-tile .price-hero {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.big-tile-diff {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.big-tile .stat-mini-row {
+  margin-top: 8px;
+  padding-top: 2px;
+}
+
+.big-tile .stat-mini-item {
+  padding: 2px 0;
+}
+
+.big-tile .stat-mini-value {
+  font-size: 13px;
+}
+
+.big-tile-spark {
+  margin-top: 8px;
+  padding: 8px 10px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.big-tile:active {
+  transform: scale(0.99);
+}

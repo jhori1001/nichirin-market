@@ -5,6 +5,7 @@ import { CardArt, isLandscape } from "@/components/CardThumb";
 import { Carousel } from "@/components/Carousel";
 import { Marquee } from "@/components/Marquee";
 import { Sparkline } from "@/components/Sparkline";
+import { ConfidenceBadge } from "@/components/Badges";
 
 const cardHref = (card: CardSummary) =>
   `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
@@ -14,12 +15,103 @@ const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: 
 /** 一覧のタイルと同じ考え方で、表に出す金額を決める。 */
 const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price;
 
-/** 相場を出している状態（美品、無ければすべて）の7日前との差。 */
-function change7(card: CardSummary): number | null {
-  const c =
+/** 相場を出している状態（美品、無ければすべて）の行。 */
+function shownCondition(card: CardSummary) {
+  return (
     card.conditions.find((x) => x.grade === "mint" && x.average_price !== null) ??
-    card.conditions.find((x) => x.grade === "all");
-  return c?.change_7d_amount ?? null;
+    card.conditions.find((x) => x.grade === "all") ??
+    null
+  );
+}
+
+function change7(card: CardSummary): number | null {
+  return shownCondition(card)?.change_7d_amount ?? null;
+}
+
+/** 増減を「+1,000円 +8.0%」の形で出す。値が無ければ「—」。 */
+function Change({ amount, ratio }: { amount: number | null; ratio: number | null }) {
+  if (amount === null || ratio === null) return <span className="diff-none">—</span>;
+  const cls = amount > 0 ? "diff-up" : amount < 0 ? "diff-down" : "diff-none";
+  const sign = amount > 0 ? "+" : "";
+  return (
+    <span className={cls}>
+      <span className="stat-mini-value">
+        {sign}
+        {yen(amount)}
+      </span>
+      <span className="stat-mini-pct">
+        {sign}
+        {ratio.toFixed(1)}%
+      </span>
+    </span>
+  );
+}
+
+/**
+ * 詳細ページの上段と同じ形をした、大きめのタイル。
+ * 高額カード（バトル）だけこれを使い、横に並べてスクロールさせる。
+ */
+function BigTile({ card, spark }: { card: CardSummary; spark?: number[] }) {
+  const cond = shownCondition(card);
+  const hasSold = card.average_price !== null;
+
+  return (
+    <Link href={cardHref(card)} className="big-tile">
+      <div className="chip-row big-tile-chips">
+        <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
+        {card.rarity ? (
+          <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>{card.rarity}</span>
+        ) : null}
+        {card.is_parallel ? <span className="badge badge-parallel">パラレル</span> : null}
+      </div>
+
+      <div className="big-tile-body">
+        <div className="big-tile-art">
+          <CardArt card={card} showChips={false} />
+        </div>
+
+        <div className="panel big-tile-panel">
+          <div className="stat-label">{hasSold ? "平均取引価格" : "販売中の最安値"}</div>
+          <div className="price-hero">
+            {yen(hasSold ? card.average_price : card.lowest_asking_price)}
+          </div>
+          <div className="big-tile-diff">
+            <Change amount={card.diff_amount} ratio={card.diff_ratio} />
+          </div>
+          <div className="chip-row" style={{ marginTop: 6 }}>
+            <ConfidenceBadge confidence={card.confidence} sampleCount={card.sample_count} />
+          </div>
+
+          <div className="stat-mini-row">
+            <div className="stat-mini-item">
+              <span className="stat-mini-label">データ数</span>
+              <span className="stat-mini-value">{num(card.sample_count ?? 0)}件</span>
+            </div>
+            <div className="stat-mini-item">
+              <span className="stat-mini-label">7日間</span>
+              <Change
+                amount={cond?.change_7d_amount ?? null}
+                ratio={cond?.change_7d_ratio ?? null}
+              />
+            </div>
+            <div className="stat-mini-item">
+              <span className="stat-mini-label">30日間</span>
+              <Change
+                amount={cond?.change_30d_amount ?? null}
+                ratio={cond?.change_30d_ratio ?? null}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {spark ? (
+        <div className="big-tile-spark">
+          <Sparkline values={spark} width={320} height={54} />
+        </div>
+      ) : null}
+    </Link>
+  );
 }
 
 /** 「現在価格」＋金額＋変動率。 */
@@ -272,18 +364,26 @@ export function HomeView({
         </section>
       ) : null}
 
-      <RankCarousel
-        title="高額カード（バトル）"
-        note="平均取引価格 ／ 成約が無いカードは販売中の最安"
-        accent="price"
-        moreHref="/cards?card_type=battle&sort=price_desc"
-        cards={topBattle}
-        emptyText="価格データがまだありません。"
-        sparks={sparks}
-        render={(c) => (
-          <RankPrice label={priceLabel(c)} price={priceOf(c)} ratio={c.diff_ratio} />
+      <section className="rank-section">
+        <div className="section-head accent-price">
+          <h2 className="section-head-title">
+            高額カード（バトル） <small>平均取引価格</small>
+          </h2>
+          <Link href="/cards?card_type=battle&sort=price_desc" className="section-more">
+            すべて見る
+          </Link>
+        </div>
+        {topBattle.length === 0 ? (
+          <div className="empty">価格データがまだありません。</div>
+        ) : (
+          <Carousel>
+            {topBattle.map((card) => (
+              <BigTile key={card.id} card={card} spark={sparks[card.id]} />
+            ))}
+          </Carousel>
         )}
-      />
+      </section>
+
 
       <RankCarousel
         title="高額カード（サポート）"
