@@ -117,15 +117,7 @@ function RankCarousel({
 }
 
 /** 1行ぶんの縦ランキング。画像・名前・価格・前日比・7日前を並べる。 */
-function RankRow({
-  card,
-  no,
-  spark,
-}: {
-  card: CardSummary;
-  no: number;
-  spark?: number[];
-}) {
+function RankRow({ card, no }: { card: CardSummary; no: number }) {
   const price = priceOf(card);
   const ratio = card.diff_ratio;
   const moved = ratio != null && ratio !== 0;
@@ -164,11 +156,6 @@ function RankRow({
           <dd>{CARD_TYPE_LABEL[card.card_type] ?? card.card_type}</dd>
         </dl>
       </div>
-      {spark ? (
-        <div className="rank-row-spark">
-          <Sparkline values={spark} width={72} height={30} />
-        </div>
-      ) : null}
     </Link>
   );
 }
@@ -207,7 +194,7 @@ export function HomeView({
   parallels: CardSummary[];
   /** 縦に並べる総合ランキング */
   overall: CardSummary[];
-  /** カードID → 直近の価格の並び（小さな折れ線用） */
+  /** カードID → 直近の価格の並び。高額カード（バトル）にだけ折れ線を出す */
   sparks: Record<number, number[]>;
   notice?: React.ReactNode;
 }) {
@@ -301,7 +288,7 @@ export function HomeView({
         moreHref="/cards?card_type=support&sort=price_desc"
         cards={topSupport}
         emptyText="サポートカードの価格データがまだありません。"
-        sparks={sparks}
+        sparks={{}}
         render={(c) => (
           <RankPrice label={priceLabel(c)} price={priceOf(c)} ratio={c.diff_ratio} />
         )}
@@ -314,7 +301,7 @@ export function HomeView({
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        sparks={sparks}
+        sparks={{}}
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
@@ -325,7 +312,7 @@ export function HomeView({
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        sparks={sparks}
+        sparks={{}}
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
@@ -341,7 +328,7 @@ export function HomeView({
           </div>
           <div className="rank-list">
             {overall.map((card, i) => (
-              <RankRow key={card.id} card={card} no={i + 1} spark={sparks[card.id]} />
+              <RankRow key={card.id} card={card} no={i + 1} />
             ))}
           </div>
         </section>
