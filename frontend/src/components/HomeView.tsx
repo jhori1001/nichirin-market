@@ -3,9 +3,23 @@ import { num, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { CardArt, isLandscape } from "@/components/CardThumb";
 import { Carousel } from "@/components/Carousel";
+import { Marquee } from "@/components/Marquee";
 
 const cardHref = (card: CardSummary) =>
   `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
+
+const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: "サポート" };
+
+/** 一覧のタイルと同じ考え方で、表に出す金額を決める。 */
+const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price;
+
+/** 相場を出している状態（美品、無ければすべて）の7日前との差。 */
+function change7(card: CardSummary): number | null {
+  const c =
+    card.conditions.find((x) => x.grade === "mint" && x.average_price !== null) ??
+    card.conditions.find((x) => x.grade === "all");
+  return c?.change_7d_amount ?? null;
+}
 
 /** 「現在価格」＋金額＋変動率。 */
 function RankPrice({
@@ -93,6 +107,50 @@ function RankCarousel({
   );
 }
 
+/** 1行ぶんの縦ランキング。画像・名前・価格・前日比・7日前を並べる。 */
+function RankRow({ card, no }: { card: CardSummary; no: number }) {
+  const price = priceOf(card);
+  const ratio = card.diff_ratio;
+  const moved = ratio != null && ratio !== 0;
+  const before7 = price !== null && change7(card) !== null ? price - (change7(card) as number) : null;
+
+  return (
+    <Link href={cardHref(card)} className="rank-row-item">
+      <span className={`rank-row-no ${no <= 3 ? `medal-${no}` : ""}`}>{no}</span>
+      <div className="rank-row-art">
+        <CardArt card={card} showChips={false} />
+      </div>
+      <div className="rank-row-body">
+        <div className="rank-row-name">{card.name ?? "（名称未入力）"}</div>
+        <div className="rank-row-price">
+          {yen(price)}
+          {moved ? (
+            <span className={`rank-row-delta ${ratio > 0 ? "diff-up" : "diff-down"}`}>
+              （{ratio > 0 ? "+" : ""}
+              {yen(card.diff_amount)}）
+            </span>
+          ) : null}
+        </div>
+        <dl className="rank-row-kv">
+          {before7 !== null ? (
+            <>
+              <dt>7日前</dt>
+              <dd>{yen(before7)}</dd>
+            </>
+          ) : null}
+          <dt>レアリティ</dt>
+          <dd>
+            {card.rarity ?? "—"}
+            {card.is_parallel ? " パラレル" : ""}
+          </dd>
+          <dt>種別</dt>
+          <dd>{CARD_TYPE_LABEL[card.card_type] ?? card.card_type}</dd>
+        </dl>
+      </div>
+    </Link>
+  );
+}
+
 /**
  * ホームの中身。
  *
@@ -109,6 +167,8 @@ export function HomeView({
   topSupport,
   gainers,
   losers,
+  parallels,
+  overall,
   notice,
 }: {
   total: number;
@@ -120,11 +180,14 @@ export function HomeView({
   topSupport: CardSummary[];
   gainers: CardSummary[];
   losers: CardSummary[];
+  /** 横に流すパラレルカード */
+  parallels: CardSummary[];
+  /** 縦に並べる総合ランキング */
+  overall: CardSummary[];
   notice?: React.ReactNode;
 }) {
   const priceLabel = (c: CardSummary) =>
     c.average_price !== null ? "現在価格" : "販売中の最安";
-  const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price;
 
   return (
     <>
@@ -172,6 +235,27 @@ export function HomeView({
 
       {notice}
 
+      {parallels.length > 0 ? (
+        <section className="rank-section">
+          <div className="section-head accent-price">
+            <h2 className="section-head-title">
+              パラレルカード <small>絵柄ちがいの特別仕様</small>
+            </h2>
+            <Link href="/cards?is_parallel=true&sort=price_desc" className="section-more">
+              すべて見る
+            </Link>
+          </div>
+          <Marquee seconds={Math.max(40, parallels.length * 5)}>
+            {parallels.map((card) => (
+              <Link key={card.id} href={cardHref(card)} className="flow-tile">
+                <CardArt card={card} showChips={false} />
+                <span className="flow-tile-price">{yen(priceOf(card))}</span>
+              </Link>
+            ))}
+          </Marquee>
+        </section>
+      ) : null}
+
       <RankCarousel
         title="高額カード（バトル）"
         note="平均取引価格 ／ 成約が無いカードは販売中の最安"
@@ -215,6 +299,24 @@ export function HomeView({
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
+
+      {overall.length > 0 ? (
+        <section className="rank-section">
+          <div className="section-head accent-price">
+            <h2 className="section-head-title">
+              総合ランキング <small>平均取引価格の高い順</small>
+            </h2>
+            <Link href="/cards?sort=price_desc" className="section-more">
+              すべて見る
+            </Link>
+          </div>
+          <div className="rank-list">
+            {overall.map((card, i) => (
+              <RankRow key={card.id} card={card} no={i + 1} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="home-note">
         取引価格は Yahoo!フリマ の出品を毎日追跡して記録しています。

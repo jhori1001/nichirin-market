@@ -63,6 +63,11 @@ export default async function DashboardPage() {
     .sort((a, b) => (a.diff_ratio ?? 0) - (b.diff_ratio ?? 0))
     .slice(0, RANK_SIZE);
 
+  // 横に流すパラレル。値段の付いているものだけ（「—」が流れても意味がない）
+  const parallels = priced.filter((c) => c.is_parallel).sort(byPrice).slice(0, 14);
+  // 縦の総合ランキング。バトルとサポートを混ぜた通しの順位
+  const overall = [...priced].sort(byPrice).slice(0, 15);
+
   const master = masterRes.data;
   const lastBatch = batchRes.data?.[0] ?? null;
   const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
@@ -80,6 +85,8 @@ export default async function DashboardPage() {
       topSupport={topSupport}
       gainers={gainers}
       losers={losers}
+      parallels={parallels}
+      overall={overall}
       notice={
         master && master.complete < master.total ? (
           <div className="notice" style={{ marginTop: 16 }}>

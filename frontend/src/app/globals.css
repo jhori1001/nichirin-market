@@ -1313,19 +1313,14 @@ th.num {
   display: none;
 }
 
-/* 白いタイルで囲い、画像を上端いっぱいに置いて、下にテキスト帯を敷く。
-   画像の角はタイル側で切るので、画像自身には角丸も影も付けない。 */
+/* カードの絵をそのまま見せる。詳細ページと同じ扱いで、白い枠では囲わない。
+   名前と値段は絵の下に直に置く。 */
 .rank-tile {
   flex: 0 0 auto;
   /* 縦長カード(600x870)を基準にした幅。146 x 870/600 = 約212px の画像になる */
   width: 146px;
   scroll-snap-align: start;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease;
 }
 
 .rank-tile:active {
@@ -1334,9 +1329,10 @@ th.num {
 
 @media (hover: hover) {
   .rank-tile:hover {
+    transform: translateY(-3px);
+  }
+  .rank-tile:hover .card-art {
     box-shadow: var(--shadow);
-    transform: translateY(-2px);
-    border-color: var(--border-strong);
   }
 }
 
@@ -1344,10 +1340,10 @@ th.num {
   position: relative;
 }
 
-/* タイルに収まるので、画像単体の角丸と影は消す */
 .rank-tile .card-art {
-  border-radius: 0;
-  box-shadow: none;
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.12s ease;
 }
 
 /* サポートカードは横長(870x600)。同じ幅にすると背が低く、
@@ -1388,7 +1384,7 @@ th.num {
 }
 
 .rank-tile-meta {
-  padding: 9px 10px 11px;
+  padding: 8px 2px 2px;
 }
 
 .rank-tile-name {
@@ -2249,4 +2245,181 @@ th.num {
       background: var(--surface-2);
     }
   }
+}
+
+/* ---------------- 横に流れるカード（パラレル） ---------------- */
+
+.marquee {
+  overflow: hidden;
+  /* 端で切れる感じを和らげる */
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+
+.marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation-name: marquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.marquee-copy {
+  display: flex;
+  gap: 12px;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* 複製ぶん（＝ちょうど半分）動いたら先頭に戻る。継ぎ目が見えない */
+    transform: translateX(calc(-50% - 6px));
+  }
+}
+
+/* 押している間・マウスを乗せている間は止める。流れていると押せないため */
+.marquee-track.paused,
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* 流れる1枚。カードの絵を主役にして、下に値段だけ添える */
+.flow-tile {
+  flex: 0 0 auto;
+  width: 108px;
+  display: block;
+}
+
+.flow-tile .card-art {
+  border-radius: 8px;
+}
+
+.flow-tile-price {
+  display: block;
+  margin-top: 5px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 縦のランキング ---------------- */
+
+.rank-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.rank-row-item {
+  display: grid;
+  grid-template-columns: 26px 68px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rank-list .rank-row-item:last-child {
+  border-bottom: none;
+}
+
+.rank-row-item:active {
+  background: var(--surface-2);
+}
+
+@media (hover: hover) {
+  .rank-row-item:hover {
+    background: var(--surface-2);
+  }
+}
+
+.rank-row-no {
+  justify-self: center;
+  margin-top: 2px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 1〜3位は金銀銅。並びの上位が一目で分かるように */
+.rank-row-no.medal-1 {
+  background: linear-gradient(140deg, #e8b64a, #c8921f);
+  color: #fff;
+}
+.rank-row-no.medal-2 {
+  background: linear-gradient(140deg, #b9bec9, #8d939f);
+  color: #fff;
+}
+.rank-row-no.medal-3 {
+  background: linear-gradient(140deg, #cf9264, #a76c42);
+  color: #fff;
+}
+
+.rank-row-art .card-art {
+  border-radius: 6px;
+}
+
+.rank-row-name {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.rank-row-price {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-row-delta {
+  margin-left: 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* 7日前・レアリティ・種別。ラベルは控えめに、値だけ読めればよい */
+.rank-row-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 8px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.rank-row-kv dt {
+  color: var(--text-faint);
+  font-weight: 700;
+}
+
+.rank-row-kv dd {
+  margin: 0;
+  color: var(--text-dim);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
