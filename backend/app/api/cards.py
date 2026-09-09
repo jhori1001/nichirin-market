@@ -269,7 +269,7 @@ def get_price_history(
     db: Session = Depends(get_db),
     range: str = Query("30d", description="7d / 30d / 90d / all"),
     source: str = Query("yahoo_flea"),
-    condition: str = Query("all", description="all / mint（完美品） / damaged（傷あり）"),
+    condition: str = Query("all", description="all / mint（美品） / damaged（傷あり）"),
 ) -> PriceHistoryResponse:
     """グラフ用の時系列。メルカリ成約中央値と駿河屋買取価格を同じ配列で返す。"""
     if range not in RANGE_DAYS:
@@ -310,7 +310,7 @@ def get_sales(
     source: str = Query("yahoo_flea"),
     limit: int = Query(60, ge=1, le=200),
     include_excluded: bool = Query(False, description="除外された商品も返す"),
-    condition: str = Query("all", description="all / mint（完美品） / damaged（傷あり）"),
+    condition: str = Query("all", description="all / mint（美品） / damaged（傷あり）"),
 ) -> SalesResponse:
     """相場の根拠になった成約明細。除外理由の内訳も返す（判定のデバッグ用）。"""
     card = _resolve_card(db, identifier)

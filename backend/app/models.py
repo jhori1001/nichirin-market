@@ -196,7 +196,7 @@ class SaleListing(Base):
     is_adopted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     exclusion_reason: Mapped[str | None] = mapped_column(String(64))
 
-    # 状態（完美品 / 傷あり）。item_condition から conditions.classify で決める
+    # 状態（美品 / 傷あり）。item_condition から conditions.classify で決める
     condition_grade: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown")
 
     # 出品の追跡（Yahoo!フリマ方式）
@@ -242,7 +242,7 @@ class DailyPrice(Base):
     )
     date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     source: Mapped[str] = mapped_column(String(16), nullable=False, default=SaleSource.YAHOO_FLEA)
-    # all（すべて） / mint（完美品） / damaged（傷あり）
+    # all（すべて） / mint（美品） / damaged（傷あり）
     condition_grade: Mapped[str] = mapped_column(String(16), nullable=False, default="all")
 
     average_price: Mapped[int | None] = mapped_column(Integer)

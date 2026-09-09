@@ -47,7 +47,7 @@ jobs:
 
           eng = create_engine(settings.database_url)
 
-          # 状態は完美品にそろえる。混ぜると比較にならない
+          # 状態は美品にそろえる。混ぜると比較にならない
           per_card = """
           with o as (
             select card_pk,

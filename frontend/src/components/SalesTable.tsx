@@ -24,8 +24,7 @@ const STATUS: [string, string][] = [
 
 const GRADE: [string, string][] = [
   ["all", "すべて"],
-  ["mint", "完美品"],
-  ["good", "美品"],
+  ["mint", "美品"],
   ["damaged", "傷あり"],
 ];
 
@@ -38,14 +37,12 @@ const SORT: [string, string][] = [
 /** 表では状態を2区分に丸める。「目立った傷や汚れなし」などをそのまま出すと
  *  スマホで表が横にはみ出すため。元の文言はマウスを乗せると出る。 */
 const GRADE_LABEL: Record<string, string> = {
-  mint: "完美品",
-  good: "美品",
+  mint: "美品",
   damaged: "傷あり",
 };
 
-/** 状態の色。完美品＝無色、美品＝黄、傷あり＝赤で、下に行くほど目に付くようにする */
+/** 状態の色。美品＝無色、傷ありだけ目に付くようにする */
 const GRADE_TONE: Record<string, string> = {
-  good: "badge-mid",
   damaged: "badge-low",
 };
 

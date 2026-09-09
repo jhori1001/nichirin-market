@@ -908,16 +908,15 @@ th.num {
     padding: 7px 2px;
     font-size: 12px;
   }
-  /* 状態が4つになったので、画像の隣の細い列では文字と余白を詰めて
-     1行に収める。等幅に伸ばして押しやすさも保つ */
+  /* 画像の隣の細い列に収まるよう、等幅に伸ばす */
   .detail-price .segmented {
     display: flex;
     width: 100%;
   }
   .detail-price .segmented a {
     flex: 1;
-    padding: 6px 2px;
-    font-size: 11px;
+    padding: 7px 2px;
+    font-size: 12px;
     text-align: center;
   }
 }

@@ -24,8 +24,8 @@ function cardHref(card: CardSummary) {
 
 /** 一覧ではカードそのものを主役にする。細かい数字は詳細ページで見せる。 */
 function CardTile({ card }: { card: CardSummary }) {
-  // 状態が混ざると相場がぶれるので、一覧では「完美品」の価格を出す。
-  // 完美品の出品が無いカードだけ「すべて」にフォールバックする。
+  // 状態が混ざると相場がぶれるので、一覧では「美品」の価格を出す。
+  // 美品の出品が無いカードだけ「すべて」にフォールバックする。
   const mint = pickCondition(card.conditions, "mint");
   const all = pickCondition(card.conditions, "all");
   const shown =

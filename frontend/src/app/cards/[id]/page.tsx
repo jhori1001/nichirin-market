@@ -27,10 +27,9 @@ const RANGES: [string, string][] = [
   ["all", "全期間"],
 ];
 
-// 状態が混ざると相場がぶれるので、既定は「完美品」を見せる
+// 状態が混ざると相場がぶれるので、既定は「美品」を見せる
 const CONDITIONS: [string, string][] = [
-  ["mint", "完美品"],
-  ["good", "美品"],
+  ["mint", "美品"],
   ["damaged", "傷あり"],
   ["all", "すべて"],
 ];
@@ -138,7 +137,7 @@ export default async function CardDetailPage({
         <CardArtLarge card={card} />
 
         <div className="detail-price">
-          {/* 状態の切り替え。完美品・美品・傷ありで相場は別に集計している */}
+          {/* 状態の切り替え。美品と傷ありで相場は別に集計している */}
           <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
 
           <div className="panel">
@@ -309,7 +308,7 @@ export default async function CardDetailPage({
       )}
 
       <p className="faint" style={{ fontSize: 11.5, marginTop: 14 }}>
-        「完美品」は新品・未使用に近い、「美品」は目立った傷や汚れなし、「傷あり」はやや傷や汚れあり以降です。
+        「美品」は新品・未使用に近い・目立った傷や汚れなし、「傷あり」はやや傷や汚れあり以降です。
         <br />
         初回登録 {dateLabel(card.first_seen_at)} / 最終確認 {dateLabel(card.last_seen_at)}
         {card.official_url ? (

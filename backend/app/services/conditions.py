@@ -1,6 +1,6 @@
 """カードの状態（コンディション）の分類。
 
-Yahoo!フリマの状態コードを「完美品」「美品」「傷あり」に振り分ける。
+Yahoo!フリマの状態コードを「美品」と「傷あり」に振り分ける。
 同じカードでも状態で価格が変わるため、相場を混ぜないようにするのが目的。
 
 実データで確認できたコード（2026-08-23 時点の件数）:
@@ -11,15 +11,14 @@ Yahoo!フリマの状態コードを「完美品」「美品」「傷あり」�
     used60  傷や汚れあり           2件
     （used80 全体的に状態が悪い は未出現だが定義に含めておく）
 
-線引きの根拠（2026-09-09 の成約価格・UR パラレル）:
-    new 8,250 / used10 8,500 / used20 8,000 / used40 7,094
+一度「完美品（new/used10）」と「美品（used20）」に分けたが、成約価格が
+new 8,250 / used10 8,500 / used20 8,000（UR パラレル・中央値）と
+差が無かったため1つに戻した（0013）。発売から日が浅く、出回っている
+カードがほぼ全部きれいなため。分けると1区分あたりの件数が半分になり、
+相場を出せないカードが増えるほうの害が大きい。
 
-上3つはほぼ同じ値段で、状態そのものは値段をあまり動かしていない。
-「未使用に近い」は新品より高いくらいで、カードでは
-「パックから出してすぐスリーブに入れた」に使われる表現なので完美品側に入れる。
-
-この線引きは app_settings の condition.mint_grades / condition.good_grades で
-変更できる。変えた翌日の走査で全出品の分類が付け直される。
+差が開いてきたら、出品ごとに item_condition を残してあるので分け直せる。
+線引きは app_settings の condition.mint_grades で変更できる。
 """
 
 from __future__ import annotations
@@ -29,24 +28,21 @@ from typing import Iterable
 # 相場を出す単位
 GRADE_ALL = "all"
 GRADE_MINT = "mint"
-GRADE_GOOD = "good"
 GRADE_DAMAGED = "damaged"
 GRADE_UNKNOWN = "unknown"
 
 GRADE_LABEL = {
     GRADE_ALL: "すべて",
-    GRADE_MINT: "完美品",
-    GRADE_GOOD: "美品",
+    GRADE_MINT: "美品",
     GRADE_DAMAGED: "傷あり",
     GRADE_UNKNOWN: "状態不明",
 }
 
 # 相場として保存する単位（unknown は all にだけ含める）
-PRICED_GRADES = (GRADE_ALL, GRADE_MINT, GRADE_GOOD, GRADE_DAMAGED)
+PRICED_GRADES = (GRADE_ALL, GRADE_MINT, GRADE_DAMAGED)
 
-# 既定の線引き
-DEFAULT_MINT_GRADES = ("new", "used10")
-DEFAULT_GOOD_GRADES = ("used20",)
+# 既定の「美品」扱いにする状態コード
+DEFAULT_MINT_GRADES = ("new", "used10", "used20")
 
 # 出品ページでの表示名（画面に出すため）
 CONDITION_LABEL = {
@@ -61,21 +57,14 @@ CONDITION_LABEL = {
 KNOWN_CONDITIONS = tuple(CONDITION_LABEL)
 
 
-def classify(
-    item_condition: str | None,
-    mint_grades: Iterable[str] | None = None,
-    good_grades: Iterable[str] | None = None,
-) -> str:
-    """状態コードを mint / good / damaged / unknown に振り分ける。"""
+def classify(item_condition: str | None, mint_grades: Iterable[str] | None = None) -> str:
+    """状態コードを mint / damaged / unknown に振り分ける。"""
     if not item_condition:
         return GRADE_UNKNOWN
     code = item_condition.strip().lower()
     mint = tuple(mint_grades) if mint_grades is not None else DEFAULT_MINT_GRADES
-    good = tuple(good_grades) if good_grades is not None else DEFAULT_GOOD_GRADES
     if code in mint:
         return GRADE_MINT
-    if code in good:
-        return GRADE_GOOD
     if code in KNOWN_CONDITIONS:
         return GRADE_DAMAGED
     # 未知のコードは勝手に「傷あり」にせず、不明として相場から外す

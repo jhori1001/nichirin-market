@@ -70,8 +70,7 @@ export function pickCondition<T extends { grade: string }>(
 
 export const CONDITION_LABEL: Record<string, string> = {
   all: "すべて",
-  mint: "完美品",
-  good: "美品",
+  mint: "美品",
   damaged: "傷あり",
   unknown: "状態不明",
 };

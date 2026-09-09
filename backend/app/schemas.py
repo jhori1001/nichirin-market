@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class ConditionPrice(BaseModel):
-    """状態（すべて / 完美品 / 傷あり）ごとの相場。"""
+    """状態（すべて / 美品 / 傷あり）ごとの相場。"""
 
     grade: str
     label: str
@@ -61,7 +61,7 @@ class CardSummary(BaseModel):
     diff_ratio: float | None = None
     diff_label: str = "比較データなし"
 
-    # 状態別の相場（すべて / 完美品 / 傷あり）
+    # 状態別の相場（すべて / 美品 / 傷あり）
     conditions: list[ConditionPrice] = []
 
 

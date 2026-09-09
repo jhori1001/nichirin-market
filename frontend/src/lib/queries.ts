@@ -23,12 +23,11 @@ import type {
 // ---------------------------------------------------------------- 定数
 
 const GRADE_ALL = "all";
-const PRICED_GRADES: ConditionGrade[] = ["all", "mint", "good", "damaged"];
+const PRICED_GRADES: ConditionGrade[] = ["all", "mint", "damaged"];
 
 const GRADE_LABEL: Record<string, string> = {
   all: "すべて",
-  mint: "完美品",
-  good: "美品",
+  mint: "美品",
   damaged: "傷あり",
   unknown: "状態不明",
 };

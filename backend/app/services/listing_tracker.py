@@ -108,7 +108,6 @@ def _bulk_upsert_open_listings(
     now: dt.datetime,
     source_code: str,
     mint_grades: tuple[str, ...] | None = None,
-    good_grades: tuple[str, ...] | None = None,
 ) -> int:
     """戻り値: 新規に登録した件数。
 
@@ -144,9 +143,7 @@ def _bulk_upsert_open_listings(
             "sold_at_confirmed": False,
             "image_url": listing.thumbnail_url,
             "item_condition": listing.condition,
-            "condition_grade": conditions.classify(
-                listing.condition, mint_grades, good_grades
-            ),
+            "condition_grade": conditions.classify(listing.condition, mint_grades),
             "match_score": verdict.score,
             "is_adopted": verdict.is_adopted,
             "exclusion_reason": verdict.exclusion_reason,
@@ -239,7 +236,6 @@ def scan_card(
     now: dt.datetime,
     source_code: str = SaleSource.YAHOO_FLEA,
     mint_grades: tuple[str, ...] | None = None,
-    good_grades: tuple[str, ...] | None = None,
     other_names: tuple[str, ...] | None = None,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
@@ -282,7 +278,6 @@ def scan_card(
         now=now,
         source_code=source_code,
         mint_grades=mint_grades,
-        good_grades=good_grades,
     )
     result.inserted = inserted_count
     result.updated = len(entries) - inserted_count
@@ -300,16 +295,11 @@ def scan_all(
 ) -> ScanResult:
     config = MatchingConfig.from_db(db)
     pages = max_pages or int(settings_store.get_setting(db, "tracking.max_pages", 3))
-    # 完美品の線引きは設定から読む。走査のたびに付け直すので、
+    # 美品の線引きは設定から読む。走査のたびに付け直すので、
     # 設定を変えれば翌日の実行で全出品の分類が更新される。
     mint_grades = tuple(
         settings_store.get_setting(
             db, "condition.mint_grades", list(conditions.DEFAULT_MINT_GRADES)
-        )
-    )
-    good_grades = tuple(
-        settings_store.get_setting(
-            db, "condition.good_grades", list(conditions.DEFAULT_GOOD_GRADES)
         )
     )
     now = dt.datetime.now(dt.timezone.utc)
@@ -333,7 +323,6 @@ def scan_all(
             now=now,
             source_code=source_code,
             mint_grades=mint_grades,
-            good_grades=good_grades,
             other_names=all_names,
         )
         total.merge(card_result)
