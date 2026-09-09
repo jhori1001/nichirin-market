@@ -448,47 +448,49 @@ async function resolveCard(identifier: string): Promise<CardRow | null> {
 }
 
 /**
- * ホームの小さな折れ線に使う、カードごとの価格の並び。
+ * ホームのタイルに出すグラフ用の履歴。
  *
+ * 詳細ページと同じ形のグラフを出すので、詳細ページと同じ PricePoint を返す。
  * 相場は「美品」を見せているので、それが無いカードだけ「すべて」で埋める。
  * カードごとに引くとDBへの往復が枚数ぶん発生するので1回のクエリでまとめて取る。
- * 値の入っている日だけを日付順に返す（日付は使わないので数値だけ）。
  */
-export async function getSparklines(
+export async function getMiniHistories(
   cardIds: number[],
-  days = 14,
-): Promise<Record<number, number[]>> {
+  days = 30,
+  source = "yahoo_flea",
+): Promise<Record<number, PricePoint[]>> {
   if (cardIds.length === 0) return {};
 
-  const rows = await query<{ card_pk: number; condition_grade: string; average_price: number }>(
-    `
-    select card_pk, condition_grade, average_price
-      from daily_prices
-     where card_pk = any($1::int[])
-       and condition_grade = any($2::text[])
-       and average_price is not null
-       and date >= current_date - $3::int
-     order by card_pk, condition_grade, date
-    `,
-    [cardIds, [GRADE_MINT, GRADE_ALL], days],
+  const rows = await query<PricePoint & { card_pk: number }>(
+    `select card_pk, date, median_price, average_price, min_price, max_price, sample_count,
+            excluded_count, window_days, confidence, lowest_asking_price, asking_count,
+            condition_grade, surugaya_buy_price
+       from daily_prices
+      where card_pk = any($1::int[])
+        and source = $2
+        and condition_grade = any($3::text[])
+        and date >= (timezone('Asia/Tokyo', now())::date - ($4::int - 1))
+      order by card_pk, condition_grade, date`,
+    [cardIds, source, [GRADE_MINT, GRADE_ALL], days],
   );
 
-  const byGrade = new Map<string, Map<number, number[]>>();
+  const byGrade = new Map<string, Map<number, PricePoint[]>>();
   for (const r of rows) {
     let per = byGrade.get(r.condition_grade);
     if (!per) byGrade.set(r.condition_grade, (per = new Map()));
     const list = per.get(r.card_pk) ?? [];
-    list.push(Number(r.average_price));
+    list.push(r);
     per.set(r.card_pk, list);
   }
 
-  const mint = byGrade.get(GRADE_MINT) ?? new Map();
-  const all = byGrade.get(GRADE_ALL) ?? new Map();
-  const out: Record<number, number[]> = {};
+  const mint = byGrade.get(GRADE_MINT) ?? new Map<number, PricePoint[]>();
+  const all = byGrade.get(GRADE_ALL) ?? new Map<number, PricePoint[]>();
+  const out: Record<number, PricePoint[]> = {};
   for (const id of cardIds) {
-    // 2点以上ないと線が引けないので、その場合は入れない
-    const series = (mint.get(id)?.length ?? 0) >= 2 ? mint.get(id) : all.get(id);
-    if (series && series.length >= 2) out[id] = series;
+    const m = mint.get(id) ?? [];
+    // 2点以上ないと線が引けないので、その場合は「すべて」に落とす
+    const series = m.filter((x) => x.average_price !== null).length >= 2 ? m : (all.get(id) ?? []);
+    if (series.length >= 2) out[id] = series;
   }
   return out;
 }

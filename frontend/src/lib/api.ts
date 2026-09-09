@@ -13,6 +13,7 @@ import type {
   CrawlLogOut,
   MasterStatus,
   PriceHistoryResponse,
+  PricePoint,
   SalesResponse,
 } from "@/lib/types";
 
@@ -40,11 +41,11 @@ export function fetchCards(params: queries.CardListParams = {}): Promise<ApiResu
   return attempt("カード一覧", () => queries.getCards(params));
 }
 
-export function fetchSparklines(
+export function fetchMiniHistories(
   cardIds: number[],
-  days = 14,
-): Promise<ApiResult<Record<number, number[]>>> {
-  return attempt("値動きの折れ線", () => queries.getSparklines(cardIds, days));
+  days = 30,
+): Promise<ApiResult<Record<number, PricePoint[]>>> {
+  return attempt("ホームのグラフ", () => queries.getMiniHistories(cardIds, days));
 }
 
 export function fetchCard(identifier: string): Promise<ApiResult<CardSummary>> {

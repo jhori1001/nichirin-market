@@ -2442,10 +2442,6 @@ th.num {
   height: auto;
 }
 
-.rank-tile-spark {
-  margin-top: 2px;
-}
-
 /* ---------------- 高額カード（バトル）の大きいタイル ---------------- */
 
 /* 詳細ページの上段と同じ形。1枚が画面の幅いっぱいに近く、横に流して見る */
@@ -2514,12 +2510,32 @@ th.num {
   font-size: 13px;
 }
 
-.big-tile-spark {
-  margin-top: 8px;
-  padding: 8px 10px 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+/* グラフは詳細ページと同じものを入れる。縦に伸びてよい */
+.big-tile-head {
+  display: block;
+}
+
+.big-tile-chart {
+  margin-top: 10px;
+}
+
+/* 1枚ぶんの幅に収める。詳細ページ用の上限は効かせない */
+.big-tile-chart .price-panel {
+  max-width: none;
+}
+
+.big-tile-chart .chart-box {
+  height: 190px;
+}
+
+.big-tile-chart .range-tabs {
+  margin-top: 10px;
+  gap: 4px;
+}
+
+.big-tile-chart .range-tabs button {
+  padding: 7px 2px;
+  font-size: 11.5px;
 }
 
 .big-tile:active {

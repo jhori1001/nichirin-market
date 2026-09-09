@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { num, yen } from "@/lib/format";
-import type { CardSummary } from "@/lib/types";
+import type { CardSummary, PricePoint } from "@/lib/types";
 import { CardArt, isLandscape } from "@/components/CardThumb";
 import { Carousel } from "@/components/Carousel";
 import { Marquee } from "@/components/Marquee";
-import { Sparkline } from "@/components/Sparkline";
 import { ConfidenceBadge } from "@/components/Badges";
+import { PriceSection } from "@/components/PriceSection";
 
 const cardHref = (card: CardSummary) =>
   `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
@@ -51,12 +51,13 @@ function Change({ amount, ratio }: { amount: number | null; ratio: number | null
  * 詳細ページの上段と同じ形をした、大きめのタイル。
  * 高額カード（バトル）だけこれを使い、横に並べてスクロールさせる。
  */
-function BigTile({ card, spark }: { card: CardSummary; spark?: number[] }) {
+function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] }) {
   const cond = shownCondition(card);
   const hasSold = card.average_price !== null;
 
   return (
-    <Link href={cardHref(card)} className="big-tile">
+    <div className="big-tile">
+      <Link href={cardHref(card)} className="big-tile-head">
       <div className="chip-row big-tile-chips">
         <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
         {card.rarity ? (
@@ -104,13 +105,15 @@ function BigTile({ card, spark }: { card: CardSummary; spark?: number[] }) {
           </div>
         </div>
       </div>
+      </Link>
 
-      {spark ? (
-        <div className="big-tile-spark">
-          <Sparkline values={spark} width={320} height={54} />
+      {points && points.length >= 2 ? (
+        // グラフの中は押せるものが多いので、リンクの外に出して別扱いにする
+        <div className="big-tile-chart">
+          <PriceSection points={points} initialRange="30d" />
         </div>
       ) : null}
-    </Link>
+    </div>
   );
 }
 
@@ -152,7 +155,6 @@ function RankCarousel({
   cards,
   render,
   emptyText,
-  sparks,
 }: {
   title: string;
   note: string;
@@ -162,8 +164,6 @@ function RankCarousel({
   cards: CardSummary[];
   render: (card: CardSummary) => React.ReactNode;
   emptyText: string;
-  /** カードID → 直近の価格の並び。無いカードは線を出さない */
-  sparks: Record<number, number[]>;
 }) {
   return (
     <section className="rank-section">
@@ -195,11 +195,6 @@ function RankCarousel({
                 <div className="rank-tile-name">{card.name ?? "（名称未入力）"}</div>
                 {render(card)}
               </div>
-              {sparks[card.id] ? (
-                <div className="rank-tile-spark">
-                  <Sparkline values={sparks[card.id]} />
-                </div>
-              ) : null}
             </Link>
           ))}
         </Carousel>
@@ -270,7 +265,7 @@ export function HomeView({
   losers,
   parallels,
   overall,
-  sparks,
+  histories,
   notice,
 }: {
   total: number;
@@ -286,8 +281,8 @@ export function HomeView({
   parallels: CardSummary[];
   /** 縦に並べる総合ランキング */
   overall: CardSummary[];
-  /** カードID → 直近の価格の並び。高額カード（バトル）にだけ折れ線を出す */
-  sparks: Record<number, number[]>;
+  /** カードID → 直近の相場。高額カード（バトル）のグラフに使う */
+  histories: Record<number, PricePoint[]>;
   notice?: React.ReactNode;
 }) {
   const priceLabel = (c: CardSummary) =>
@@ -378,7 +373,7 @@ export function HomeView({
         ) : (
           <Carousel>
             {topBattle.map((card) => (
-              <BigTile key={card.id} card={card} spark={sparks[card.id]} />
+              <BigTile key={card.id} card={card} points={histories[card.id]} />
             ))}
           </Carousel>
         )}
@@ -392,7 +387,6 @@ export function HomeView({
         moreHref="/cards?card_type=support&sort=price_desc"
         cards={topSupport}
         emptyText="サポートカードの価格データがまだありません。"
-        sparks={{}}
         render={(c) => (
           <RankPrice label={priceLabel(c)} price={priceOf(c)} ratio={c.diff_ratio} />
         )}
@@ -405,7 +399,6 @@ export function HomeView({
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        sparks={{}}
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
@@ -416,7 +409,6 @@ export function HomeView({
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        sparks={{}}
         render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
