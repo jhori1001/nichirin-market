@@ -261,3 +261,37 @@ jobs:
                   print(f"  {r.date}  平均 {r.average_price}  中央値 {r.median_price}  "
                         f"{r.sample_count}件  期間 {r.window_days}日")
           PY
+
+      - name: 状態ごとの相場
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+
+          # 状態コードごとに、UR パラレルの成約価格を見る。
+          # 「未使用に近い」が新品側と目立った傷なし側のどちらに近いかを決めるため。
+          sql = """
+          select l.item_condition as code,
+                 count(*) as n,
+                 percentile_cont(0.5) within group (order by l.price)::int as med,
+                 avg(l.price)::int as avg
+            from sale_listings l join cards c on c.id = l.card_pk
+           where l.is_adopted and c.rarity = :rare and c.is_parallel = :par
+           group by l.item_condition
+           order by l.item_condition
+          """
+          order = ["new", "used10", "used20", "used40", "used60", "used80"]
+          with eng.connect() as cx:
+              for rare, par, name in (("UR", True, "UR パラレル"), ("UR", False, "UR")):
+                  rows = {r.code: r for r in cx.execute(
+                      text(sql).bindparams(rare=rare, par=par)).all()}
+                  print(f"■ {name}（採用のみ・全カード合算）")
+                  for code in order:
+                      r = rows.get(code)
+                      if not r:
+                          continue
+                      print(f"  {code:<7} {r.n:>4}件  中央値 {r.med:>7}  平均 {r.avg:>7}")
+                  print()
+          PY
