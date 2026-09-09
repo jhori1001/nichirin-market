@@ -34,6 +34,13 @@ const SORT: [string, string][] = [
   ["price_asc", "価格が安い順"],
 ];
 
+/** 表では状態を2区分に丸める。「目立った傷や汚れなし」などをそのまま出すと
+ *  スマホで表が横にはみ出すため。元の文言はマウスを乗せると出る。 */
+const GRADE_LABEL: Record<string, string> = {
+  mint: "完美品",
+  damaged: "傷あり",
+};
+
 const STATUS_LABEL: Record<string, string> = {
   open: "販売中",
   sold: "売却済み",
@@ -158,8 +165,8 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                 <th>日付</th>
                 <th>状態</th>
                 <th className="num">価格</th>
-                <th>商品タイトル</th>
-                <th>判定</th>
+                <th />
+                <th className="col-verdict">判定</th>
               </tr>
             </thead>
             <tbody>
@@ -179,25 +186,33 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                     {dayLabel(item.sold_at ?? item.collected_at)}
                   </td>
                   <td>
+                    {/* Yahoo!フリマの長い文言（「目立った傷や汚れなし」など）は
+                        横幅を食うだけなので、集計と同じ2区分にまとめて出す */}
                     <span
                       className={`badge ${item.condition_grade === "damaged" ? "badge-low" : ""}`}
+                      title={item.item_condition_label ?? undefined}
                     >
-                      {item.item_condition_label ?? "不明"}
+                      {GRADE_LABEL[item.condition_grade] ?? "不明"}
                     </span>
                   </td>
                   <td className="num">
                     <strong>{yen(item.price)}</strong>
                   </td>
-                  <td className="title-cell">
-                    {item.url ? (
-                      <a href={item.url} target="_blank" rel="noreferrer">
-                        {item.title ?? item.external_id}
-                      </a>
-                    ) : (
-                      (item.title ?? item.external_id)
-                    )}
-                  </td>
                   <td>
+                    {/* 商品名は長すぎて表が横にはみ出すので、リンクだけ置く */}
+                    {item.url ? (
+                      <a
+                        className="see-btn"
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`${item.title ?? item.external_id} をYahoo!フリマで見る`}
+                      >
+                        <span className="see-btn-long">フリマで</span>見る
+                      </a>
+                    ) : null}
+                  </td>
+                  <td className="col-verdict">
                     {item.is_adopted ? (
                       <span className="badge badge-high">採用</span>
                     ) : (

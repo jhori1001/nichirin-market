@@ -1807,10 +1807,38 @@ th.num {
   white-space: nowrap;
 }
 
-.table-wrap td.title-cell {
-  white-space: normal;
-  min-width: 220px;
-  max-width: 420px;
+/* 「フリマで見る」。表の中なので、押せると分かる最小の見た目にする */
+.see-btn {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .see-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* スマホでは表が横にはみ出すので、判定の列と「フリマで」の4文字を落とす。
+   除外したものは行を薄くしているので、理由が要るときはPCか、
+   上の絞り込みで「除外したものも表示」を切って確かめられる。 */
+@media (max-width: 619px) {
+  .table-wrap th,
+  .table-wrap td {
+    padding: 8px 6px;
+  }
+  .table-wrap .col-verdict,
+  .see-btn-long {
+    display: none;
+  }
 }
 
 /* ---------------- 折りたたみ（詳細） ---------------- */
