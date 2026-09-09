@@ -2512,9 +2512,16 @@ th.num {
   font-size: 13px;
 }
 
-/* グラフは詳細ページと同じものを入れる。縦に伸びてよい */
 .big-tile-head {
   display: block;
+  /* 横にスライドさせるとき、画像を掴んで引っぱれるようにする */
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.big-tile-head img {
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 
 .big-tile-chart {

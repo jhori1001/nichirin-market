@@ -57,7 +57,9 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
 
   return (
     <div className="big-tile">
-      <Link href={cardHref(card)} className="big-tile-head">
+      {/* ページを移るのは「詳細を見る」だけ。画像や数字を触っただけでは移らない
+          （横にスライドさせようとして画像を掴むと飛んでしまうため） */}
+      <div className="big-tile-head">
       <div className="chip-row big-tile-chips">
         <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
         {card.rarity ? (
@@ -105,7 +107,7 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
           </div>
         </div>
       </div>
-      </Link>
+      </div>
 
       {points && points.length >= 2 ? (
         // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
