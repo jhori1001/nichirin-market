@@ -996,14 +996,35 @@ th.num {
   border: 1px solid var(--border);
   border-radius: 18px;
   box-shadow: var(--shadow);
-  /* スマホでは1枚目の画面にカードが顔を出すよう、上下を詰める */
-  padding: 14px 14px 0;
+  /* 見出しは画像そのものなので、内側の余白は持たない */
+  padding: 0;
   margin-bottom: 4px;
+}
+
+/* 見出しの画像。枠いっぱいに敷く */
+.hero-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 画面に出さずに中身だけ伝える（検索と読み上げのため） */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (min-width: 620px) {
   .hero {
-    padding: 26px 18px 0;
+    padding: 0;
   }
   .hero-badge {
     padding: 5px 12px;
@@ -1030,23 +1051,11 @@ th.num {
   }
 }
 
-.hero::before {
-  content: "";
-  position: absolute;
-  top: -140px;
-  right: -110px;
-  width: 340px;
-  height: 340px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(214, 59, 74, 0.16), rgba(214, 59, 74, 0) 70%);
-  pointer-events: none;
-}
-
+/* 画像の下に置くボタンの帯 */
 .hero-body {
   position: relative;
   text-align: center;
-  max-width: 640px;
-  margin: 0 auto;
+  padding: 14px 14px 4px;
 }
 
 .hero-badge {
@@ -1189,7 +1198,7 @@ th.num {
   .hero-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
-    margin: 22px -18px 0;
+    margin: 14px 0 0;
     padding: 14px 18px;
   }
 }

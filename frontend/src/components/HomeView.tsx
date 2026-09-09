@@ -204,24 +204,28 @@ export function HomeView({
   return (
     <>
       <section className="hero">
+        {/* 見出しは画像。中の文字は検索にも読み上げにも渡らないので、
+            同じ内容の h1 を字だけ置いて画面からは隠している。 */}
+        <h1 className="visually-hidden">
+          フリマの実売データでわかる！バトスラ最新相場。
+          値上がり・値下がりと最新の取引価格を、カード別に毎日更新しています。
+        </h1>
+        <picture>
+          <source srcSet="/hero.webp" type="image/webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="hero-banner"
+            src="/hero.jpg"
+            alt=""
+            width={1600}
+            height={900}
+            fetchPriority="high"
+          />
+        </picture>
+
         <div className="hero-body">
-          <span className="hero-badge">
-            <span className="hero-badge-dot" />
-            毎日更新中
-          </span>
-          {/* 語の途中で改行されないよう、意味の切れ目ごとに inline-block で包む */}
-          <h1 className="hero-title">
-            <span className="phrase">フリマの実売データでわかる！</span>
-            <span className="phrase">
-              <span className="flame">バトスラ</span>最新相場
-            </span>
-          </h1>
-          <p className="hero-sub">
-            <span className="phrase">値上がり・値下がりと最新の取引価格を、</span>
-            <span className="phrase">{num(total)}枚のカード別に毎日更新しています。</span>
-          </p>
           <Link href="/cards" className="hero-cta">
-            カードを探す
+            カードを探す <span aria-hidden="true">→</span>
           </Link>
         </div>
 
