@@ -165,7 +165,8 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                 <th>日付</th>
                 <th>状態</th>
                 <th className="num">価格</th>
-                <th />
+                <th className="col-title">商品タイトル</th>
+                <th className="col-link" />
                 <th className="col-verdict">判定</th>
               </tr>
             </thead>
@@ -198,8 +199,22 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                   <td className="num">
                     <strong>{yen(item.price)}</strong>
                   </td>
-                  <td>
-                    {/* 商品名は長すぎて表が横にはみ出すので、リンクだけ置く */}
+                  {/* 幅に余裕があるPCは商品名をそのまま出す。押すと開けると
+                      分かるよう、色と下線と ↗ を付けている。
+                      スマホは商品名が長すぎて表がはみ出すので、ボタンだけにする。 */}
+                  <td className="col-title title-cell">
+                    {item.url ? (
+                      <a className="title-link" href={item.url} target="_blank" rel="noreferrer">
+                        {item.title ?? item.external_id}
+                        <span className="title-link-mark" aria-hidden="true">
+                          ↗
+                        </span>
+                      </a>
+                    ) : (
+                      (item.title ?? item.external_id)
+                    )}
+                  </td>
+                  <td className="col-link">
                     {item.url ? (
                       <a
                         className="see-btn"
@@ -208,7 +223,7 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                         rel="noreferrer"
                         aria-label={`${item.title ?? item.external_id} をYahoo!フリマで見る`}
                       >
-                        <span className="see-btn-long">フリマで</span>見る
+                        Yahooフリマで見る
                       </a>
                     ) : null}
                   </td>

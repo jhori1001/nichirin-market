@@ -1807,36 +1807,77 @@ th.num {
   white-space: nowrap;
 }
 
-/* 「フリマで見る」。表の中なので、押せると分かる最小の見た目にする */
+/* スマホの「Yahooフリマで見る」。押せると分かるよう色を塗る。
+   1行に収める必要があるので、文字と余白はぎりぎりまで詰めている */
 .see-btn {
   display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-dim);
-  font-size: 11.5px;
-  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
+.see-btn:active {
+  background: var(--accent-dark);
+}
+
+/* PCの商品名。押すとYahoo!フリマが開くと分かるよう、
+   本文と違う色にして下線と ↗ を添える */
+.table-wrap td.title-cell {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 420px;
+}
+
+.title-link {
+  color: var(--down);
+  text-decoration: underline;
+  text-decoration-color: rgba(31, 126, 168, 0.4);
+  text-underline-offset: 2px;
+}
+
+.title-link-mark {
+  margin-left: 4px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
 @media (hover: hover) {
-  .see-btn:hover {
-    border-color: var(--accent);
+  .title-link:hover {
     color: var(--accent);
+    text-decoration-color: var(--accent);
   }
 }
 
-/* スマホでは表が横にはみ出すので、判定の列と「フリマで」の4文字を落とす。
+/* スマホでは商品名と判定の列を落として、横スクロールなしで収める。
    除外したものは行を薄くしているので、理由が要るときはPCか、
    上の絞り込みで「除外したものも表示」を切って確かめられる。 */
 @media (max-width: 619px) {
   .table-wrap th,
   .table-wrap td {
-    padding: 8px 6px;
+    padding: 8px 5px;
   }
-  .table-wrap .col-verdict,
-  .see-btn-long {
+  .table-wrap {
+    font-size: 12.5px;
+  }
+  .table-wrap .col-title,
+  .table-wrap .col-verdict {
+    display: none;
+  }
+  /* 種別と状態のラベルも詰めて、ボタンぶんの幅をひねり出す */
+  .table-wrap .badge {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+}
+
+/* PCは商品名そのものがリンクなので、ボタンは要らない */
+@media (min-width: 620px) {
+  .table-wrap .col-link {
     display: none;
   }
 }
