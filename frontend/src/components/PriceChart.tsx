@@ -76,10 +76,13 @@ function niceScale(values: number[]): { domain: [number, number]; ticks: number[
 export function PriceChart({
   points,
   accent = DEFAULT_ACCENT,
+  showLegend = true,
 }: {
   points: PricePoint[];
   /** 主役の線の色。カードのレアリティに合わせて変える使い方を想定。 */
   accent?: string;
+  /** 線の出し分けボタン。ホームのタイルのように小さい枠では出さない */
+  showLegend?: boolean;
 }) {
   const colorOf: Record<SeriesKey, string> = {
     average: accent,
@@ -209,7 +212,7 @@ export function PriceChart({
         </ResponsiveContainer>
       </div>
 
-      {available.length > 1 ? (
+      {showLegend && available.length > 1 ? (
         <div className="chart-legend">
           {available.map((key) => (
             <button

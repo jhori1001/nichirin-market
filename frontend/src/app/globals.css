@@ -2519,23 +2519,30 @@ th.num {
 
 .big-tile-chart {
   margin-top: 10px;
-}
-
-/* 1枚ぶんの幅に収める。詳細ページ用の上限は効かせない */
-.big-tile-chart .price-panel {
-  max-width: none;
+  padding: 10px 10px 4px;
 }
 
 .big-tile-chart .chart-box {
   height: 190px;
 }
 
-.big-tile-chart .range-tabs {
+/* 詳細ページへ渡す導線。タイルの一番下に幅いっぱいで置く */
+.big-tile-more {
+  display: block;
   margin-top: 10px;
-  gap: 4px;
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
 }
 
-.big-tile-chart .range-tabs button {
-  padding: 7px 2px;
-  font-size: 11.5px;
+@media (hover: hover) {
+  .big-tile-more:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }

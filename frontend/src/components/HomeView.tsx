@@ -5,7 +5,7 @@ import { CardArt, isLandscape } from "@/components/CardThumb";
 import { Carousel } from "@/components/Carousel";
 import { Marquee } from "@/components/Marquee";
 import { ConfidenceBadge } from "@/components/Badges";
-import { PriceSection } from "@/components/PriceSection";
+import { PriceChart } from "@/components/PriceChart";
 
 const cardHref = (card: CardSummary) =>
   `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
@@ -108,11 +108,16 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
       </Link>
 
       {points && points.length >= 2 ? (
-        // グラフの中は押せるものが多いので、リンクの外に出して別扱いにする
-        <div className="big-tile-chart">
-          <PriceSection points={points} initialRange="30d" />
+        // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
+        // 細かく見たい人は「詳細を見る」から詳細ページへ。
+        <div className="big-tile-chart panel">
+          <PriceChart points={points} showLegend={false} />
         </div>
       ) : null}
+
+      <Link href={cardHref(card)} className="big-tile-more">
+        詳細を見る <span aria-hidden="true">→</span>
+      </Link>
     </div>
   );
 }
