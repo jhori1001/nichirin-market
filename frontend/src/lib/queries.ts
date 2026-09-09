@@ -48,12 +48,6 @@ export const SORT_KEYS = [
   "price_asc",
   "change_desc",
   "change_asc",
-  "change7_desc",
-  "change7_asc",
-  "change30_desc",
-  "change30_asc",
-  "samples_desc",
-  "asking_desc",
   "buyback_desc",
   "recent",
 ] as const;
@@ -65,12 +59,6 @@ const PRICE_SORTS = new Set<string>([
   "price_asc",
   "change_desc",
   "change_asc",
-  "change7_desc",
-  "change7_asc",
-  "change30_desc",
-  "change30_asc",
-  "samples_desc",
-  "asking_desc",
   "buyback_desc",
 ]);
 
@@ -423,22 +411,9 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
   let items = await summarize(cards);
 
   if (PRICE_SORTS.has(sort)) {
-    // 7日・30日の変動は状態ごとにしか持っていない。一覧のタイルが出している
-    // 「美品、無ければすべて」と同じものを見て、表示と並びを食い違わせない。
-    const period = (item: CardSummary) =>
-      item.conditions.find((c) => c.grade === "mint" && c.average_price !== null) ??
-      item.conditions.find((c) => c.grade === "all") ??
-      null;
-
     const valueOf = (item: CardSummary): number | null => {
       if (sort === "price_desc" || sort === "price_asc") return item.average_price;
       if (sort === "buyback_desc") return item.surugaya_buy_price;
-      if (sort === "change7_desc" || sort === "change7_asc")
-        return period(item)?.change_7d_ratio ?? null;
-      if (sort === "change30_desc" || sort === "change30_asc")
-        return period(item)?.change_30d_ratio ?? null;
-      if (sort === "samples_desc") return item.sample_count;
-      if (sort === "asking_desc") return item.asking_count;
       return item.diff_ratio;
     };
     const descending = sort.endsWith("_desc");

@@ -4,21 +4,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { SortSheet, type SortOption } from "@/components/SortSheet";
 
-/** 並び順。上から使う頻度が高い順に置いている。
- *  「人気順」は閲覧数を取っていないので出していない。 */
+/** 並び順。使うものだけに絞ってある。
+ *  期間ちがいの値動きや件数順は、選択肢が増えるわりに使われないので出さない。 */
 const SORTS: SortOption[] = [
   { value: "card_id", label: "カード番号順" },
   { value: "price_desc", label: "価格が高い順" },
   { value: "price_asc", label: "価格が安い順" },
-  { value: "change_desc", label: "値上がり順", note: "前日比" },
-  { value: "change_asc", label: "値下がり順", note: "前日比" },
-  { value: "change7_desc", label: "値上がり順", note: "7日" },
-  { value: "change7_asc", label: "値下がり順", note: "7日" },
-  { value: "change30_desc", label: "値上がり順", note: "30日" },
-  { value: "change30_asc", label: "値下がり順", note: "30日" },
-  { value: "samples_desc", label: "取引が多い順" },
-  { value: "asking_desc", label: "出品が多い順" },
-  { value: "recent", label: "新着順" },
+  { value: "change_desc", label: "値上がり順" },
+  { value: "change_asc", label: "値下がり順" },
 ];
 
 type Chip = { key: string; value: string; label: string };
