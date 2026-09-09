@@ -4,7 +4,6 @@ import {
   CARD_TYPE_LABEL,
   dateLabel,
   dayLabel,
-  exclusionLabel,
   num,
   pickCondition,
   yen,
@@ -288,16 +287,6 @@ export default async function CardDetailPage({
       <h2 className="section-title">
         出品・取引の内訳 <small>相場の根拠</small>
       </h2>
-
-      {sales && Object.keys(sales.breakdown).length > 0 ? (
-        <div className="chip-row" style={{ marginBottom: 10 }}>
-          {Object.entries(sales.breakdown).map(([reason, count]) => (
-            <span key={reason} className={`badge ${reason === "adopted" ? "badge-high" : ""}`}>
-              {exclusionLabel(reason === "adopted" ? null : reason)} {count}
-            </span>
-          ))}
-        </div>
-      ) : null}
 
       {salesRes.error ? (
         <ErrorBox error={salesRes.error} />
