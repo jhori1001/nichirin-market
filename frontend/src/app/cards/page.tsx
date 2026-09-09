@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { fetchCards } from "@/lib/api";
-import { num, pickCondition, yen } from "@/lib/format";
+import { CONDITION_LABEL, num, pickCondition, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { CardFilters } from "@/components/CardFilters";
@@ -33,7 +33,8 @@ function CardTile({ card }: { card: CardSummary }) {
 
   const price = shown?.average_price ?? shown?.lowest_asking_price ?? null;
   const isAsking = shown?.average_price === null || shown?.average_price === undefined;
-  const gradeLabel = shown?.grade === "mint" ? "完美品" : shown?.grade === "damaged" ? "傷あり" : "";
+  // 「すべて」は状態を絞っていないので、タイルには何も出さない
+  const gradeLabel = shown && shown.grade !== "all" ? (CONDITION_LABEL[shown.grade] ?? "") : "";
 
   return (
     <Link href={cardHref(card)} className="card-tile">

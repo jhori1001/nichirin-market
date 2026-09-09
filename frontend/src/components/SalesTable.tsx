@@ -25,6 +25,7 @@ const STATUS: [string, string][] = [
 const GRADE: [string, string][] = [
   ["all", "すべて"],
   ["mint", "完美品"],
+  ["good", "美品"],
   ["damaged", "傷あり"],
 ];
 
@@ -38,7 +39,14 @@ const SORT: [string, string][] = [
  *  スマホで表が横にはみ出すため。元の文言はマウスを乗せると出る。 */
 const GRADE_LABEL: Record<string, string> = {
   mint: "完美品",
+  good: "美品",
   damaged: "傷あり",
+};
+
+/** 状態の色。完美品＝無色、美品＝黄、傷あり＝赤で、下に行くほど目に付くようにする */
+const GRADE_TONE: Record<string, string> = {
+  good: "badge-mid",
+  damaged: "badge-low",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -190,7 +198,7 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                     {/* Yahoo!フリマの長い文言（「目立った傷や汚れなし」など）は
                         横幅を食うだけなので、集計と同じ2区分にまとめて出す */}
                     <span
-                      className={`badge ${item.condition_grade === "damaged" ? "badge-low" : ""}`}
+                      className={`badge ${GRADE_TONE[item.condition_grade] ?? ""}`}
                       title={item.item_condition_label ?? undefined}
                     >
                       {GRADE_LABEL[item.condition_grade] ?? "不明"}

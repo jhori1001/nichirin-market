@@ -1,7 +1,7 @@
 // backend/app/schemas.py と1対1で対応させる。
 // APIを変えたらここも変える。
 
-export type ConditionGrade = "all" | "mint" | "damaged";
+export type ConditionGrade = "all" | "mint" | "good" | "damaged";
 
 export type ConditionPrice = {
   grade: ConditionGrade;
