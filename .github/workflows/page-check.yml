@@ -1,0 +1,96 @@
+name: 画面の疎通確認
+
+# 本番と同じDBにつないで、主要なページが実際に開けるかを見る手動ワークフロー。
+#
+# 会社のネットワークからは Neon に直接つなげず、本番サイトには Basic 認証が
+# かかっていて中身を確認できないため、ここで代わりに開いてみる。
+# 読むだけで、DBには一切書き込まない。
+
+on:
+  workflow_dispatch:
+    inputs:
+      card_id:
+        description: "詳細ページを確かめるカード番号（例 A01-008）"
+        required: false
+        default: "A01-008"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Basic 認証は素通しにする（VERCEL が付かないローカル扱いになる）
+      TZ: Asia/Tokyo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: サーバーを起動
+        run: |
+          npm run start -- --port 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/ -o /dev/null 2>/dev/null; then
+              echo "起動しました"; exit 0
+            fi
+            sleep 2
+          done
+          echo "起動できませんでした"; cat /tmp/next.log; exit 1
+
+      - name: 各ページを開く
+        env:
+          CARD_ID: ${{ inputs.card_id }}
+        run: |
+          fail=0
+          check () {
+            path="$1"
+            code=$(curl -s -o /tmp/body.html -w '%{http_code}' "http://127.0.0.1:3000$path")
+            echo "── $path  HTTP $code"
+            if [ "$code" != "200" ]; then
+              echo "   ページが開けません"
+              fail=1
+            fi
+            # 画面に出るエラー表示を拾う
+            if grep -q "データを取得できませんでした" /tmp/body.html; then
+              echo "   エラー表示が出ています:"
+              grep -o 'エラー[^<]*' /tmp/body.html | head -3
+              grep -o '[A-Za-z]*Error[^<]*' /tmp/body.html | head -3
+              fail=1
+            fi
+            # 中身が入っているかの目印
+            case "$path" in
+              /) grep -q "収録カード" /tmp/body.html && echo "   ホームの数字あり" ;;
+              /cards) grep -c 'class="card-tile"' /tmp/body.html | sed 's/^/   カードのタイル /' ;;
+              *) grep -q "平均取引価格\|販売中の最安" /tmp/body.html \
+                   && echo "   相場の表示あり" || echo "   相場の表示なし" ;;
+            esac
+          }
+
+          check "/"
+          check "/cards"
+          check "/cards/$CARD_ID"
+          check "/cards/$CARD_ID?condition=damaged"
+          check "/cards/$CARD_ID?condition=all&range=7d"
+
+          echo
+          if [ "$fail" != "0" ]; then
+            echo "===== サーバーのログ ====="
+            tail -60 /tmp/next.log
+            exit 1
+          fi
+          echo "すべて開けました"
