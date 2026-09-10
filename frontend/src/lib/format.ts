@@ -76,3 +76,36 @@ export const CONDITION_LABEL: Record<string, string> = {
   unknown: "状態不明",
 };
 
+
+
+// ---------------------------------------------------------------- 外部の検索
+
+/** そのカードをフリマで探すときの検索語。 */
+export function searchKeyword(card: {
+  name: string | null;
+  rarity: string | null;
+  is_parallel: boolean;
+}): string {
+  const parts = [card.name ?? "", "日輪バトルスラッシュ"];
+  if (card.rarity) parts.push(card.rarity);
+  if (card.is_parallel) parts.push("パラレル");
+  return parts.filter(Boolean).join(" ");
+}
+
+/** Yahoo!フリマの検索結果。 */
+export function yahooSearchUrl(keyword: string): string {
+  return `https://paypayfleamarket.yahoo.co.jp/search/${encodeURIComponent(keyword)}`;
+}
+
+/**
+ * メルカリの検索結果。アフィリエイトIDが設定されていれば付ける。
+ *
+ * メルカリアンバサダーのリンクは afid= を足すだけなので、
+ * カードごとに手で作らなくても組み立てられる。
+ */
+export function mercariSearchUrl(keyword: string, affiliateId: string): string {
+  const url = new URL("https://jp.mercari.com/search");
+  url.searchParams.set("keyword", keyword);
+  if (affiliateId) url.searchParams.set("afid", affiliateId);
+  return url.toString();
+}

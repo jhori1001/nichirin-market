@@ -4,10 +4,14 @@ import {
   CARD_TYPE_LABEL,
   dateLabel,
   dayLabel,
+  mercariSearchUrl,
   num,
   pickCondition,
+  searchKeyword,
+  yahooSearchUrl,
   yen,
 } from "@/lib/format";
+import { SITE } from "@/lib/site";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
 import { CardArtLarge, isLandscape } from "@/components/CardThumb";
 import { ConfidenceBadge, DiffCell, MiniChange } from "@/components/Badges";
@@ -95,6 +99,8 @@ export default async function CardDetailPage({
     .map((i) => i.price);
   const askingLow = openPrices.length ? Math.min(...openPrices) : null;
   const askingHigh = openPrices.length ? Math.max(...openPrices) : null;
+
+  const keyword = searchKeyword(card);
 
   function href(next: { range?: string; condition?: string }) {
     const q = new URLSearchParams();
@@ -196,6 +202,35 @@ export default async function CardDetailPage({
             ) : null}
 
           </div>
+
+          {/* 買える場所への導線。メルカリは個別の出品を追いかけていないので、
+              飛べるのは検索結果まで。アフィリエイトIDが未設定なら出さない。 */}
+          <div className="buy-links">
+            <a
+              className="buy-btn yahoo"
+              href={yahooSearchUrl(keyword)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Yahoo!フリマで探す
+            </a>
+            {SITE.mercariAffiliateId ? (
+              <a
+                className="buy-btn mercari"
+                href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
+                target="_blank"
+                rel="sponsored nofollow noreferrer"
+              >
+                メルカリで探す
+              </a>
+            ) : null}
+          </div>
+          {SITE.mercariAffiliateId ? (
+            <p className="buy-note">
+              「メルカリで探す」は広告（アフィリエイト）リンクです。
+              押して購入されると当サイトに紹介料が入ります。値段は変わりません。
+            </p>
+          ) : null}
         </div>
 
         {/* グラフは独立させる。スマホでは [画像｜価格] の下に全幅で置き、

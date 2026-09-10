@@ -13,6 +13,16 @@ export const SITE = {
   email: "",
   /** 公開URL。OGPと canonical に使う */
   url: "https://nichirin-market.vercel.app",
+  /**
+   * メルカリアンバサダーのアフィリエイトID。
+   *
+   * メルカリで一度リンクを作ると
+   * https://jp.mercari.com/item/xxxx?afid=12345678910
+   * の形で出てくる。その afid= のうしろの数字だけをここに入れる。
+   * 入れるとカードごとに「メルカリで探す」ボタンが出る。
+   * 空のままなら、そのボタンは出さない（IDの無いリンクを貼らないため）。
+   */
+  mercariAffiliateId: "",
   /** データの取得元。免責事項とプライバシーポリシーで参照する */
   sources: [
     { name: "KONAMI 公式カードリスト", what: "カード名・レアリティ・画像" },
