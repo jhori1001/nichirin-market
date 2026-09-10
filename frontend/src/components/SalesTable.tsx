@@ -228,7 +228,7 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                         rel="noreferrer"
                         aria-label={`${item.title ?? item.external_id} をYahoo!フリマで見る`}
                       >
-                        Yahooフリマで見る
+                        フリマで見る
                       </a>
                     ) : null}
                   </td>
