@@ -80,16 +80,9 @@ export const CONDITION_LABEL: Record<string, string> = {
 
 // ---------------------------------------------------------------- 外部の検索
 
-/** そのカードをフリマで探すときの検索語。 */
-export function searchKeyword(card: {
-  name: string | null;
-  rarity: string | null;
-  is_parallel: boolean;
-}): string {
-  const parts = [card.name ?? "", "日輪バトルスラッシュ"];
-  if (card.rarity) parts.push(card.rarity);
-  if (card.is_parallel) parts.push("パラレル");
-  return parts.filter(Boolean).join(" ");
+/** そのカードをフリマで探すときの検索語。カード名とレアリティだけ。 */
+export function searchKeyword(card: { name: string | null; rarity: string | null }): string {
+  return [card.name ?? "", card.rarity ?? ""].filter(Boolean).join(" ");
 }
 
 /** Yahoo!フリマの検索結果。 */
