@@ -51,6 +51,8 @@ jobs:
             python -m app.jobs.rejudge_listings
           fi
 
+      # 判定が変われば相場も変わる。Yahoo!フリマは見に行かず、
+      # 保存済みの出品から計算し直すだけ（数十秒）。
       - name: 相場を計算し直す
         if: ${{ inputs.dry_run == false }}
-        run: python -m app.jobs.collect_prices
+        run: python -m app.jobs.recompute_prices --days 14
