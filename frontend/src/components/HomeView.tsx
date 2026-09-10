@@ -4,7 +4,6 @@ import type { CardSummary, PricePoint } from "@/lib/types";
 import { CardArt, isLandscape } from "@/components/CardThumb";
 import { Carousel } from "@/components/Carousel";
 import { Marquee } from "@/components/Marquee";
-import { ConfidenceBadge } from "@/components/Badges";
 import { PriceChart } from "@/components/PriceChart";
 
 const cardHref = (card: CardSummary) =>
@@ -82,10 +81,6 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
           <div className="big-tile-diff">
             <Change amount={card.diff_amount} ratio={card.diff_ratio} />
           </div>
-          <div className="chip-row" style={{ marginTop: 6 }}>
-            <ConfidenceBadge confidence={card.confidence} sampleCount={card.sample_count} />
-          </div>
-
           <div className="stat-mini-row">
             <div className="stat-mini-item">
               <span className="stat-mini-label">データ数</span>

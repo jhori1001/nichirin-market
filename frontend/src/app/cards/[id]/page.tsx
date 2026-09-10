@@ -15,7 +15,7 @@ import {
 import { SITE } from "@/lib/site";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
 import { CardArtLarge, isLandscape } from "@/components/CardThumb";
-import { ConfidenceBadge, DiffCell, MiniChange } from "@/components/Badges";
+import { DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
 import { ConditionTabs } from "@/components/ConditionTabs";
 import { SalesTable } from "@/components/SalesTable";
@@ -240,10 +240,6 @@ export default async function CardDetailPage({
                   label={current.diff_label}
                 />
               ) : null}
-              <ConfidenceBadge
-                confidence={current?.confidence ?? null}
-                sampleCount={current?.sample_count ?? null}
-              />
             </div>
 
             {hasSoldPrice ? (
