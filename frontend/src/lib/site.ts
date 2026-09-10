@@ -22,7 +22,7 @@ export const SITE = {
    * 入れるとカードごとに「メルカリで探す」ボタンが出る。
    * 空のままなら、そのボタンは出さない（IDの無いリンクを貼らないため）。
    */
-  mercariAffiliateId: "",
+  mercariAffiliateId: "1012987173",
   /** データの取得元。免責事項とプライバシーポリシーで参照する */
   sources: [
     { name: "KONAMI 公式カードリスト", what: "カード名・レアリティ・画像" },

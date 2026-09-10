@@ -14,6 +14,15 @@ export const metadata: Metadata = {
 const USES_ADS = false;
 const USES_ANALYTICS = false;
 
+/**
+ * アフィリエイトリンク（メルカリアンバサダー）を使っているか。
+ * 設定にIDが入っていれば画面にもリンクが出るので、ここも自動で連動させる。
+ *
+ * 第三者配信の広告（USES_ADS）とは別物として扱う。こちらは当サイトが
+ * Cookieを置くわけではなく、書くべき内容が違うため。
+ */
+const USES_AFFILIATE = Boolean(SITE.mercariAffiliateId);
+
 export default function PrivacyPage() {
   return (
     <article className="doc">
@@ -55,6 +64,13 @@ export default function PrivacyPage() {
           今後導入する場合は、本ページを更新したうえで実施します。
         </p>
       )}
+      {USES_AFFILIATE ? (
+        <p>
+          ただし、当サイトのアフィリエイトリンクから移動した先のサイトが、
+          成果の計測のためにCookieを使用する場合があります。
+          その取り扱いについては、移動先の各サイトのポリシーをご確認ください。
+        </p>
+      ) : null}
 
       {USES_ANALYTICS ? (
         <>
@@ -63,6 +79,23 @@ export default function PrivacyPage() {
             当サイトでは、Googleアナリティクスを利用してアクセス状況を把握しています。
             データは匿名で収集され、個人を特定するものではありません。
             収集を望まない場合は、Googleが提供するオプトアウト用のアドオンをご利用ください。
+          </p>
+        </>
+      ) : null}
+
+      {USES_AFFILIATE ? (
+        <>
+          <h2>アフィリエイトプログラムについて</h2>
+          <p>
+            当サイトは、株式会社メルカリが運営するアフィリエイトプログラム
+            「メルカリアンバサダー」に参加しています。
+            カードのページに置いている「メルカリで探す」は広告リンクであり、
+            そこから移動して購入された場合、当サイトに紹介料が支払われます。
+          </p>
+          <p>
+            このリンクを経由しても、利用者が支払う金額は変わりません。
+            また、購入した商品や金額、氏名・住所などの情報が当サイトに渡ることはありません。
+            当サイトが受け取るのは、成果の件数などの集計された情報のみです。
           </p>
         </>
       ) : null}
