@@ -80,9 +80,20 @@ export const CONDITION_LABEL: Record<string, string> = {
 
 // ---------------------------------------------------------------- 外部の検索
 
-/** そのカードをフリマで探すときの検索語。カード名とレアリティだけ。 */
-export function searchKeyword(card: { name: string | null; rarity: string | null }): string {
-  return [card.name ?? "", card.rarity ?? ""].filter(Boolean).join(" ");
+/**
+ * そのカードをフリマで探すときの検索語。
+ *
+ * カード名とレアリティだけ。パラレルは絵柄も値段も別物なので、
+ * それだけは足して通常版と混ざらないようにする。
+ */
+export function searchKeyword(card: {
+  name: string | null;
+  rarity: string | null;
+  is_parallel: boolean;
+}): string {
+  const parts = [card.name ?? "", card.rarity ?? ""];
+  if (card.is_parallel) parts.push("パラレル");
+  return parts.filter(Boolean).join(" ");
 }
 
 /**
