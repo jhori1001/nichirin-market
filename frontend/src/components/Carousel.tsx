@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
+/** これ以上動かしたら「スライドさせた」とみなす距離（px）。
+ *  押したつもりの微妙な手ぶれでリンクが無効にならないよう余裕を持たせる。 */
+const DRAG_THRESHOLD = 6;
+
 /**
  * 横スクロールの並び。
  *
- * スクロールバーを隠しているので、マウスだと動かせるように見えない。
- * 端にいないときだけ矢印を出す。指で触れる端末では矢印は出さない
- * （スワイプで動かせるうえ、矢印が中身に重なるため）。
+ * 指で触れる端末はそのままスワイプできる。マウスはスクロールバーを隠して
+ * いるため掴む場所が無いので、押したまま左右に動かすと動くようにする。
+ * 端にいないときだけ矢印も出す（どちらでも動かせる）。
  */
 export function Carousel({
   children,
@@ -20,6 +24,14 @@ export function Carousel({
   const ref = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(true);
+
+  // 押した位置と、そのときのスクロール量
+  const startX = useRef(0);
+  const startScroll = useRef(0);
+  const dragging = useRef(false);
+  // スライドさせたあとの指離しでリンクを開かないようにするための印
+  const moved = useRef(false);
+  const clearTimer = useRef<number | null>(null);
 
   function update() {
     const el = ref.current;
@@ -35,7 +47,10 @@ export function Carousel({
     if (!el) return;
     const observer = new ResizeObserver(update);
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+    };
   }, []);
 
   function scrollBy(dir: 1 | -1) {
@@ -45,9 +60,66 @@ export function Carousel({
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
   }
 
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    // 指はブラウザ標準のスワイプに任せる。ここで横取りすると
+    // 縦スクロールまで拾ってしまい、ページが動かなくなる。
+    if (e.pointerType !== "mouse") return;
+    const el = ref.current;
+    if (!el) return;
+    if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+    dragging.current = true;
+    moved.current = false;
+    startX.current = e.clientX;
+    startScroll.current = el.scrollLeft;
+    el.setPointerCapture(e.pointerId);
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const el = ref.current;
+    if (!dragging.current || !el) return;
+    const dx = e.clientX - startX.current;
+    if (Math.abs(dx) > DRAG_THRESHOLD) moved.current = true;
+    el.scrollLeft = startScroll.current - dx;
+  }
+
+  function endDrag(e: React.PointerEvent<HTMLDivElement>) {
+    const el = ref.current;
+    if (!dragging.current || !el) return;
+    dragging.current = false;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+
+    // 指を離した直後の click を1回だけ止めたい。
+    // ただしドラッグが並びの外で終わると click 自体が飛んでこないので、
+    // 印を消す役目をそれに任せると、次に押したカードまで開かなくなる
+    // （前にこれで詰まった）。必ず自分で消す。
+    if (moved.current) {
+      if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+      clearTimer.current = window.setTimeout(() => {
+        moved.current = false;
+        clearTimer.current = null;
+      }, 0);
+    }
+  }
+
+  function onClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    if (!moved.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
   return (
     <div className="carousel">
-      <div className={`rank-carousel ${variant ?? ""}`} ref={ref} onScroll={update}>
+      <div
+        className={`rank-carousel ${variant ?? ""}`}
+        ref={ref}
+        onScroll={update}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={onClickCapture}
+        onDragStart={(e) => e.preventDefault()}
+      >
         {children}
       </div>
 

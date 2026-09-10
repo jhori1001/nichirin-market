@@ -508,3 +508,35 @@ jobs:
                         f"成約 {str(r.average_price or '—'):>7} ({r.sample_count or 0}件) / "
                         f"販売中 {str(r.lowest_asking_price or '—'):>7} ({r.asking_count or 0}件)")
           PY
+
+      - name: 除外したものの中身（誤爆さがし）
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              print("■ 除外理由ごとの件数")
+              for r in cx.execute(text("""
+                  select coalesce(exclusion_reason,'-') as reason, count(*) as n
+                    from sale_listings where not is_adopted
+                   group by 1 order by 2 desc
+              """)).all():
+                  print(f"  {r.reason:<18} {r.n:>5}")
+
+              for reason in ("bulk", "other_names", "promo", "rarity_mismatch", "parallel_mismatch"):
+                  rows = cx.execute(text("""
+                      select c.card_id, c.rarity, c.name, l.price, l.match_score,
+                             left(l.title, 66) as title
+                        from sale_listings l join cards c on c.id = l.card_pk
+                       where not l.is_adopted and l.exclusion_reason = :r
+                       order by l.price desc
+                       limit 25
+                  """).bindparams(r=reason)).all()
+                  print()
+                  print(f"■ {reason} で落ちたもの（高い順・上限25）: {len(rows)}件")
+                  for x in rows:
+                      print(f"  {x.card_id} {x.rarity or '-':<2} {x.price:>7}円 {x.match_score:>4}点 "
+                            f"{(x.name or '')[:7]:<8} | {x.title}")
+          PY

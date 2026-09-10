@@ -1329,6 +1329,22 @@ th.num {
   display: none;
 }
 
+/* マウスで掴んで動かせるようにする。掴めることが分かるようカーソルを変える */
+@media (hover: hover) and (pointer: fine) {
+  .rank-carousel {
+    cursor: grab;
+  }
+  .rank-carousel:active {
+    cursor: grabbing;
+    /* 引きずっている間に文字が選択されると、掴んだ感じが崩れる */
+    user-select: none;
+  }
+  /* 画像を掴んだときにドラッグ画像が出るのを止める */
+  .rank-carousel img {
+    -webkit-user-drag: none;
+  }
+}
+
 /* カードの絵をそのまま見せる。詳細ページと同じ扱いで、白い枠では囲わない。
    名前と値段は絵の下に直に置く。 */
 .rank-tile {
