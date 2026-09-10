@@ -16,10 +16,6 @@ on:
         type: boolean
         required: false
         default: true
-      days:
-        description: "相場を何日ぶん計算し直すか（1日あたり約4分かかる）"
-        required: false
-        default: "1"
 
 jobs:
   rejudge:
@@ -56,7 +52,8 @@ jobs:
           fi
 
       # 判定が変われば相場も変わる。Yahoo!フリマは見に行かず、
-      # 保存済みの出品から計算し直すだけ（数十秒）。
+      # 保存済みの出品から今日ぶんを計算し直すだけ（約4分）。
+      # 過去の日付は計算し直さない（作り物の相場ができるため。0014 参照）。
       - name: 相場を計算し直す
         if: ${{ inputs.dry_run == false }}
-        run: python -m app.jobs.recompute_prices --days ${{ inputs.days }}
+        run: python -m app.jobs.recompute_prices
