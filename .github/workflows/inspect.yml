@@ -321,3 +321,81 @@ jobs:
                             f"{r.listing_status:<5} {r.match_score:>3}点 {r.name} | {r.title}")
                   print()
           PY
+
+      - name: 複数枚売りを落とす案の試算（変更はしない）
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          from app.services import normalize
+
+          eng = create_engine(settings.database_url)
+
+          with eng.connect() as cx:
+              names = [r.name for r in cx.execute(text(
+                  "select name from cards where is_active and name is not null")).all()]
+
+              rows = cx.execute(text("""
+                  select l.id, c.card_id, c.rarity, c.name, l.price, l.title,
+                         l.listing_status
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where l.is_adopted and l.title is not null
+              """)).all()
+
+          def others(title, own):
+              return [n for n in names if n != own and normalize.contains_name(title, n)]
+
+          # 案A: 他のカード名が1つでもあれば落とす（いまは2つ以上）
+          # 案B: タイトルにレアリティが2種類以上あれば落とす（1枚なら1種類のはず）
+          stats = {"total": 0, "A": 0, "B": 0, "AB": 0}
+          per_rarity = {}
+          samples_a, samples_b, kept = [], [], []
+
+          for r in rows:
+              stats["total"] += 1
+              o = others(r.title, r.name)
+              rares = normalize.extract_rarities(r.title)
+              a = len(o) >= 1
+              b = len(rares) >= 2
+              if a:
+                  stats["A"] += 1
+              if b:
+                  stats["B"] += 1
+              if a or b:
+                  stats["AB"] += 1
+                  d = per_rarity.setdefault(r.rarity or "-", [0, 0])
+                  d[0] += 1
+                  if len(samples_a) < 12 and a and not b:
+                      samples_a.append((r.card_id, r.rarity, r.price, r.title[:62], o))
+                  if len(samples_b) < 12 and b and not a:
+                      samples_b.append((r.card_id, r.rarity, r.price, r.title[:62], sorted(rares)))
+              else:
+                  d = per_rarity.setdefault(r.rarity or "-", [0, 0])
+                  d[1] += 1
+                  if len(kept) < 10:
+                      kept.append((r.card_id, r.rarity, r.price, r.title[:62]))
+
+          print(f"採用のうち複数枚売りとみなす件数")
+          print(f"  いまの採用          {stats['total']}")
+          print(f"  案A（他の名前1つ〜） {stats['A']}")
+          print(f"  案B（レアリティ2種〜）{stats['B']}")
+          print(f"  A または B          {stats['AB']}")
+          print()
+          print("レアリティ別（落とす / 残す）")
+          for k in sorted(per_rarity):
+              drop, keep = per_rarity[k]
+              print(f"  {k:<3} 落とす {drop:>5} / 残す {keep:>5}")
+
+          print()
+          print("案Aだけが拾う例（他の名前が1つ）")
+          for cid, ra, pr, t, o in samples_a:
+              print(f"  {cid} {ra:<2} {pr:>6}円 {t} → 他: {o}")
+          print()
+          print("案Bだけが拾う例（レアリティ2種）")
+          for cid, ra, pr, t, rr in samples_b:
+              print(f"  {cid} {ra:<2} {pr:>6}円 {t} → {rr}")
+          print()
+          print("どちらでも残る例")
+          for cid, ra, pr, t in kept:
+              print(f"  {cid} {ra:<2} {pr:>6}円 {t}")
+          PY
