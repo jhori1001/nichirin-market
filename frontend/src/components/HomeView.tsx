@@ -12,8 +12,9 @@ const cardHref = (card: CardSummary) =>
 
 const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: "サポート" };
 
-/** 一覧のタイルと同じ考え方で、表に出す金額を決める。 */
-const priceOf = (c: CardSummary) => c.average_price ?? c.lowest_asking_price;
+/** 表に出すのは実際に売れた値段の平均だけ。販売中の希望価格は代わりにしない
+ *  （1人が付けた強気な値段が相場に見えてしまうため）。 */
+const priceOf = (c: CardSummary) => c.average_price;
 
 /** 相場を出している状態（美品、無ければすべて）の行。 */
 function shownCondition(card: CardSummary) {
@@ -76,10 +77,8 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
         </div>
 
         <div className="panel big-tile-panel">
-          <div className="stat-label">{hasSold ? "平均取引価格" : "販売中の最安値"}</div>
-          <div className="price-hero">
-            {yen(hasSold ? card.average_price : card.lowest_asking_price)}
-          </div>
+          <div className="stat-label">平均取引価格</div>
+          <div className="price-hero">{hasSold ? yen(card.average_price) : "—"}</div>
           <div className="big-tile-diff">
             <Change amount={card.diff_amount} ratio={card.diff_ratio} />
           </div>
@@ -294,8 +293,6 @@ export function HomeView({
   histories: Record<number, PricePoint[]>;
   notice?: React.ReactNode;
 }) {
-  const priceLabel = (c: CardSummary) =>
-    c.average_price !== null ? "現在価格" : "販売中の最安";
 
   return (
     <>

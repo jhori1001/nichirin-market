@@ -2565,3 +2565,12 @@ th.num {
     color: var(--accent);
   }
 }
+
+/* 取引がまだ無いカードに添える販売中の値段。
+   相場ではないので、値段の大きさでは出さない */
+.card-asking {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-faint);
+}

@@ -31,8 +31,12 @@ function CardTile({ card }: { card: CardSummary }) {
   const shown =
     mint && (mint.average_price !== null || mint.lowest_asking_price !== null) ? mint : all;
 
-  const price = shown?.average_price ?? shown?.lowest_asking_price ?? null;
-  const isAsking = shown?.average_price === null || shown?.average_price === undefined;
+  // 出す値段は「実際に売れた値段の平均」だけにする。
+  // 売れた記録が足りないカードで販売中の希望価格を代わりに出すと、
+  // 1人が付けた強気な値段が相場に見えてしまう（R・Cで実際に起きていた。
+  // 成約300円のカードが1,222円と表示されていた）。
+  const price = shown?.average_price ?? null;
+  const asking = shown?.lowest_asking_price ?? null;
   // 「すべて」は状態を絞っていないので、タイルには何も出さない
   const gradeLabel = shown && shown.grade !== "all" ? (CONDITION_LABEL[shown.grade] ?? "") : "";
 
@@ -43,14 +47,16 @@ function CardTile({ card }: { card: CardSummary }) {
         <div className="card-name">{card.name ?? "（名称未入力）"}</div>
         {price !== null ? (
           <div className="card-price">
-            <span className="card-price-label">
-              {gradeLabel}
-              {isAsking ? (gradeLabel ? " 出品中" : "出品中") : ""}
-            </span>
+            <span className="card-price-label">{gradeLabel}</span>
             {yen(price)}
           </div>
         ) : (
-          <div className="card-price none">データなし</div>
+          <>
+            <div className="card-price none">取引データなし</div>
+            {asking !== null ? (
+              <div className="card-asking">販売中 {yen(asking)}</div>
+            ) : null}
+          </>
         )}
       </div>
     </Link>
