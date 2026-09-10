@@ -2555,24 +2555,28 @@ th.num {
   height: 190px;
 }
 
-/* 詳細ページへ渡す導線。タイルの一番下に幅いっぱいで置く */
+/* 詳細ページへ渡す導線。タイルの一番下に幅いっぱいで置く。
+   白いままだと背景に溶けて押せると気づかれないので、色を塗る */
 .big-tile-more {
   display: block;
   margin-top: 10px;
-  padding: 11px 12px;
-  border: 1px solid var(--border-strong);
+  padding: 12px;
   border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--accent);
+  color: #fff;
   font-size: 13.5px;
   font-weight: 800;
   text-align: center;
+  box-shadow: 0 2px 8px rgba(214, 59, 74, 0.25);
+}
+
+.big-tile-more:active {
+  background: var(--accent-dark);
 }
 
 @media (hover: hover) {
   .big-tile-more:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    background: var(--accent-dark);
   }
 }
 
