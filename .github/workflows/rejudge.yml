@@ -1,0 +1,56 @@
+name: 出品の判定を付け直す
+
+# 保存済みの出品を、いまの判定ルールで付け直す手動ワークフロー。
+#
+# 判定ルールを変えても、毎日の走査で拾い直される出品しか新しい判定にならない。
+# 検索結果から消えた売却済みは古い判定のまま残り、相場に効き続ける。
+# ルールを変えた直後に1回流して、保存済みの全件を揃えるために使う。
+#
+# 外部サイトへは一切アクセスしない。保存済みのタイトルを見るだけ。
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "数えるだけで保存しない"
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  rejudge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 付け直す
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m app.jobs.rejudge_listings --dry-run
+          else
+            python -m app.jobs.rejudge_listings
+          fi
+
+      - name: 相場を計算し直す
+        if: ${{ inputs.dry_run == false }}
+        run: python -m app.jobs.collect_prices

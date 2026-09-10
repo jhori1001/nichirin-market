@@ -1,0 +1,99 @@
+"""保存済みの出品を、いまの判定ルールで付け直す。
+
+    python -m app.jobs.rejudge_listings            # 付け直して保存
+    python -m app.jobs.rejudge_listings --dry-run  # 数えるだけ
+
+判定ルールを変えても、毎日の走査で拾い直される出品しか新しい判定にならない。
+検索結果から消えた売却済みは古い判定のまま残り、相場に効き続ける。
+ルールを変えたあとに1回流して、保存済みの全件を揃えるための道具。
+
+ネットワークには一切つながない。保存済みのタイトルを見るだけ。
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+
+from sqlalchemy import select
+
+from app.db import session_scope
+from app.models import Card, SaleListing
+from app.services import matching
+from app.services.sales_ingest import MatchingConfig
+
+logger = logging.getLogger(__name__)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true", help="保存せずに数えるだけ")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
+    )
+
+    with session_scope() as db:
+        config = MatchingConfig.from_db(db)
+        cards = {c.id: c for c in db.scalars(select(Card)).all()}
+        # 他のカード名は全カードぶんを渡す（複数枚売りの判定に使う）
+        all_names = tuple({c.name for c in cards.values() if c.name})
+
+        listings = db.scalars(select(SaleListing)).all()
+        changed = 0
+        to_excluded = 0
+        to_adopted = 0
+        reasons: dict[str, int] = {}
+
+        for listing in listings:
+            card = cards.get(listing.card_pk)
+            if card is None:
+                continue
+
+            criteria = matching.CardCriteria.from_card(card, other_names=all_names)
+            verdict = matching.evaluate(
+                criteria,
+                title=listing.title,
+                description=listing.description_excerpt,
+                weights=config.weights,
+                threshold=config.threshold,
+                rarity_mismatch_excludes=config.rarity_mismatch_excludes,
+            )
+            if (
+                verdict.is_adopted == listing.is_adopted
+                and verdict.exclusion_reason == listing.exclusion_reason
+                and verdict.score == listing.match_score
+            ):
+                continue
+
+            changed += 1
+            if listing.is_adopted and not verdict.is_adopted:
+                to_excluded += 1
+                key = verdict.exclusion_reason or "low_score"
+                reasons[key] = reasons.get(key, 0) + 1
+            elif not listing.is_adopted and verdict.is_adopted:
+                to_adopted += 1
+
+            if not args.dry_run:
+                listing.match_score = verdict.score
+                listing.is_adopted = verdict.is_adopted
+                listing.exclusion_reason = verdict.exclusion_reason
+
+        logger.info(
+            "対象 %d件 / 判定が変わる %d件（採用→除外 %d / 除外→採用 %d）",
+            len(listings),
+            changed,
+            to_excluded,
+            to_adopted,
+        )
+        for reason, count in sorted(reasons.items(), key=lambda x: -x[1]):
+            logger.info("  採用→除外の内訳: %s %d件", reason, count)
+
+        if args.dry_run:
+            db.rollback()
+            logger.info("--dry-run なので保存しませんでした")
+
+
+if __name__ == "__main__":
+    main()

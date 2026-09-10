@@ -191,10 +191,11 @@ def test_multiple_other_names_is_bulk():
     assert result.is_adopted is False
 
 
-def test_single_other_name_is_kept():
-    """他キャラ名が1つだけなら落とさない。
+def test_single_other_name_is_dropped():
+    """他のカード名が1つでもあれば落とす。
 
-    「〜も出品中」のような言及があるだけで単品のことがあるため。
+    枚数もセットとも書かずに2枚売る出品が多く（本番データで124件）、
+    1枚ぶんの値段として相場に入っていたため。
     """
     criteria = CardCriteria(
         card_id="A01-007",
@@ -203,5 +204,51 @@ def test_single_other_name_is_kept():
         is_parallel=False,
         other_names=("胡蝶しのぶ", "竈門炭治郎"),
     )
-    result = evaluate(criteria, "冨岡義勇 UR 日輪バトルスラッシュ 胡蝶しのぶも出品中")
+    result = evaluate(criteria, "冨岡義勇 UR 日輪バトルスラッシュ 胡蝶しのぶ")
+    assert result.is_adopted is False
+    assert result.exclusion_reason == "other_names"
+
+
+def test_other_name_inside_own_name_is_ignored():
+    """自分の名前の一部になっている名前は数えない。
+
+    「累に刻まれた剣士」には必ず「累」が含まれるので、
+    そのままだと自分自身のせいで落ちてしまう。
+    """
+    criteria = CardCriteria(
+        card_id="A01-046",
+        name="累に刻まれた剣士",
+        rarity="C",
+        is_parallel=False,
+        other_names=("累", "冨岡義勇"),
+    )
+    result = evaluate(criteria, "鬼滅の刃 日輪バトルスラッシュ カード C 累に刻まれた剣士")
+    assert result.is_adopted is True
+
+
+def test_two_rarities_in_title_is_dropped():
+    """レアリティが2種類書いてあれば複数枚とみなす。
+
+    1枚のカードのレアリティは1つしかない（本番データで248件）。
+    """
+    criteria = CardCriteria(
+        card_id="A01-012",
+        name="竈門炭治郎",
+        rarity="SR",
+        is_parallel=False,
+    )
+    result = evaluate(criteria, "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 SR R C")
+    assert result.is_adopted is False
+    assert result.exclusion_reason == "bulk"
+
+
+def test_single_rarity_is_kept():
+    """レアリティが1種類だけなら今までどおり採用する。"""
+    criteria = CardCriteria(
+        card_id="A01-012",
+        name="竈門炭治郎",
+        rarity="SR",
+        is_parallel=False,
+    )
+    result = evaluate(criteria, "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 SR")
     assert result.is_adopted is True

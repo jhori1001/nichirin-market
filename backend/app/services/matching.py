@@ -201,16 +201,36 @@ def evaluate(
         reasons.append("other_card")
         details["other_card_ids"] = sorted(other_ids)
 
-    # --- 減点: 他のキャラ名が複数並んでいる -----------------------------
+    # --- 減点: 他のカード名が入っている ---------------------------------
     #
-    # 「炭治郎 禰豆子 伊之助 善逸 義勇 しのぶ」のように、セットとも
-    # まとめとも書かずに複数枚を売る出品がある。1つなら「〜も出品中」等の
-    # 言及かもしれないが、2つ以上並んでいれば中身は複数枚とみなす。
-    others = [n for n in criteria.other_names if normalize.contains_name(haystack, n)]
+    # 「C 矢琶羽 朱紗丸」「UR 竈門炭治郎 嘴平伊之助」のように、セットとも
+    # まとめとも枚数とも書かずに複数枚を売る出品が多い。特に R・C・SR で目立つ。
+    # 以前は2つ以上並んだときだけ落としていたが、それだと2枚売りが素通りして
+    # 1枚ぶんの値段として相場に入っていた（本番データで124件）。1つでも落とす。
+    #
+    # ただし「累」は「累に刻まれた剣士」の一部でもある。自分の名前の一部に
+    # なっている名前は、別のカードを指しているとは限らないので数えない。
+    own_name = criteria.name or ""
+    others = sorted(
+        {
+            n
+            for n in criteria.other_names
+            if n not in own_name and normalize.contains_name(haystack, n)
+        }
+    )
     details["other_names_found"] = others[:6]
-    if len(others) >= 2:
+    if others:
         score += weight["other_names"]
         reasons.append("other_names")
+
+    # --- 減点: レアリティが2種類以上書いてある --------------------------
+    #
+    # 1枚のカードのレアリティは1つしかない。「竈門炭治郎 SR R C」のように
+    # 2種類以上並んでいれば、中身は複数枚（本番データで248件）。
+    if len(detected_rarities) >= 2 and "bulk" not in reasons:
+        score += weight["bulk"]
+        reasons.append("bulk")
+        details["multi_rarity"] = sorted(detected_rarities)
 
     # --- 加点: カード名 -------------------------------------------------
     if normalize.contains_name(haystack, criteria.name):

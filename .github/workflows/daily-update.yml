@@ -84,6 +84,12 @@ jobs:
         # 250件/日にすれば新規発生分を上回り、積み残しが実際に減っていく。
         run: python -m app.jobs.backfill_sold_dates --limit 250
 
+      # 判定ルールを変えても、検索結果に出てこなくなった売却済みは古い判定の
+      # まま残る。毎晩ここで全件を今のルールに揃えてから相場を計算する。
+      # ネットワークは使わず、保存済みのタイトルを見るだけなので数秒で終わる。
+      - name: 保存済みの出品の判定を付け直す
+        run: python -m app.jobs.rejudge_listings
+
       - name: Yahoo!フリマの出品を追跡して相場を計算
         run: python -m app.jobs.track_yahoo_flea
 
