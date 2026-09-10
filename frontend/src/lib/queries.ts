@@ -625,11 +625,17 @@ export async function getSales(
 
 // ---------------------------------------------------------------- 管理画面
 
-export async function getBatches(limit = 30): Promise<BatchOut[]> {
+export async function getBatches(limit = 30, name?: string): Promise<BatchOut[]> {
+  const values: unknown[] = [Math.min(200, Math.max(1, limit))];
+  let where = "";
+  if (name) {
+    where = "where name = $2";
+    values.push(name);
+  }
   return query<BatchOut>(
     `select id, name, status, started_at, finished_at, stats, error
-       from batches order by started_at desc limit $1`,
-    [Math.min(200, Math.max(1, limit))],
+       from batches ${where} order by started_at desc limit $1`,
+    values,
   );
 }
 

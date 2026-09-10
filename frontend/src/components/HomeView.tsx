@@ -354,7 +354,7 @@ export function HomeView({
               すべて見る
             </Link>
           </div>
-          <Marquee seconds={Math.max(40, parallels.length * 5)}>
+          <Marquee>
             {parallels.map((card) => (
               <Link key={card.id} href={cardHref(card)} className="flow-tile">
                 <CardArt card={card} showChips={false} />

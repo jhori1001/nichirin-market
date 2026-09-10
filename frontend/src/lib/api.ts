@@ -66,8 +66,8 @@ export function fetchSales(
   return attempt("出品・取引の明細", () => queries.getSales(identifier, options));
 }
 
-export function fetchBatches(limit = 30): Promise<ApiResult<BatchOut[]>> {
-  return attempt("バッチ履歴", () => queries.getBatches(limit));
+export function fetchBatches(limit = 30, name?: string): Promise<ApiResult<BatchOut[]>> {
+  return attempt("バッチ履歴", () => queries.getBatches(limit, name));
 }
 
 export function fetchLogs(options: {

@@ -2290,8 +2290,9 @@ th.num {
     transform: translateX(0);
   }
   to {
-    /* 複製ぶん（＝ちょうど半分）動いたら先頭に戻る。継ぎ目が見えない */
-    transform: translateX(calc(-50% - 6px));
+    /* 1コピーぶん（＋間隔）動いたら先頭に戻る。継ぎ目が見えない。
+       距離はコピーの実寸なので JS 側で入れている */
+    transform: translateX(var(--marquee-distance, -100%));
   }
 }
 
