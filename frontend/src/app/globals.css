@@ -780,7 +780,7 @@ th.num {
   grid-area: head;
 }
 
-.detail-hero .detail-art {
+.detail-art-col {
   grid-area: art;
 }
 
@@ -822,7 +822,7 @@ th.num {
   .detail-hero.landscape-hero {
     grid-template-columns: 360px minmax(0, 1fr);
   }
-  .detail-hero .detail-art {
+  .detail-art-col {
     /* 右側より背が低いので、高さの中央に置いて釣り合いを取る */
     align-self: center;
   }
@@ -2587,16 +2587,25 @@ th.num {
 
 /* ---------------- 買える場所への導線 ---------------- */
 
-/* 値段の一覧の一番上に置く、買いに行くボタン */
+/* カード画像の真下に置く、買いに行くボタン。
+   画像の列は狭いので、字と余白は詰めてある */
 .buy-btn {
   display: block;
-  margin-bottom: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  font-size: 14px;
+  margin-top: 8px;
+  padding: 9px 4px;
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 800;
   text-align: center;
+  letter-spacing: -0.02em;
   color: #fff;
+}
+
+@media (min-width: 560px) {
+  .buy-btn {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
 }
 
 .buy-btn.mercari {

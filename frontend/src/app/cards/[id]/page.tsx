@@ -138,7 +138,21 @@ export default async function CardDetailPage({
           </div>
         </div>
 
-        <CardArtLarge card={card} />
+        <div className="detail-art-col">
+          <CardArtLarge card={card} />
+          {/* 絵を見て「欲しい」と思った流れのまま買いに行けるよう、画像の真下に置く。
+              メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
+          {SITE.mercariAffiliateId ? (
+            <a
+              className="buy-btn mercari"
+              href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
+              target="_blank"
+              rel="sponsored nofollow noreferrer"
+            >
+              メルカリで探す
+            </a>
+          ) : null}
+        </div>
 
         <div className="detail-price">
           {/* 状態の切り替え。美品と傷ありで相場は別に集計している */}
@@ -294,18 +308,6 @@ export default async function CardDetailPage({
         出品・取引の内訳 <small>相場の根拠</small>
       </h2>
 
-      {/* 値段の一覧を見に来た人が、そのまま買いに行けるように一番上に置く。
-          メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
-      {SITE.mercariAffiliateId ? (
-        <a
-          className="buy-btn mercari"
-          href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
-          target="_blank"
-          rel="sponsored nofollow noreferrer"
-        >
-          メルカリで探す
-        </a>
-      ) : null}
 
       {salesRes.error ? (
         <ErrorBox error={salesRes.error} />
