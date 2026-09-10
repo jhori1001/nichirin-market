@@ -368,7 +368,7 @@ export function HomeView({
       <section className="rank-section">
         <div className="section-head accent-price">
           <h2 className="section-head-title">
-            総合カードランキング <small>平均取引価格の高い順</small>
+            総合カードランキング（バトル） <small>平均取引価格の高い順</small>
           </h2>
           <Link href="/cards?card_type=battle&sort=price_desc" className="section-more">
             すべて見る
@@ -389,7 +389,7 @@ export function HomeView({
       <section className="rank-section">
         <div className="section-head accent-price">
           <h2 className="section-head-title">
-            高額カード（サポート） <small>平均取引価格の高い順</small>
+            総合カードランキング（サポート） <small>平均取引価格の高い順</small>
           </h2>
           <Link href="/cards?card_type=support&sort=price_desc" className="section-more">
             すべて見る
