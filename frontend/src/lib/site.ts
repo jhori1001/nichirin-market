@@ -19,8 +19,8 @@ export const SITE = {
    * すべて済んだら true にする。ここ1か所で切り替わる。
    */
   isPublic: false,
-  /** 公開URL。OGPと canonical に使う。独自ドメインに変えたらここも変える */
-  url: "https://nichirin-market.vercel.app",
+  /** 公開URL。OGPと canonical に使う */
+  url: "https://kadosoba.com",
   /**
    * メルカリアンバサダーのアフィリエイトID。
    *
