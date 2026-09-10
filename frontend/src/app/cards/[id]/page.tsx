@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchCard, fetchPriceHistory, fetchSales } from "@/lib/api";
 import {
@@ -21,6 +22,39 @@ import { SalesTable } from "@/components/SalesTable";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
+
+/** 検索結果に出すタイトルと説明。カードごとに変える。 */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const res = await fetchCard(id);
+  const card = res.data;
+  if (!card) return { title: `カード | ${SITE.name}` };
+
+  const bits = [card.rarity, card.is_parallel ? "パラレル" : null, card.card_id].filter(Boolean);
+  const name = card.name ?? card.card_id ?? "カード";
+  const title = `${name}（${bits.join(" ")}）の相場・価格推移 | ${SITE.name}`;
+  const price = card.average_price;
+  const description = price
+    ? `${name} の平均取引価格は${price.toLocaleString("ja-JP")}円。`
+      + "Yahoo!フリマで実際に売れた価格を毎日記録し、値動きをグラフで見られます。"
+    : `${name} の相場と値動き。Yahoo!フリマで実際に売れた価格を毎日記録しています。`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/cards/${encodeURIComponent(card.card_id ?? id)}` },
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      images: card.image_front_url ? [{ url: card.image_front_url }] : undefined,
+    },
+  };
+}
 
 
 const RANGES: [string, string][] = [
@@ -111,6 +145,28 @@ export default async function CardDetailPage({
 
   return (
     <>
+      {/* 検索エンジンに階層を伝える。相場は「当サイトが売っている値段」では
+          ないので、商品や在庫の構造化データ（Product/Offer）は入れない。
+          入れると販売者だと誤解され、規約違反になりうる。 */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "ホーム", item: SITE.url },
+              { "@type": "ListItem", position: 2, name: "カード", item: `${SITE.url}/cards` },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: card.name ?? card.card_id ?? "カード",
+              },
+            ],
+          }),
+        }}
+      />
+
       <Link href="/cards" className="backlink">
         ← カード一覧
       </Link>

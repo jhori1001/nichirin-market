@@ -11,7 +11,15 @@ export const SITE = {
   owner: "わんころ",
   /** ドメインを取ったら info@example.com のような実アドレスに差し替える */
   email: "",
-  /** 公開URL。OGPと canonical に使う */
+  /**
+   * 検索エンジンに載せるかどうか。
+   *
+   * false のうちは robots.txt でも HTTPヘッダでも拒否する。
+   * 公開の準備（ドメイン・カード画像の権利・Basic認証の解除）が
+   * すべて済んだら true にする。ここ1か所で切り替わる。
+   */
+  isPublic: false,
+  /** 公開URL。OGPと canonical に使う。独自ドメインに変えたらここも変える */
   url: "https://nichirin-market.vercel.app",
   /**
    * メルカリアンバサダーのアフィリエイトID。

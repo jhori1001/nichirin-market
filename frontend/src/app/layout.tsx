@@ -5,13 +5,35 @@ import { Footer } from "@/components/Footer";
 import { HeaderSearch } from "@/components/HeaderSearch";
 import { SITE } from "@/lib/site";
 
+const DESCRIPTION =
+  "『鬼滅の刃 日輪バトルスラッシュ』のカード相場。出品価格ではなく実際に売れた価格を毎日記録し、"
+  + "カード別の値動きをグラフで確認できます。何件の取引をもとにした数字かも表示しています。";
+
 export const metadata: Metadata = {
+  // OGPやcanonicalの相対パスを絶対URLに直すための土台
+  metadataBase: new URL(SITE.url),
   title: {
     default: `${SITE.name}｜${SITE.tagline}`,
     template: `%s`,
   },
-  description:
-    "カードの取引価格を毎日記録し、値動きをグラフで確認できます。何件の取引をもとにした数字かも表示しています。",
+  description: DESCRIPTION,
+  // 公開の準備が済むまでは検索結果に出さない（robots.ts と二重にしている）
+  robots: SITE.isPublic ? undefined : { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    siteName: SITE.name,
+    locale: "ja_JP",
+    url: SITE.url,
+    title: `${SITE.name}｜${SITE.tagline}`,
+    description: DESCRIPTION,
+    images: [{ url: "/hero.jpg", width: 1600, height: 900, alt: SITE.name }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name}｜${SITE.tagline}`,
+    description: DESCRIPTION,
+    images: ["/hero.jpg"],
+  },
   appleWebApp: {
     capable: true,
     title: SITE.name,
