@@ -16,11 +16,15 @@ on:
         type: boolean
         required: false
         default: true
+      days:
+        description: "相場を何日ぶん計算し直すか（1日あたり約4分かかる）"
+        required: false
+        default: "1"
 
 jobs:
   rejudge:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
 
     defaults:
       run:
@@ -55,4 +59,4 @@ jobs:
       # 保存済みの出品から計算し直すだけ（数十秒）。
       - name: 相場を計算し直す
         if: ${{ inputs.dry_run == false }}
-        run: python -m app.jobs.recompute_prices --days 14
+        run: python -m app.jobs.recompute_prices --days ${{ inputs.days }}
