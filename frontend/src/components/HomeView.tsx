@@ -116,28 +116,28 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
   );
 }
 
-/** 「現在価格」＋金額＋変動率。 */
+/** 「現在価格」＋変動率。枠が146pxしかないので、ここは率だけにする。 */
 function RankPrice({
   label,
   price,
-  amount,
+  ratio,
 }: {
   label: string;
   price: number | null;
-  amount?: number | null;
+  ratio?: number | null;
 }) {
-  // 変動なし(0円)は出さない。ほとんどのカードが動かない日に
-  // 「0円」が並ぶと、肝心の動いたカードが埋もれるため。
-  const moved = amount != null && amount !== 0;
+  // 変動なし(0.0%)は出さない。ほとんどのカードが動かない日に
+  // 「0.0%」が並ぶと、肝心の動いたカードが埋もれるため。
+  const moved = ratio != null && ratio !== 0;
   return (
     <>
       <div className="rank-tile-label">{label}</div>
       <div className="rank-tile-row">
         <span className="rank-tile-price">{yen(price)}</span>
         {moved ? (
-          <span className={`rank-tile-delta ${amount > 0 ? "diff-up" : "diff-down"}`}>
-            {amount > 0 ? "+" : ""}
-            {yen(amount)}
+          <span className={`rank-tile-delta ${ratio > 0 ? "diff-up" : "diff-down"}`}>
+            {ratio > 0 ? "+" : ""}
+            {ratio.toFixed(1)}%
           </span>
         ) : null}
       </div>
@@ -222,7 +222,15 @@ function RankRow({ card, no }: { card: CardSummary; no: number }) {
           {moved ? (
             <span className={`rank-row-delta ${amount > 0 ? "diff-up" : "diff-down"}`}>
               （{amount > 0 ? "+" : ""}
-              {yen(amount)}）
+              {yen(amount)}
+              {card.diff_ratio != null ? (
+                <>
+                  {" "}
+                  {card.diff_ratio > 0 ? "+" : ""}
+                  {card.diff_ratio.toFixed(1)}%
+                </>
+              ) : null}
+              ）
             </span>
           ) : null}
         </div>
@@ -405,7 +413,7 @@ export function HomeView({
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <RankPrice label="現在価格" price={c.average_price} amount={c.diff_amount} />}
+        render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
       <RankCarousel
@@ -415,7 +423,7 @@ export function HomeView({
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <RankPrice label="現在価格" price={c.average_price} amount={c.diff_amount} />}
+        render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
       />
 
       {overall.length > 0 ? (
