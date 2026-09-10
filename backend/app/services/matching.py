@@ -71,6 +71,9 @@ NEGATION_WINDOW = 8
 # 「N枚」がこの数以上なら複数枚売りとみなす
 BULK_QUANTITY_THRESHOLD = 2
 
+# タイトルにレアリティが何種類並んだら複数枚とみなすか
+MULTI_RARITY_THRESHOLD = 3
+
 # UR / SR は誤検出しにくいので、レアリティ不一致の判定にはこの2つだけを使う
 HIGH_CONFIDENCE_RARITIES = frozenset({"UR", "SR"})
 
@@ -229,11 +232,13 @@ def evaluate(
         score += weight["other_names"]
         reasons.append("other_names")
 
-    # --- 減点: レアリティが2種類以上書いてある --------------------------
+    # --- 減点: レアリティが3種類以上書いてある --------------------------
     #
-    # 1枚のカードのレアリティは1つしかない。「竈門炭治郎 SR R C」のように
-    # 2種類以上並んでいれば、中身は複数枚（本番データで248件）。
-    if len(detected_rarities) >= 2 and "bulk" not in reasons:
+    # 1枚のカードのレアリティは1つしかないので、並んでいれば複数枚を疑える。
+    # ただし2種類だと、出品者がタグ代わりに書いただけの単品が巻き込まれた
+    # （「鬼滅の刃 SR UR 嘴平伊之助 カード」で1枚など）。
+    # 3種類以上並ぶものは実データでは全部まとめ売りだったので、そこで切る。
+    if len(detected_rarities) >= MULTI_RARITY_THRESHOLD and "bulk" not in reasons:
         score += weight["bulk"]
         reasons.append("bulk")
         details["multi_rarity"] = sorted(detected_rarities)

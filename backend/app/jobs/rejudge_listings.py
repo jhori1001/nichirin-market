@@ -45,6 +45,7 @@ def main() -> None:
         to_excluded = 0
         to_adopted = 0
         reasons: dict[str, int] = {}
+        flipped_in: list[str] = []
 
         for listing in listings:
             card = cards.get(listing.card_pk)
@@ -74,6 +75,11 @@ def main() -> None:
                 reasons[key] = reasons.get(key, 0) + 1
             elif not listing.is_adopted and verdict.is_adopted:
                 to_adopted += 1
+                if len(flipped_in) < 15:
+                    flipped_in.append(
+                        f"{card.card_id} {listing.exclusion_reason} "
+                        f"{listing.price}円 {(listing.title or '')[:60]}"
+                    )
 
             if not args.dry_run:
                 listing.match_score = verdict.score
@@ -89,6 +95,8 @@ def main() -> None:
         )
         for reason, count in sorted(reasons.items(), key=lambda x: -x[1]):
             logger.info("  採用→除外の内訳: %s %d件", reason, count)
+        for line in flipped_in:
+            logger.info("  除外→採用の例: %s", line)
 
         if args.dry_run:
             db.rollback()
