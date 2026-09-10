@@ -399,3 +399,59 @@ jobs:
           for cid, ra, pr, t in kept:
               print(f"  {cid} {ra:<2} {pr:>6}円 {t}")
           PY
+
+      - name: 相場の履歴と、R・Cの実際の値段
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              print("■ 日付ごとの相場（美品）")
+              for r in cx.execute(text("""
+                  select date, count(*) as cards,
+                         min(window_days) as w_min, max(window_days) as w_max,
+                         percentile_cont(0.5) within group (order by average_price)::int as med
+                    from daily_prices
+                   where condition_grade='mint' and average_price is not null
+                   group by date order by date
+              """)).all():
+                  print(f"  {r.date}  {r.cards:>3}枚  期間 {r.w_min}〜{r.w_max}日  中央値 {r.med}")
+
+              print()
+              print("■ 胡蝶しのぶ パラレル の相場（美品）")
+              for r in cx.execute(text("""
+                  select c.card_id, d.date, d.average_price, d.median_price,
+                         d.sample_count, d.window_days
+                    from daily_prices d join cards c on c.id = d.card_pk
+                   where c.name = '胡蝶しのぶ' and c.is_parallel
+                     and d.condition_grade='mint'
+                   order by c.card_id, d.date
+              """)).all():
+                  print(f"  {r.card_id} {r.date}  平均 {r.average_price}  中央値 {r.median_price}"
+                        f"  {r.sample_count}件  期間 {r.window_days}日")
+
+              print()
+              print("■ 胡蝶しのぶ パラレル の採用された成約（美品）")
+              for r in cx.execute(text("""
+                  select c.card_id, l.price, l.sold_at::date as d, l.sold_at_confirmed as ok,
+                         left(l.title, 56) as title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where c.name = '胡蝶しのぶ' and c.is_parallel
+                     and l.listing_status='sold' and l.is_adopted and l.condition_grade='mint'
+                   order by l.sold_at desc nulls last limit 25
+              """)).all():
+                  print(f"  {r.card_id} {str(r.d):<10} {'○' if r.ok else '×'} {r.price:>7}円 {r.title}")
+
+              print()
+              print("■ R・C で採用されている成約の値段（全部）")
+              for r in cx.execute(text("""
+                  select c.rarity, l.price, count(*) as n
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where l.is_adopted and c.rarity in ('R','C')
+                     and l.listing_status='sold'
+                   group by c.rarity, l.price order by c.rarity, l.price desc
+              """)).all():
+                  print(f"  {r.rarity:<2} {r.price:>6}円 × {r.n}")
+          PY
