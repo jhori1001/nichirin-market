@@ -311,9 +311,10 @@ function toSummary(
 }
 
 /**
- * `withLongTermChange` は1件ずつのカード詳細でだけ true にする。一覧の
- * 60枚ぶんまで7日・30日比較を毎回引くのは、一覧の表示には使わない情報の
- * ためにクラウドDBへの往復を増やすだけなので避けている。
+ * `withLongTermChange` を true にすると7日・30日の変動も出す。
+ * 追加のクエリは2本だけ（枚数によらず1回でまとめて引く）なので、
+ * その2つを画面に出すところ（詳細ページ・ホーム）では付けてよい。
+ * カード一覧のタイルは使わないので既定では引かない。
  */
 async function summarize(
   cards: CardRow[],
@@ -343,6 +344,8 @@ export type CardListParams = {
   /** true なら、値段が付いているカードだけを返す */
   has_price?: boolean;
   sort?: string;
+  /** 7日・30日の変動も出すか（クエリが2本増える） */
+  long_term?: boolean;
   page?: number;
   per_page?: number;
 };
@@ -409,7 +412,7 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
     );
   }
 
-  let items = await summarize(cards);
+  let items = await summarize(cards, params.long_term ?? false);
 
   if (PRICE_SORTS.has(sort)) {
     const valueOf = (item: CardSummary): number | null => {

@@ -18,7 +18,8 @@ const BATCH_STATUS_LABEL: Record<string, string> = {
 
 export default async function DashboardPage() {
   const [cardsRes, masterRes, batchRes] = await Promise.all([
-    fetchCards({ per_page: 200, sort: "card_id" }),
+    // タイルに7日・30日の変動を出すので long_term を付ける（クエリが2本増える）
+    fetchCards({ per_page: 200, sort: "card_id", long_term: true }),
     fetchMasterStatus(1),
     // 「最終更新」は毎日の追跡の結果を出す。手で流した別の処理まで拾うと、
     // それが失敗しただけでホームが「失敗」になってしまう
