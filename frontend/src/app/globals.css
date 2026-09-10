@@ -2591,7 +2591,7 @@ th.num {
    画像の列は狭いので、字と余白は詰めてある */
 .buy-btn {
   display: block;
-  margin-top: 8px;
+  margin-top: 6px;
   padding: 9px 4px;
   border-radius: 8px;
   font-size: 12px;
@@ -2610,6 +2610,10 @@ th.num {
 
 .buy-btn.mercari {
   background: #e2352b;
+}
+
+.buy-btn.yahoo {
+  background: #ff0033;
 }
 
 .buy-btn:active {

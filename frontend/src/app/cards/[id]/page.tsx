@@ -5,6 +5,7 @@ import {
   dateLabel,
   dayLabel,
   mercariSearchUrl,
+  yahooSearchUrl,
   num,
   pickCondition,
   searchKeyword,
@@ -152,6 +153,14 @@ export default async function CardDetailPage({
               メルカリで探す
             </a>
           ) : null}
+          <a
+            className="buy-btn yahoo"
+            href={yahooSearchUrl(keyword)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            フリマで探す
+          </a>
         </div>
 
         <div className="detail-price">
