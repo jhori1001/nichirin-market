@@ -455,3 +455,56 @@ jobs:
               """)).all():
                   print(f"  {r.rarity:<2} {r.price:>6}円 × {r.n}")
           PY
+
+      - name: レアリティ別に、いま何を表示しているか
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              print("■ レアリティ別（美品・最新日）")
+              rows = cx.execute(text("""
+                  with latest as (
+                    select card_pk, max(date) as d from daily_prices
+                     where condition_grade='mint' group by card_pk
+                  )
+                  select c.rarity, c.card_id, c.name, c.is_parallel,
+                         p.average_price, p.sample_count, p.lowest_asking_price, p.asking_count
+                    from cards c
+                    left join latest l on l.card_pk = c.id
+                    left join daily_prices p
+                      on p.card_pk = c.id and p.date = l.d and p.condition_grade='mint'
+                   where c.is_active
+                   order by c.rarity, c.card_id
+              """)).all()
+
+              per = {}
+              for r in rows:
+                  d = per.setdefault(r.rarity or "-", {"n": 0, "sold": 0, "askonly": 0, "none": 0})
+                  d["n"] += 1
+                  if r.average_price is not None:
+                      d["sold"] += 1
+                  elif r.lowest_asking_price is not None:
+                      d["askonly"] += 1
+                  else:
+                      d["none"] += 1
+
+              print("  レア 枚数 / 成約から出せる / 販売中しかない / どちらも無い")
+              for k in ("UR", "SR", "R", "C", "-"):
+                  if k not in per:
+                      continue
+                  d = per[k]
+                  print(f"  {k:<3} {d['n']:>3} / {d['sold']:>3} / {d['askonly']:>3} / {d['none']:>3}")
+
+              print()
+              print("■ SR・R・C の1枚ずつ（成約の平均 / 販売中の最安）")
+              for r in rows:
+                  if r.rarity not in ("SR", "R", "C"):
+                      continue
+                  par = "P" if r.is_parallel else " "
+                  print(f"  {r.card_id} {r.rarity:<2}{par} {r.name[:8]:<9} "
+                        f"成約 {str(r.average_price or '—'):>7} ({r.sample_count or 0}件) / "
+                        f"販売中 {str(r.lowest_asking_price or '—'):>7} ({r.asking_count or 0}件)")
+          PY
