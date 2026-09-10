@@ -295,3 +295,29 @@ jobs:
                       print(f"  {code:<7} {r.n:>4}件  中央値 {r.med:>7}  平均 {r.avg:>7}")
                   print()
           PY
+
+      - name: R・C・SRで採用されているものの中身
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          sql = """
+          select c.card_id, c.rarity, c.name, l.price, l.listing_status,
+                 l.match_score, left(l.title, 70) as title
+            from sale_listings l join cards c on c.id = l.card_pk
+           where l.is_adopted
+             and c.rarity = any(:rares)
+           order by c.rarity, l.price desc
+           limit :lim
+          """
+          with eng.connect() as cx:
+              for rares, lim, name in ((["R", "C"], 60, "R・C"), (["SR"], 40, "SR")):
+                  rows = cx.execute(text(sql).bindparams(rares=rares, lim=lim)).all()
+                  print(f"■ {name} で採用されている出品（高い順・上限{lim}）: {len(rows)}件")
+                  for r in rows:
+                      print(f"  {r.card_id} {r.rarity:<2} {r.price:>7}円 "
+                            f"{r.listing_status:<5} {r.match_score:>3}点 {r.name} | {r.title}")
+                  print()
+          PY
