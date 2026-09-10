@@ -42,6 +42,7 @@ export const EXCLUSION_LABEL: Record<string, string> = {
   bulk: "まとめ売り",
   complete: "コンプリート",
   deck: "デッキ・おまけ",
+  promo: "ロケテスト・プロモ",
   other_card: "別カード混在",
   other_names: "複数キャラまとめ",
   parallel_mismatch: "パラレル区分ちがい",

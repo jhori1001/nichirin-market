@@ -389,17 +389,26 @@ export function HomeView({
       </section>
 
 
-      <RankCarousel
-        title="高額カード（サポート）"
-        note="平均取引価格 ／ 成約が無いカードは販売中の最安"
-        accent="price"
-        moreHref="/cards?card_type=support&sort=price_desc"
-        cards={topSupport}
-        emptyText="サポートカードの価格データがまだありません。"
-        render={(c) => (
-          <RankPrice label={priceLabel(c)} price={priceOf(c)} ratio={c.diff_ratio} />
+      <section className="rank-section">
+        <div className="section-head accent-price">
+          <h2 className="section-head-title">
+            高額カード（サポート） <small>平均取引価格の高い順</small>
+          </h2>
+          <Link href="/cards?card_type=support&sort=price_desc" className="section-more">
+            すべて見る
+          </Link>
+        </div>
+        {topSupport.length === 0 ? (
+          <div className="empty">サポートカードの価格データがまだありません。</div>
+        ) : (
+          <Carousel variant="snap-one">
+            {topSupport.map((card) => (
+              <BigTile key={card.id} card={card} points={histories[card.id]} />
+            ))}
+          </Carousel>
         )}
-      />
+      </section>
+
 
       <RankCarousel
         title="値上がり"

@@ -68,8 +68,11 @@ export default async function DashboardPage() {
   // 縦の総合ランキング。バトルとサポートを混ぜた通しの順位
   const overall = [...priced].sort(byPrice).slice(0, 15);
 
-  // グラフを出すのは高額カード（バトル）だけなので、その分だけまとめて取る
-  const historyRes = await fetchMiniHistories(topBattle.map((c) => c.id), 30);
+  // グラフを出すのは高額カード（バトル・サポート）だけなので、その分だけまとめて取る
+  const historyRes = await fetchMiniHistories(
+    [...new Set([...topBattle, ...topSupport].map((c) => c.id))],
+    30,
+  );
 
   const master = masterRes.data;
   const lastBatch = batchRes.data?.[0] ?? null;

@@ -252,3 +252,32 @@ def test_single_rarity_is_kept():
     )
     result = evaluate(criteria, "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 SR")
     assert result.is_adopted is True
+
+
+def test_locotest_promo_is_dropped():
+    """ロケテスト限定の別刷りは落とす。
+
+    番号もレアリティも通常版と同じだが、値段の桁が違う
+    （SR 冨岡義勇で通常 1,000円前後に対して 49,800円）。
+    """
+    criteria = CardCriteria(
+        card_id="A01-016",
+        name="冨岡義勇",
+        rarity="SR",
+        is_parallel=False,
+    )
+    result = evaluate(criteria, "冨岡義勇 日輪バトルスラッシュ SR 鬼滅の刃 ロケテスト プロモ")
+    assert result.is_adopted is False
+    assert result.exclusion_reason == "promo"
+
+
+def test_normal_sr_is_kept():
+    """通常のSRは今までどおり採用する。"""
+    criteria = CardCriteria(
+        card_id="A01-016",
+        name="冨岡義勇",
+        rarity="SR",
+        is_parallel=False,
+    )
+    result = evaluate(criteria, "鬼滅の刃 日輪バトルスラッシュ 冨岡義勇 SR 初版")
+    assert result.is_adopted is True

@@ -28,6 +28,7 @@ DEFAULT_WEIGHTS: dict[str, int] = {
     "image": 20,
     "set": -50,
     "bulk": -50,
+    "promo": -100,
     "complete": -50,
     "deck": -30,
     "other_card_id": -100,
@@ -46,6 +47,10 @@ NEGATIVE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "bulk": ("まとめ", "まとめ売り", "一括", "大量", "詰め合わせ"),
     "complete": ("コンプ", "コンプリート", "フルコンプ", "全種", "揃い"),
     "deck": ("デッキ", "おまけ", "付属", "特典", "抱き合わせ"),
+    # ロケテスト（先行体験会）で配られた別刷り。番号もレアリティも通常版と
+    # 同じだが枚数が桁違いに少なく、値段も桁が違う（SR 冨岡義勇で
+    # 通常 1,000円前後に対して 49,800円）。同じカードとして混ぜられない。
+    "promo": ("ロケテスト", "ロケテ", "プロモ", "PROMO", "先行配布"),
 }
 
 # 直後にこれが続く場合は「否定」とみなして減点しない。
@@ -75,6 +80,7 @@ REASON_PRIORITY = (
     "other_names",
     "parallel_mismatch",
     "rarity_mismatch",
+    "promo",
     "complete",
     "set",
     "bulk",
