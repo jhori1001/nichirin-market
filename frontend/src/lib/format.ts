@@ -85,11 +85,6 @@ export function searchKeyword(card: { name: string | null; rarity: string | null
   return [card.name ?? "", card.rarity ?? ""].filter(Boolean).join(" ");
 }
 
-/** Yahoo!フリマの検索結果。 */
-export function yahooSearchUrl(keyword: string): string {
-  return `https://paypayfleamarket.yahoo.co.jp/search/${encodeURIComponent(keyword)}`;
-}
-
 /**
  * メルカリの検索結果。アフィリエイトIDが設定されていれば付ける。
  *

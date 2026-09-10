@@ -2587,31 +2587,16 @@ th.num {
 
 /* ---------------- 買える場所への導線 ---------------- */
 
-.buy-links {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-@media (min-width: 560px) {
-  .buy-links {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  }
-}
-
+/* 値段の一覧の一番上に置く、買いに行くボタン */
 .buy-btn {
   display: block;
-  padding: 11px 12px;
+  margin-bottom: 12px;
+  padding: 12px;
   border-radius: 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
   text-align: center;
   color: #fff;
-}
-
-/* サービスごとの色。押す前にどこへ行くか分かるように */
-.buy-btn.yahoo {
-  background: #ff0033;
 }
 
 .buy-btn.mercari {
@@ -2620,12 +2605,4 @@ th.num {
 
 .buy-btn:active {
   opacity: 0.85;
-}
-
-/* 広告であることの表示。ステマ規制で必須なので、リンクのすぐ下に置く */
-.buy-note {
-  margin: 8px 0 0;
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--text-faint);
 }

@@ -8,7 +8,6 @@ import {
   num,
   pickCondition,
   searchKeyword,
-  yahooSearchUrl,
   yen,
 } from "@/lib/format";
 import { SITE } from "@/lib/site";
@@ -203,34 +202,6 @@ export default async function CardDetailPage({
 
           </div>
 
-          {/* 買える場所への導線。メルカリは個別の出品を追いかけていないので、
-              飛べるのは検索結果まで。アフィリエイトIDが未設定なら出さない。 */}
-          <div className="buy-links">
-            <a
-              className="buy-btn yahoo"
-              href={yahooSearchUrl(keyword)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Yahoo!フリマで探す
-            </a>
-            {SITE.mercariAffiliateId ? (
-              <a
-                className="buy-btn mercari"
-                href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
-                target="_blank"
-                rel="sponsored nofollow noreferrer"
-              >
-                メルカリで探す
-              </a>
-            ) : null}
-          </div>
-          {SITE.mercariAffiliateId ? (
-            <p className="buy-note">
-              「メルカリで探す」は広告（アフィリエイト）リンクです。
-              押して購入されると当サイトに紹介料が入ります。値段は変わりません。
-            </p>
-          ) : null}
         </div>
 
         {/* グラフは独立させる。スマホでは [画像｜価格] の下に全幅で置き、
@@ -322,6 +293,19 @@ export default async function CardDetailPage({
       <h2 className="section-title">
         出品・取引の内訳 <small>相場の根拠</small>
       </h2>
+
+      {/* 値段の一覧を見に来た人が、そのまま買いに行けるように一番上に置く。
+          メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
+      {SITE.mercariAffiliateId ? (
+        <a
+          className="buy-btn mercari"
+          href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
+          target="_blank"
+          rel="sponsored nofollow noreferrer"
+        >
+          メルカリで探す
+        </a>
+      ) : null}
 
       {salesRes.error ? (
         <ErrorBox error={salesRes.error} />
