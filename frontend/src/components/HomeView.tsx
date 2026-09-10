@@ -28,7 +28,7 @@ function change7(card: CardSummary): number | null {
   return shownCondition(card)?.change_7d_amount ?? null;
 }
 
-/** 増減を「+1,000円 +8.0%」の形で出す。値が無ければ「—」。 */
+/** 増減を「+1,000円」の形で出す。値が無ければ「—」。 */
 function Change({ amount, ratio }: { amount: number | null; ratio: number | null }) {
   if (amount === null || ratio === null) return <span className="diff-none">—</span>;
   const cls = amount > 0 ? "diff-up" : amount < 0 ? "diff-down" : "diff-none";
@@ -38,10 +38,6 @@ function Change({ amount, ratio }: { amount: number | null; ratio: number | null
       <span className="stat-mini-value">
         {sign}
         {yen(amount)}
-      </span>
-      <span className="stat-mini-pct">
-        {sign}
-        {ratio.toFixed(1)}%
       </span>
     </span>
   );
@@ -124,24 +120,24 @@ function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] })
 function RankPrice({
   label,
   price,
-  ratio,
+  amount,
 }: {
   label: string;
   price: number | null;
-  ratio?: number | null;
+  amount?: number | null;
 }) {
-  // 変動なし(0.0%)は出さない。ほとんどのカードが動かない日に
-  // 「0.0%」が並ぶと、肝心の動いたカードが埋もれるため。
-  const moved = ratio != null && ratio !== 0;
+  // 変動なし(0円)は出さない。ほとんどのカードが動かない日に
+  // 「0円」が並ぶと、肝心の動いたカードが埋もれるため。
+  const moved = amount != null && amount !== 0;
   return (
     <>
       <div className="rank-tile-label">{label}</div>
       <div className="rank-tile-row">
         <span className="rank-tile-price">{yen(price)}</span>
         {moved ? (
-          <span className={`rank-tile-delta ${ratio > 0 ? "diff-up" : "diff-down"}`}>
-            {ratio > 0 ? "+" : ""}
-            {ratio.toFixed(1)}%
+          <span className={`rank-tile-delta ${amount > 0 ? "diff-up" : "diff-down"}`}>
+            {amount > 0 ? "+" : ""}
+            {yen(amount)}
           </span>
         ) : null}
       </div>
@@ -209,8 +205,8 @@ function RankCarousel({
 /** 1行ぶんの縦ランキング。画像・名前・価格・前日比・7日前を並べる。 */
 function RankRow({ card, no }: { card: CardSummary; no: number }) {
   const price = priceOf(card);
-  const ratio = card.diff_ratio;
-  const moved = ratio != null && ratio !== 0;
+  const amount = card.diff_amount;
+  const moved = amount != null && amount !== 0;
   const before7 = price !== null && change7(card) !== null ? price - (change7(card) as number) : null;
 
   return (
@@ -224,9 +220,9 @@ function RankRow({ card, no }: { card: CardSummary; no: number }) {
         <div className="rank-row-price">
           {yen(price)}
           {moved ? (
-            <span className={`rank-row-delta ${ratio > 0 ? "diff-up" : "diff-down"}`}>
-              （{ratio > 0 ? "+" : ""}
-              {yen(card.diff_amount)}）
+            <span className={`rank-row-delta ${amount > 0 ? "diff-up" : "diff-down"}`}>
+              （{amount > 0 ? "+" : ""}
+              {yen(amount)}）
             </span>
           ) : null}
         </div>
@@ -409,7 +405,7 @@ export function HomeView({
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
+        render={(c) => <RankPrice label="現在価格" price={c.average_price} amount={c.diff_amount} />}
       />
 
       <RankCarousel
@@ -419,7 +415,7 @@ export function HomeView({
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
+        render={(c) => <RankPrice label="現在価格" price={c.average_price} amount={c.diff_amount} />}
       />
 
       {overall.length > 0 ? (

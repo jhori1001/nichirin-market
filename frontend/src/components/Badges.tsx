@@ -51,10 +51,6 @@ export function MiniChange({ amount, ratio }: { amount: number | null; ratio: nu
         {sign}
         {yen(amount)}
       </span>
-      <span className="stat-mini-pct">
-        {sign}
-        {ratio.toFixed(1)}%
-      </span>
     </span>
   );
 }
@@ -74,12 +70,10 @@ export function DiffCell({
   }
   const cls = amount > 0 ? "diff-up" : amount < 0 ? "diff-down" : "diff-none";
   const sign = amount > 0 ? "+" : "";
-  // API 側の diff_label と表記を揃えるため、小数第1位まで必ず出す（20 ではなく 20.0）
   return (
     <span className={cls}>
       {sign}
-      {yen(amount)} ({sign}
-      {ratio.toFixed(1)}%)
+      {yen(amount)}
     </span>
   );
 }
