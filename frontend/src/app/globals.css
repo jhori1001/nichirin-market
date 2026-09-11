@@ -3162,3 +3162,135 @@ th.num {
   background: var(--accent-soft);
   color: var(--accent-dark);
 }
+
+/* ========== 画像を大きく見る ========== */
+
+/* 画像そのものを押せるようにする。ボタンの飾りは全部消す */
+.art-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  position: relative;
+}
+
+.art-open-hint {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 12px 16px;
+  background: rgba(12, 12, 16, 0.93);
+  /* 端末の切り欠きに文字が隠れないように */
+  padding-top: max(48px, env(safe-area-inset-top));
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox-body {
+  max-width: 100%;
+  /* 下の切り替えと説明のぶんを残す */
+  max-height: 76vh;
+  overflow: auto;
+  /* 指ではみ出したぶんを動かす。ページ全体は動かさない */
+  overscroll-behavior: contain;
+}
+
+.lightbox-art {
+  position: relative;
+  container-type: inline-size;
+  line-height: 0;
+  cursor: zoom-in;
+}
+
+.lightbox-art img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 76vh;
+  border-radius: 8px;
+}
+
+/* もう一度押したとき。枠の倍の幅にして、はみ出したぶんは動かして読む */
+.lightbox-body.zoomed {
+  width: 100%;
+}
+
+.lightbox-body.zoomed .lightbox-art {
+  width: 200%;
+  cursor: zoom-out;
+}
+
+.lightbox-body.zoomed .lightbox-art img {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.lightbox-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(320px, 100%);
+}
+
+.lightbox-sides {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+.lightbox-sides button {
+  flex: 1;
+  padding: 8px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lightbox-sides button.current {
+  border-color: #fff;
+  background: #fff;
+  color: var(--text);
+}
+
+.lightbox-hint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  font-weight: 700;
+}

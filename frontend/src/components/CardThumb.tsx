@@ -22,7 +22,7 @@ type ThumbCard = Pick<
 const WATERMARK = "KADOSOBA";
 
 /** 斜めに重ねる文字。画像そのものは変えず、上に載せているだけ。 */
-function Watermark() {
+export function Watermark() {
   if (!WATERMARK) return null;
   // 読み上げにも検索にも渡らないようにする（カード名ではないため）
   return (
