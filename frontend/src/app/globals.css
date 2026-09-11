@@ -1370,6 +1370,13 @@ th.num {
   scroll-padding-left: 2px;
 }
 
+/* 掴んで引っぱっている間だけ吸い付きを切る。
+   付けたままだとブラウザが定位置へ戻そうとして、指の動きと喧嘩する */
+.rank-carousel.dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+
 .rank-tile-art {
   position: relative;
 }

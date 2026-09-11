@@ -34,6 +34,7 @@ export function Carousel({
   // スライドさせたあとの指離しでリンクを開かないようにするための印
   const moved = useRef(false);
   const clearTimer = useRef<number | null>(null);
+  const frame = useRef<number | null>(null);
 
   function update() {
     const el = ref.current;
@@ -41,6 +42,15 @@ export function Carousel({
     // 端数の丸めでボタンが消えないよう、1pxの余裕を見る
     setAtStart(el.scrollLeft <= 1);
     setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
+  }
+
+  /** スクロール中に毎回状態を更新すると重いので、1フレームに1回にまとめる。 */
+  function updateSoon() {
+    if (frame.current !== null) return;
+    frame.current = window.requestAnimationFrame(() => {
+      frame.current = null;
+      update();
+    });
   }
 
   useEffect(() => {
@@ -52,6 +62,7 @@ export function Carousel({
     return () => {
       observer.disconnect();
       if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+      if (frame.current !== null) window.cancelAnimationFrame(frame.current);
     };
   }, []);
 
@@ -89,6 +100,9 @@ export function Carousel({
       dragging.current = true;
       moved.current = true;
       el.setPointerCapture(e.pointerId);
+      // 引っぱっている間は吸い付きを切る。付けたままだとブラウザが
+      // 定位置へ戻そうとして、指の動きと喧嘩してカクつく。
+      el.classList.add("dragging");
     }
     el.scrollLeft = startScroll.current - dx;
   }
@@ -100,6 +114,8 @@ export function Carousel({
     if (!dragging.current) return;
     dragging.current = false;
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    // 離した時点で吸い付きを戻す。いちばん近い1枚へ滑らかに寄る
+    el.classList.remove("dragging");
 
     // 指を離した直後の click を1回だけ止めたい。
     // ただしドラッグが並びの外で終わると click 自体が飛んでこないので、
@@ -125,7 +141,7 @@ export function Carousel({
       <div
         className={`rank-carousel ${variant ?? ""}`}
         ref={ref}
-        onScroll={update}
+        onScroll={updateSoon}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
