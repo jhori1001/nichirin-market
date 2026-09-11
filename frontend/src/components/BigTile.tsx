@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { num, yen } from "@/lib/format";
+import type { CardSummary, PricePoint } from "@/lib/types";
+import { CardArt } from "@/components/CardThumb";
+import { PriceChart } from "@/components/PriceChart";
+
+export const cardHref = (card: CardSummary) =>
+  `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
+
+/** 相場を出している状態（美品、無ければすべて）の行。 */
+export function shownCondition(card: CardSummary) {
+  return (
+    card.conditions.find((x) => x.grade === "mint" && x.average_price !== null) ??
+    card.conditions.find((x) => x.grade === "all") ??
+    null
+  );
+}
+
+/** 増減を「+1,000円」の形で出す。値が無ければ「—」。 */
+function Change({ amount, ratio }: { amount: number | null; ratio: number | null }) {
+  if (amount === null || ratio === null) return <span className="diff-none">—</span>;
+  const cls = amount > 0 ? "diff-up" : amount < 0 ? "diff-down" : "diff-none";
+  const sign = amount > 0 ? "+" : "";
+  return (
+    <span className={cls}>
+      <span className="stat-mini-value">
+        {sign}
+        {yen(amount)}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * 詳細ページの上段と同じ形をした、大きめのタイル。
+ *
+ * ホームの総合カードランキングで横に並べるほか、ランキングのページでも
+ * そのまま格子に並べて使う。どちらも「カードの絵・相場・グラフ」が
+ * 一枚に収まっている必要があるので、同じ部品を共有する。
+ */
+export function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] }) {
+  const cond = shownCondition(card);
+  const hasSold = card.average_price !== null;
+
+  return (
+    <div className="big-tile">
+      {/* ページを移るのは「詳細を見る」だけ。画像や数字を触っただけでは移らない
+          （横にスライドさせようとして画像を掴むと飛んでしまうため） */}
+      <div className="big-tile-head">
+      {/* 詳細ページと同じ並びで、名前を先に置く */}
+      <div className="big-tile-name">{card.name ?? "（名称未入力）"}</div>
+      <div className="chip-row big-tile-chips">
+        <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
+        {card.rarity ? (
+          <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>{card.rarity}</span>
+        ) : null}
+        {card.is_parallel ? <span className="badge badge-parallel">パラレル</span> : null}
+      </div>
+
+      <div className="big-tile-body">
+        <div className="big-tile-art">
+          <CardArt card={card} showChips={false} />
+        </div>
+
+        <div className="panel big-tile-panel">
+          <div className="stat-label">平均取引価格</div>
+          <div className="price-hero">{hasSold ? yen(card.average_price) : "—"}</div>
+          <div className="big-tile-diff">
+            <Change amount={card.diff_amount} ratio={card.diff_ratio} />
+          </div>
+          <div className="stat-mini-row">
+            <div className="stat-mini-item">
+              <span className="stat-mini-label">データ数</span>
+              <span className="stat-mini-value">{num(card.sample_count ?? 0)}件</span>
+            </div>
+            <div className="stat-mini-item">
+              <span className="stat-mini-label">7日間</span>
+              <Change
+                amount={cond?.change_7d_amount ?? null}
+                ratio={cond?.change_7d_ratio ?? null}
+              />
+            </div>
+            <div className="stat-mini-item">
+              <span className="stat-mini-label">30日間</span>
+              <Change
+                amount={cond?.change_30d_amount ?? null}
+                ratio={cond?.change_30d_ratio ?? null}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      {points && points.length >= 2 ? (
+        // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
+        // 細かく見たい人は「詳細を見る」から詳細ページへ。
+        <div className="big-tile-chart panel">
+          <PriceChart points={points} showLegend={false} />
+        </div>
+      ) : null}
+
+      <Link href={cardHref(card)} className="big-tile-more">
+        詳細を見る <span aria-hidden="true">→</span>
+      </Link>
+    </div>
+  );
+}

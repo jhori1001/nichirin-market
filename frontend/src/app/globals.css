@@ -2616,8 +2616,14 @@ th.num {
 
 /* カード画像の真下に置く、買いに行くボタン。
    画像の列は狭いので、字と余白は詰めてある */
+/* 買いに行くボタン。2つを縦に積んで、カードの絵のすぐ下に置く。
+   止まっていると背景に紛れるので、光を一定の間隔で走らせて気付かせる。 */
 .buy-btn {
   display: block;
+  position: relative;
+  overflow: hidden;
+  /* 中の光（::after）を外に出さないため、重なりの土台を作る */
+  isolation: isolate;
   margin-top: 6px;
   padding: 9px 4px;
   border-radius: 8px;
@@ -2626,6 +2632,61 @@ th.num {
   text-align: center;
   letter-spacing: -0.02em;
   color: #fff;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* 斜めの光の帯。ボタンの外から入って外へ抜ける */
+.buy-btn::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -60%;
+  width: 40%;
+  height: 220%;
+  transform: rotate(18deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: buy-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 2つ同時に光ると点滅に見えるので、下のボタンは遅らせて交互に走らせる */
+.buy-btn.yahoo::after {
+  animation-delay: 1.8s;
+}
+
+@keyframes buy-shine {
+  /* 光っている時間は全体の3割ほど。残りは止めて、うるさくしない */
+  0% {
+    left: -60%;
+  }
+  32%,
+  100% {
+    left: 130%;
+  }
+}
+
+@media (hover: hover) {
+  .buy-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* 動きを減らす設定の端末では光らせない */
+@media (prefers-reduced-motion: reduce) {
+  .buy-btn::after {
+    animation: none;
+  }
+  .buy-btn {
+    transition: none;
+  }
 }
 
 @media (min-width: 560px) {
@@ -2645,4 +2706,87 @@ th.num {
 
 .buy-btn:active {
   opacity: 0.85;
+}
+
+/* ========== ランキングのページ ========== */
+
+/* 種別の切り替え。押している側だけ色を塗り、残りは枠だけにする */
+.rank-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.rank-tab {
+  padding: 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.rank-tab.current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* ホームの横スクロールと同じタイルを、こちらでは格子に並べる。
+   タイル自体は横並び用に幅が固定されているので、ここで解いておく */
+.big-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 760px) {
+  .big-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .big-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.big-grid .big-tile {
+  width: auto;
+}
+
+.big-grid-item {
+  position: relative;
+}
+
+/* 順位はタイルの左上に重ねる。横スクロールのときと同じ見た目 */
+.big-grid-no {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  z-index: 1;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(28, 29, 34, 0.85);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.big-grid-no.medal-1 {
+  background: linear-gradient(140deg, #e8b64a, #c8921f);
+}
+.big-grid-no.medal-2 {
+  background: linear-gradient(140deg, #b9bec9, #8d939f);
+}
+.big-grid-no.medal-3 {
+  background: linear-gradient(140deg, #cf9264, #a76c42);
 }
