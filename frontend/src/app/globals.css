@@ -2795,16 +2795,68 @@ th.num {
 
 /* ホームの横スクロールと同じタイルを、こちらでは格子に並べる。
    タイル自体は横並び用に幅が固定されているので、ここで解いておく */
+/* 横は2枚。3枚並べると1枚あたりが細くなり、グラフが潰れる */
 .big-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
-/* 横は2枚まで。3枚並べると1枚あたりが細くなり、グラフが潰れる */
-@media (min-width: 720px) {
+/* スマホも2枚並べる。ただし1枚の幅が半分になるので、
+   中身は「絵の下に相場」の縦並びに組み替えて、字も一段落とす。
+   画面が広いときの形（絵が左、相場が右）のままだと、
+   相場の枠が指1本ぶんの幅しか残らない。 */
+@media (max-width: 719px) {
   .big-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .big-grid .big-tile-body {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .big-grid .big-tile-name {
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .big-grid .big-tile-chips {
+    margin-bottom: 6px;
+    gap: 3px;
+  }
+  .big-grid .big-tile-chips .badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+  .big-grid .big-tile-panel {
+    padding: 9px 9px 8px;
+  }
+  .big-grid .big-tile .price-hero {
+    font-size: 19px;
+  }
+  .big-grid .big-tile-diff {
+    font-size: 12px;
+  }
+  .big-grid .big-tile .stat-mini-value {
+    font-size: 11.5px;
+  }
+  .big-grid .big-tile-chart {
+    margin-top: 8px;
+    padding: 8px 6px 2px;
+  }
+  .big-grid .big-tile-chart .chart-box {
+    height: 120px;
+  }
+  .big-grid .big-tile-more {
+    margin-top: 8px;
+    padding: 9px 4px;
+    font-size: 12px;
+  }
+  /* 間隔が狭いので、順位の丸を隣のタイルへはみ出させない */
+  .big-grid-no {
+    top: -3px;
+    left: -3px;
+    min-width: 19px;
+    height: 19px;
+    font-size: 11px;
   }
 }
 
