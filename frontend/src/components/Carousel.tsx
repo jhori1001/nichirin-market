@@ -28,6 +28,8 @@ export function Carousel({
   // 押した位置と、そのときのスクロール量
   const startX = useRef(0);
   const startScroll = useRef(0);
+  // 押しているだけの状態と、実際に動かしている状態は分ける
+  const pressed = useRef(false);
   const dragging = useRef(false);
   // スライドさせたあとの指離しでリンクを開かないようにするための印
   const moved = useRef(false);
@@ -67,24 +69,35 @@ export function Carousel({
     const el = ref.current;
     if (!el) return;
     if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
-    dragging.current = true;
+    // ここではまだ掴まない。押しただけの状態を覚えておく
+    pressed.current = true;
+    dragging.current = false;
     moved.current = false;
     startX.current = e.clientX;
     startScroll.current = el.scrollLeft;
-    el.setPointerCapture(e.pointerId);
   }
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     const el = ref.current;
-    if (!dragging.current || !el) return;
+    if (!pressed.current || !el) return;
     const dx = e.clientX - startX.current;
-    if (Math.abs(dx) > DRAG_THRESHOLD) moved.current = true;
+
+    // 実際に動かし始めてから掴む。押した瞬間に掴むと、離したときの
+    // クリックが中のボタンに届かなくなる（「詳細を見る」が効かなくなった）。
+    if (!dragging.current) {
+      if (Math.abs(dx) <= DRAG_THRESHOLD) return;
+      dragging.current = true;
+      moved.current = true;
+      el.setPointerCapture(e.pointerId);
+    }
     el.scrollLeft = startScroll.current - dx;
   }
 
   function endDrag(e: React.PointerEvent<HTMLDivElement>) {
     const el = ref.current;
-    if (!dragging.current || !el) return;
+    if (!pressed.current || !el) return;
+    pressed.current = false;
+    if (!dragging.current) return;
     dragging.current = false;
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
 
