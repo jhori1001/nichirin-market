@@ -1792,15 +1792,33 @@ th.num {
   gap: 10px;
 }
 
+/* 画面が広いときは3つを1行に並べ、選択肢は文字の幅ぶんだけにする。
+   スマホと同じように横いっぱいへ広げると、1つが200px近い面になって、
+   押す場所というより色の帯に見えてしまう。 */
 @media (min-width: 720px) {
   .table-filters {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 10px;
   }
-  /* 並び順と下段は横幅いっぱいに使う */
-  .filter-row.wide,
+  .filter-row {
+    display: inline-flex;
+    width: auto;
+    gap: 8px;
+  }
+  .filter-row .segmented {
+    width: auto;
+  }
+  .filter-row .segmented button {
+    flex: 0 0 auto;
+    padding: 6px 14px;
+    font-size: 12.5px;
+  }
+  /* 件数と「除外したものも表示」は、絞り込みの下に1行で置く */
   .filter-foot {
-    grid-column: 1 / -1;
+    flex: 1 0 100%;
   }
 }
 
