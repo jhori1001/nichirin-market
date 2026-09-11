@@ -98,10 +98,10 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
         </button>
       </div>
 
-      {/* 絵の上も含めて、どこを押しても閉じる。
-          下の切り替えボタンだけは、押しても閉じないように止めている。 */}
+      {/* カードの外（この枠の余白）を押したら閉じる。
+          止めるのは絵の上と、下の切り替えボタンだけ。 */}
       <div className="lightbox-body">
-        <div className="lightbox-art">
+        <div className="lightbox-art" onClick={(e) => e.stopPropagation()}>
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={src} alt={label} decoding="async" />
@@ -112,7 +112,7 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
 
       <div className="lightbox-foot" onClick={(e) => e.stopPropagation()}>
         {sideButtons("lightbox-sides")}
-        <p className="lightbox-hint">画面のどこかを押すと閉じます</p>
+        <p className="lightbox-hint">カードの外を押すと閉じます</p>
       </div>
     </div>
   );
