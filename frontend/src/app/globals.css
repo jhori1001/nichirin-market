@@ -2582,6 +2582,10 @@ th.num {
    白いままだと背景に溶けて押せると気づかれないので、色を塗る */
 .big-tile-more {
   display: block;
+  position: relative;
+  overflow: hidden;
+  /* 中を走る光（::after）を外に出さないため、重なりの土台を作る */
+  isolation: isolate;
   margin-top: 10px;
   padding: 12px;
   border-radius: 10px;
@@ -2591,15 +2595,71 @@ th.num {
   font-weight: 800;
   text-align: center;
   box-shadow: 0 2px 8px rgba(214, 59, 74, 0.25);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+/* 買いに行くボタンと同じ光の帯。こちらは並ぶ数が多いので、
+   周期を長めにして主張を弱める */
+.big-tile-more::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -60%;
+  width: 36%;
+  height: 220%;
+  transform: rotate(18deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: buy-shine 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 並んだボタンが一斉に光ると点滅に見えるので、順番をずらす */
+.big-grid-item:nth-child(2n) .big-tile-more::after,
+.rank-carousel .big-tile:nth-child(2n) .big-tile-more::after {
+  animation-delay: 1.6s;
+}
+.big-grid-item:nth-child(3n) .big-tile-more::after,
+.rank-carousel .big-tile:nth-child(3n) .big-tile-more::after {
+  animation-delay: 3.2s;
+}
+
+/* 押した矢印が右へ進む。押した先が「次のページ」だと分かるように */
+.big-tile-more span {
+  display: inline-block;
+  transition: transform 0.15s ease;
 }
 
 .big-tile-more:active {
   background: var(--accent-dark);
+  transform: translateY(0);
 }
 
 @media (hover: hover) {
   .big-tile-more:hover {
     background: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(214, 59, 74, 0.32);
+  }
+  .big-tile-more:hover span {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .big-tile-more::after {
+    animation: none;
+  }
+  .big-tile-more,
+  .big-tile-more span {
+    transition: none;
   }
 }
 
@@ -2741,15 +2801,10 @@ th.num {
   gap: 16px;
 }
 
-@media (min-width: 760px) {
+/* 横は2枚まで。3枚並べると1枚あたりが細くなり、グラフが潰れる */
+@media (min-width: 720px) {
   .big-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1120px) {
-  .big-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
