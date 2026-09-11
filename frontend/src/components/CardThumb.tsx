@@ -19,7 +19,7 @@ type ThumbCard = Pick<
  * そのまま参照しているので、権利の話がついていない間に外す必要が出たら
  * ここだけ空にする。
  */
-const WATERMARK = "KADOSOBA";
+const WATERMARK = "";
 
 /** 斜めに重ねる文字。画像そのものは変えず、上に載せているだけ。 */
 export function Watermark() {

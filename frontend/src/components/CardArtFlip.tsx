@@ -94,14 +94,16 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
       // 画像の外側を押したら閉じる
       onClick={() => setOpen(false)}
     >
-      <button
-        type="button"
-        className="lightbox-close"
-        onClick={() => setOpen(false)}
-        aria-label="閉じる"
-      >
-        ×
-      </button>
+      <div className="lightbox-head">
+        <button
+          type="button"
+          className="lightbox-close"
+          onClick={() => setOpen(false)}
+          aria-label="閉じる"
+        >
+          ×
+        </button>
+      </div>
 
       <div
         className={`lightbox-body ${zoomed ? "zoomed" : ""}`}

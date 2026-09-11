@@ -208,24 +208,26 @@ export default async function CardDetailPage({
           <OwnStepper cardKey={card.card_id ?? card.konami_image_key} />
           {/* 絵を見て「欲しい」と思った流れのまま買いに行けるよう、画像の真下に置く。
               メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
-          {SITE.mercariAffiliateId ? (
+          <div className="buy-row">
+            {SITE.mercariAffiliateId ? (
+              <a
+                className="buy-btn mercari"
+                href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
+                target="_blank"
+                rel="sponsored nofollow noreferrer"
+              >
+                メルカリで探す
+              </a>
+            ) : null}
             <a
-              className="buy-btn mercari"
-              href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
+              className="buy-btn yahoo"
+              href={yahooSearchUrl(keyword)}
               target="_blank"
-              rel="sponsored nofollow noreferrer"
+              rel="noreferrer"
             >
-              メルカリで探す
+              フリマで探す
             </a>
-          ) : null}
-          <a
-            className="buy-btn yahoo"
-            href={yahooSearchUrl(keyword)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            フリマで探す
-          </a>
+          </div>
         </div>
 
         <div className="detail-price">

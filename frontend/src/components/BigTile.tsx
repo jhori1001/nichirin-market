@@ -2,7 +2,7 @@ import Link from "next/link";
 import { num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
-import { PriceChart } from "@/components/PriceChart";
+import { LazyChart } from "@/components/LazyChart";
 
 export const cardHref = (card: CardSummary) =>
   `/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`;
@@ -105,7 +105,7 @@ export function BigTile({
         // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
         // 細かく見たい人は「詳細を見る」から詳細ページへ。
         <div className="big-tile-chart panel">
-          <PriceChart points={points} showLegend={false} dense={dense} />
+          <LazyChart points={points} dense={dense} />
         </div>
       ) : null}
 

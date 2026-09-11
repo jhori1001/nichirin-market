@@ -2795,76 +2795,16 @@ th.num {
 
 /* ホームの横スクロールと同じタイルを、こちらでは格子に並べる。
    タイル自体は横並び用に幅が固定されているので、ここで解いておく */
-/* 横は2枚。3枚並べると1枚あたりが細くなり、グラフが潰れる */
+/* 縦に1枚ずつ。2枚並べると、絵も数字もグラフも半分の幅になって読みにくい */
 .big-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  /* 画面が広いときに間延びしないよう、幅を決めて真ん中に置く */
+  max-width: 560px;
+  margin: 0 auto;
 }
 
-/* スマホも2枚並べる。ただし1枚の幅が半分になるので、
-   中身は「絵の下に相場」の縦並びに組み替えて、字も一段落とす。
-   画面が広いときの形（絵が左、相場が右）のままだと、
-   相場の枠が指1本ぶんの幅しか残らない。 */
-@media (max-width: 719px) {
-  .big-grid {
-    gap: 8px;
-  }
-  /* 1枚あたりの幅が限られるので、余白は削れるだけ削る */
-  .big-grid .big-tile {
-    padding: 0;
-  }
-  .big-grid .big-tile-body {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
-  }
-  .big-grid .big-tile-name {
-    font-size: 13px;
-    margin-bottom: 4px;
-  }
-  .big-grid .big-tile-chips {
-    margin-bottom: 6px;
-    gap: 3px;
-  }
-  .big-grid .big-tile-chips .badge {
-    font-size: 9.5px;
-    padding: 1px 5px;
-  }
-  .big-grid .big-tile-panel {
-    padding: 9px 9px 8px;
-  }
-  .big-grid .big-tile .price-hero {
-    font-size: 19px;
-  }
-  .big-grid .big-tile-diff {
-    font-size: 12px;
-  }
-  .big-grid .big-tile .stat-mini-value {
-    font-size: 11.5px;
-  }
-  /* グラフは左右の余白をほぼ無くし、そのぶん背を高くする。
-     線を引く場所が狭いと、値動きが平らに見えてしまう */
-  .big-grid .big-tile-chart {
-    margin-top: 8px;
-    padding: 6px 2px 2px;
-  }
-  .big-grid .big-tile-chart .chart-box {
-    height: 160px;
-  }
-  .big-grid .big-tile-more {
-    margin-top: 8px;
-    padding: 9px 4px;
-    font-size: 12px;
-  }
-  /* 間隔が狭いので、順位の丸を隣のタイルへはみ出させない */
-  .big-grid-no {
-    top: -3px;
-    left: -3px;
-    min-width: 19px;
-    height: 19px;
-    font-size: 11px;
-  }
-}
 
 .big-grid .big-tile {
   width: auto;
@@ -3191,42 +3131,50 @@ th.num {
   z-index: 100;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 48px 12px 16px;
-  background: rgba(12, 12, 16, 0.93);
-  /* 端末の切り欠きに文字が隠れないように */
-  padding-top: max(48px, env(safe-area-inset-top));
+  /* スマホは vh がアドレスバーのぶん大きく出る。dvh なら見えている高さになる */
+  height: 100vh;
+  height: 100dvh;
+  background: rgba(12, 12, 16, 0.94);
+}
+
+.lightbox-head {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 10px;
+  /* 端末の切り欠きに隠れないように */
+  padding-top: max(8px, env(safe-area-inset-top));
 }
 
 .lightbox-close {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
   color: #fff;
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
+/* 残りの高さを全部使う。はみ出したぶんはここが動く */
 .lightbox-body {
-  max-width: 100%;
-  /* 下の切り替えと説明のぶんを残す */
-  max-height: 76vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
   overflow: auto;
-  /* 指ではみ出したぶんを動かす。ページ全体は動かさない */
+  padding: 0 10px;
+  /* 端まで行っても後ろのページを動かさない */
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
+/* 真ん中に置くのに margin を使う。justify-content で寄せると、
+   拡大して画面からはみ出したとき、上と左のはみ出しに手が届かなくなる */
 .lightbox-art {
   position: relative;
-  container-type: inline-size;
+  margin: auto;
   line-height: 0;
   cursor: zoom-in;
 }
@@ -3236,17 +3184,14 @@ th.num {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 76vh;
+  /* 枠の高さに収める。vh だと下の切り替えが画面の外へ出てしまう */
+  max-height: 100%;
   border-radius: 8px;
 }
 
-/* もう一度押したとき。枠の倍の幅にして、はみ出したぶんは動かして読む */
-.lightbox-body.zoomed {
-  width: 100%;
-}
-
+/* もう一度押したとき。枠より大きくして、はみ出したぶんは指で動かして読む */
 .lightbox-body.zoomed .lightbox-art {
-  width: 200%;
+  width: 190%;
   cursor: zoom-out;
 }
 
@@ -3257,11 +3202,15 @@ th.num {
 }
 
 .lightbox-foot {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   width: min(320px, 100%);
+  margin: 0 auto;
+  padding: 10px 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
 .lightbox-sides {
@@ -3272,7 +3221,7 @@ th.num {
 
 .lightbox-sides button {
   flex: 1;
-  padding: 8px 4px;
+  padding: 9px 4px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
@@ -3293,4 +3242,30 @@ th.num {
   color: rgba(255, 255, 255, 0.6);
   font-size: 11px;
   font-weight: 700;
+}
+
+/* 買いに行くボタンは横に2つ並べる */
+.buy-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.buy-row .buy-btn {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  padding: 9px 2px;
+  /* 画像の下の細い列（430〜560pxの画面で160px）に2つ入るので、字は小さめ */
+  font-size: 10.5px;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+@media (min-width: 820px) {
+  .buy-row .buy-btn {
+    padding: 10px 6px;
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
 }
