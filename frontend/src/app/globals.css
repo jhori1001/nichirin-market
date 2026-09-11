@@ -2937,13 +2937,11 @@ th.num {
   min-height: 32px;
 }
 
-.own-stepper.tile {
-  margin-top: 5px;
-  min-height: 26px;
-}
-
 .own-add {
   flex: 1;
+  /* 画像の下の細い列（スマホで160px）に入るので、はみ出させない */
+  min-width: 0;
+  white-space: nowrap;
   padding: 7px 6px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
@@ -2952,11 +2950,6 @@ th.num {
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-}
-
-.own-stepper.tile .own-add {
-  padding: 4px 2px;
-  font-size: 10.5px;
 }
 
 @media (hover: hover) {
@@ -2993,20 +2986,11 @@ th.num {
   cursor: default;
 }
 
-.own-stepper.tile .own-step {
-  width: 24px;
-  height: 22px;
-  font-size: 12px;
-}
 
 .own-qty {
   font-size: 12.5px;
   font-weight: 800;
   color: var(--accent-dark);
-}
-
-.own-stepper.tile .own-qty {
-  font-size: 11px;
 }
 
 /* 総資産の枠。カード詳細の価格欄と同じ作りにして、読み方を揃える */
