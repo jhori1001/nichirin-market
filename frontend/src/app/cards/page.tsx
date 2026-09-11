@@ -1,13 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { fetchCards } from "@/lib/api";
 import { CONDITION_LABEL, num, pickCondition, yen } from "@/lib/format";
+import { SITE } from "@/lib/site";
 import type { CardSummary } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { CardFilters } from "@/components/CardFilters";
 import { ErrorBox } from "@/components/ErrorBox";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `カード一覧｜${SITE.game}の相場・価格推移｜${SITE.name}`,
+  description:
+    `${SITE.game}（${SITE.gameShort}）の収録カードを一覧で。レアリティやパラレルで絞り込み、`
+    + "実際に売れた価格の平均をカードごとに確認できます。",
+  // 絞り込みや並び替えを付けたURLも同じ一覧なので、本物はここだと伝える
+  alternates: { canonical: "/cards" },
+};
 
 const PER_PAGE = 60;
 

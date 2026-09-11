@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchBatches, fetchCards, fetchMasterStatus, fetchMiniHistories } from "@/lib/api";
 import { dateLabel } from "@/lib/format";
@@ -6,6 +7,12 @@ import { ErrorBox } from "@/components/ErrorBox";
 import { HomeView } from "@/components/HomeView";
 
 export const dynamic = "force-dynamic";
+
+// 同じ中身が別のURLでも開ける（末尾スラッシュなど）ときに、
+// どれを本物として数えるかを検索エンジンに伝える
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const RANK_SIZE = 8;
 

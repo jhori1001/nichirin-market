@@ -36,12 +36,17 @@ export async function generateMetadata({
 
   const bits = [card.rarity, card.is_parallel ? "パラレル" : null, card.card_id].filter(Boolean);
   const name = card.name ?? card.card_id ?? "カード";
-  const title = `${name}（${bits.join(" ")}）の相場・価格推移 | ${SITE.name}`;
+  // 検索されるのはカード名なので先頭に置く。そのうしろにゲーム名を足して、
+  // 「鬼滅の刃 ○○ 相場」のような打ち方にも引っかかるようにする。
+  // 屋号は og:site_name で伝わるので、題名には入れない（長くなるだけ）。
+  const title = `${name}（${bits.join(" ")}）の相場・価格推移｜${SITE.game}`;
   const price = card.average_price;
   const description = price
-    ? `${name} の平均取引価格は${price.toLocaleString("ja-JP")}円。`
+    ? `${SITE.game}「${name}」（${bits.join(" ")}）の平均取引価格は`
+      + `${price.toLocaleString("ja-JP")}円。`
       + "Yahoo!フリマで実際に売れた価格を毎日記録し、値動きをグラフで見られます。"
-    : `${name} の相場と値動き。Yahoo!フリマで実際に売れた価格を毎日記録しています。`;
+    : `${SITE.game}「${name}」（${bits.join(" ")}）の相場と値動き。`
+      + "Yahoo!フリマで実際に売れた価格を毎日記録しています。";
 
   return {
     title,

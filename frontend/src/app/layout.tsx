@@ -6,14 +6,22 @@ import { HeaderSearch } from "@/components/HeaderSearch";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
-  "『鬼滅の刃 日輪バトルスラッシュ』のカード相場。出品価格ではなく実際に売れた価格を毎日記録し、"
+  `『${SITE.game}』（${SITE.gameShort}）のカード相場。出品価格ではなく実際に売れた価格を毎日記録し、`
   + "カード別の値動きをグラフで確認できます。何件の取引をもとにした数字かも表示しています。";
+
+/**
+ * 題名の先頭はゲームの正式名称にする。
+ *
+ * 検索する人は「カドソバ」を知らない。知られていない屋号を先頭に置くと、
+ * 検索結果に出ても何のページか分からず開いてもらえない。
+ */
+const TITLE = `${SITE.game} カード相場・価格推移｜${SITE.name}`;
 
 export const metadata: Metadata = {
   // OGPやcanonicalの相対パスを絶対URLに直すための土台
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name}｜${SITE.tagline}`,
+    default: TITLE,
     template: `%s`,
   },
   description: DESCRIPTION,
@@ -24,13 +32,13 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     locale: "ja_JP",
     url: SITE.url,
-    title: `${SITE.name}｜${SITE.tagline}`,
+    title: TITLE,
     description: DESCRIPTION,
     images: [{ url: "/hero.jpg", width: 1600, height: 900, alt: SITE.name }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE.name}｜${SITE.tagline}`,
+    title: TITLE,
     description: DESCRIPTION,
     images: ["/hero.jpg"],
   },
@@ -62,6 +70,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ja">
       <body>
+        {/* サイトそのものの説明。検索結果に出す名前をこちらで決めてもらう。
+            相場は「当サイトが売っている値段」ではないので、
+            商品や在庫の構造化データ（Product/Offer）は入れない。 */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: SITE.name,
+              alternateName: `${SITE.game} カード相場`,
+              url: SITE.url,
+              inLanguage: "ja",
+              description: DESCRIPTION,
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: `${SITE.url}/cards?q={search_term_string}`,
+                },
+                "query-input": "required name=search_term_string",
+              },
+            }),
+          }}
+        />
         <header className="site-header">
           <div className="site-header-inner">
             <Link href="/" className="brand">
