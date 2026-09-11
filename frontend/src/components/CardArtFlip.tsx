@@ -22,13 +22,11 @@ type FlipCard = Pick<
  *
  * 効果や能力の文はカードの裏面に刷られていて、KONAMI公式は表と裏の
  * どちらも公開している。ただし一覧の中の大きさでは細かい字が読めないので、
- * 押したら大きく開き、もう一度押すとさらに拡大して端末の幅からはみ出させる
- * （はみ出したぶんは指で動かして読む）。
+ * 押したら画面いっぱいに開く。閉じるのは画面のどこかを押すか、Esc。
  */
 export function CardArtFlip({ card }: { card: FlipCard }) {
   const [side, setSide] = useState<"front" | "back">("front");
   const [open, setOpen] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
   // 画面いっぱいの表示は body の直下に置くので、組み立て後にだけ描く
   const [mounted, setMounted] = useState(false);
 
@@ -56,11 +54,6 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = before;
     };
-  }, [open]);
-
-  // 閉じたら拡大も戻す。次に開いたとき、いきなり拡大済みだと驚く
-  useEffect(() => {
-    if (!open) setZoomed(false);
   }, [open]);
 
   const sideButtons = (className: string) =>
@@ -105,22 +98,10 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
         </button>
       </div>
 
-      {/* カードの外（この枠の余白）を押したら閉じる。
-          止めるのは絵の上だけにする。ここで丸ごと止めていたせいで、
-          絵の脇を押しても閉じなかった。 */}
-      <div className={`lightbox-body ${zoomed ? "zoomed" : ""}`}>
-        <div
-          className="lightbox-art"
-          onClick={(e) => {
-            e.stopPropagation();
-            setZoomed((z) => !z);
-          }}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") setZoomed((z) => !z);
-          }}
-        >
+      {/* 絵の上も含めて、どこを押しても閉じる。
+          下の切り替えボタンだけは、押しても閉じないように止めている。 */}
+      <div className="lightbox-body">
+        <div className="lightbox-art">
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={src} alt={label} decoding="async" />
@@ -131,11 +112,7 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
 
       <div className="lightbox-foot" onClick={(e) => e.stopPropagation()}>
         {sideButtons("lightbox-sides")}
-        <p className="lightbox-hint">
-          {zoomed ? "カードを押すと元の大きさに戻ります" : "カードを押すともっと大きくなります"}
-          <br />
-          カードの外を押すと閉じます
-        </p>
+        <p className="lightbox-hint">画面のどこかを押すと閉じます</p>
       </div>
     </div>
   );

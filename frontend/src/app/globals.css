@@ -3194,13 +3194,12 @@ th.num {
   -webkit-overflow-scrolling: touch;
 }
 
-/* 真ん中に置くのに margin を使う。justify-content で寄せると、
-   拡大して画面からはみ出したとき、上と左のはみ出しに手が届かなくなる */
+/* 真ん中に置くのに margin を使う。画像が枠いっぱいのときも上下が切れない */
 .lightbox-art {
   position: relative;
   margin: auto;
   line-height: 0;
-  cursor: zoom-in;
+  cursor: default;
 }
 
 .lightbox-art img {
@@ -3213,17 +3212,6 @@ th.num {
   border-radius: 8px;
 }
 
-/* もう一度押したとき。枠より大きくして、はみ出したぶんは指で動かして読む */
-.lightbox-body.zoomed .lightbox-art {
-  width: 190%;
-  cursor: zoom-out;
-}
-
-.lightbox-body.zoomed .lightbox-art img {
-  width: 100%;
-  max-width: none;
-  max-height: none;
-}
 
 .lightbox-foot {
   flex: 0 0 auto;
