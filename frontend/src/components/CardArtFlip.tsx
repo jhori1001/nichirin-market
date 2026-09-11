@@ -105,13 +105,16 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
         </button>
       </div>
 
-      <div
-        className={`lightbox-body ${zoomed ? "zoomed" : ""}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+      {/* カードの外（この枠の余白）を押したら閉じる。
+          止めるのは絵の上だけにする。ここで丸ごと止めていたせいで、
+          絵の脇を押しても閉じなかった。 */}
+      <div className={`lightbox-body ${zoomed ? "zoomed" : ""}`}>
         <div
           className="lightbox-art"
-          onClick={() => setZoomed((z) => !z)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setZoomed((z) => !z);
+          }}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
@@ -129,7 +132,9 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
       <div className="lightbox-foot" onClick={(e) => e.stopPropagation()}>
         {sideButtons("lightbox-sides")}
         <p className="lightbox-hint">
-          {zoomed ? "画像を押すと元の大きさに戻ります" : "画像を押すともっと大きくなります"}
+          {zoomed ? "カードを押すと元の大きさに戻ります" : "カードを押すともっと大きくなります"}
+          <br />
+          カードの外を押すと閉じます
         </p>
       </div>
     </div>
