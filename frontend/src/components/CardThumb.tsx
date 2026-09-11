@@ -12,6 +12,26 @@ type ThumbCard = Pick<
 >;
 
 /**
+ * 画像の上に重ねる透かし。
+ *
+ * 空文字にすると、どの画像からも一度に消える。画像は KONAMI 公式のものを
+ * そのまま参照しているので、権利の話がついていない間に外す必要が出たら
+ * ここだけ空にする。
+ */
+const WATERMARK = "KADOSOBA";
+
+/** 斜めに重ねる文字。画像そのものは変えず、上に載せているだけ。 */
+function Watermark() {
+  if (!WATERMARK) return null;
+  // 読み上げにも検索にも渡らないようにする（カード名ではないため）
+  return (
+    <span className="card-watermark" aria-hidden="true">
+      {WATERMARK}
+    </span>
+  );
+}
+
+/**
  * カード画像の向き。
  * バトルカードは縦長 600x870、サポートカードは横長 870x600（実測）。
  * 枠を画像に合わせないと横が切れてしまう。
@@ -53,6 +73,7 @@ export function CardArt({
       ) : (
         <div className="card-art-empty">画像なし</div>
       )}
+      {src ? <Watermark /> : null}
       {showChips && card.rarity ? (
         <span className={`rarity-chip ${card.rarity === "UR" ? "ur" : ""}`}>{card.rarity}</span>
       ) : null}
@@ -73,6 +94,7 @@ export function CardArtLarge({ card }: { card: ThumbCard }) {
       ) : (
         <div className="card-art-empty">画像なし</div>
       )}
+      {src ? <Watermark /> : null}
     </div>
   );
 }

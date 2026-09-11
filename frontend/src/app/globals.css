@@ -3118,3 +3118,38 @@ th.num {
   font-size: 12.5px;
   color: var(--text-dim);
 }
+
+/* ========== 画像の透かし ========== */
+
+/* 文字の大きさを枠の幅に合わせたいので、枠を「物差し」にする。
+   小さいタイルでも大きい詳細画像でも、同じ見え方になる */
+.card-art,
+.detail-art {
+  container-type: inline-size;
+}
+
+/* .detail-art は重ね置きの土台になっていなかったので足す */
+.detail-art {
+  position: relative;
+}
+
+.card-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-30deg);
+  /* 枠の幅に対する比。cqw を読めないブラウザは上の px が残る */
+  font-size: 15px;
+  font-size: 17cqw;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.42);
+  /* 明るい絵柄の上でも消えないよう、影で縁を付ける */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  /* 触っても掴めない・選べない。カードを押したときの邪魔をしない */
+  pointer-events: none;
+  user-select: none;
+}
