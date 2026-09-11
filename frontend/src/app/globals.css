@@ -2830,13 +2830,16 @@ th.num {
 
 .big-grid-item {
   position: relative;
+  /* 順位の丸を置く場所を、タイルの外側に空けておく。
+     重ねるとカード名の1文字目に かぶる */
+  padding-left: 30px;
 }
 
-/* 順位はタイルの左上に重ねる。横スクロールのときと同じ見た目 */
+/* 順位はタイルの左、名前と同じ高さに置く */
 .big-grid-no {
   position: absolute;
-  top: -6px;
-  left: -6px;
+  top: 1px;
+  left: 0;
   z-index: 1;
   min-width: 22px;
   height: 22px;
