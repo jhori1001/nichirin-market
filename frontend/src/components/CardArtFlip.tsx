@@ -22,7 +22,7 @@ type FlipCard = Pick<
  *
  * 効果や能力の文はカードの裏面に刷られていて、KONAMI公式は表と裏の
  * どちらも公開している。ただし一覧の中の大きさでは細かい字が読めないので、
- * 押したら画面いっぱいに開く。閉じるのは画面のどこかを押すか、Esc。
+ * 押したら画面いっぱいに開く。閉じるのはカードの外を押すか、Esc。
  */
 export function CardArtFlip({ card }: { card: FlipCard }) {
   const [side, setSide] = useState<"front" | "back">("front");
