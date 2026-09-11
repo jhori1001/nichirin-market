@@ -122,7 +122,7 @@ export default async function RankingPage({
           {cards.map((card, i) => (
             <div key={card.id} className="big-grid-item">
               <span className={`big-grid-no ${i < 3 ? `medal-${i + 1}` : ""}`}>{i + 1}</span>
-              <BigTile card={card} points={histories[card.id]} />
+              <BigTile card={card} points={histories[card.id]} dense />
             </div>
           ))}
         </div>

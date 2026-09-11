@@ -38,7 +38,16 @@ function Change({ amount, ratio }: { amount: number | null; ratio: number | null
  * そのまま格子に並べて使う。どちらも「カードの絵・相場・グラフ」が
  * 一枚に収まっている必要があるので、同じ部品を共有する。
  */
-export function BigTile({ card, points }: { card: CardSummary; points?: PricePoint[] }) {
+export function BigTile({
+  card,
+  points,
+  dense = false,
+}: {
+  card: CardSummary;
+  points?: PricePoint[];
+  /** 2枚並べる場所に置くとき。中のグラフの軸を細くする */
+  dense?: boolean;
+}) {
   const cond = shownCondition(card);
   const hasSold = card.average_price !== null;
 
@@ -96,7 +105,7 @@ export function BigTile({ card, points }: { card: CardSummary; points?: PricePoi
         // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
         // 細かく見たい人は「詳細を見る」から詳細ページへ。
         <div className="big-tile-chart panel">
-          <PriceChart points={points} showLegend={false} />
+          <PriceChart points={points} showLegend={false} dense={dense} />
         </div>
       ) : null}
 

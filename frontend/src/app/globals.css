@@ -2808,7 +2808,11 @@ th.num {
    相場の枠が指1本ぶんの幅しか残らない。 */
 @media (max-width: 719px) {
   .big-grid {
-    gap: 10px;
+    gap: 8px;
+  }
+  /* 1枚あたりの幅が限られるので、余白は削れるだけ削る */
+  .big-grid .big-tile {
+    padding: 0;
   }
   .big-grid .big-tile-body {
     grid-template-columns: minmax(0, 1fr);
@@ -2838,12 +2842,14 @@ th.num {
   .big-grid .big-tile .stat-mini-value {
     font-size: 11.5px;
   }
+  /* グラフは左右の余白をほぼ無くし、そのぶん背を高くする。
+     線を引く場所が狭いと、値動きが平らに見えてしまう */
   .big-grid .big-tile-chart {
     margin-top: 8px;
-    padding: 8px 6px 2px;
+    padding: 6px 2px 2px;
   }
   .big-grid .big-tile-chart .chart-box {
-    height: 120px;
+    height: 160px;
   }
   .big-grid .big-tile-more {
     margin-top: 8px;

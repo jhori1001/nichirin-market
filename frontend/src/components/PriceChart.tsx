@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -73,17 +73,50 @@ function niceScale(values: number[]): { domain: [number, number]; ticks: number[
   return { domain: [lo, hi], ticks };
 }
 
+/** 狭い枠で使う目盛りの書き方。「12,000円」は入らないので「1.2万」にする。 */
+function shortYen(v: number): string {
+  if (v >= 10000) {
+    const man = v / 10000;
+    return `${man >= 10 ? Math.round(man) : man.toFixed(1)}万`;
+  }
+  return v.toLocaleString("ja-JP");
+}
+
+/**
+ * 画面が狭いときだけ true。
+ *
+ * 目盛りの幅は recharts が中で決めるので、CSS では縮められない。
+ * 2枚並べたタイルの中に入るグラフだけ、軸を細くするために使う。
+ * dense が false のグラフ（詳細ページなど）では一切効かせない。
+ */
+function useNarrow(enabled: boolean): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    const mq = window.matchMedia("(max-width: 719px)");
+    const apply = () => setNarrow(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [enabled]);
+  return enabled && narrow;
+}
+
 export function PriceChart({
   points,
   accent = DEFAULT_ACCENT,
   showLegend = true,
+  dense = false,
 }: {
   points: PricePoint[];
   /** 主役の線の色。カードのレアリティに合わせて変える使い方を想定。 */
   accent?: string;
   /** 線の出し分けボタン。ホームのタイルのように小さい枠では出さない */
   showLegend?: boolean;
+  /** 2枚並べたタイルの中など、横幅が半分しか無い場所に置くとき */
+  dense?: boolean;
 }) {
+  const narrow = useNarrow(dense);
   const colorOf: Record<SeriesKey, string> = {
     average: accent,
     asking: "#8b93a3",
@@ -144,7 +177,15 @@ export function PriceChart({
     <div>
       <div className="chart-box">
         <ResponsiveContainer>
-          <ComposedChart data={rows} margin={{ top: 10, right: 16, bottom: 4, left: 4 }}>
+          <ComposedChart
+            data={rows}
+            // 狭いときは余白を削って、線を引く場所をできるだけ広く取る
+            margin={
+              narrow
+                ? { top: 6, right: 6, bottom: 0, left: 0 }
+                : { top: 10, right: 16, bottom: 4, left: 4 }
+            }
+          >
             <defs>
               {shown.map((key) => (
                 <linearGradient key={key} id={fillId(key)} x1="0" y1="0" x2="0" y2="1">
@@ -156,19 +197,23 @@ export function PriceChart({
             <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 11, fill: "var(--text-dim)" }}
+              tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
               stroke="var(--border)"
               tickLine={false}
-              minTickGap={16}
+              // 日付が重なると読めないので、狭いときは間引く
+              minTickGap={narrow ? 30 : 16}
             />
             <YAxis
               domain={scale ? scale.domain : ["auto", "auto"]}
               ticks={scale?.ticks}
-              tick={{ fontSize: 11, fill: "var(--text-dim)" }}
+              tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
               stroke="var(--border)"
               tickLine={false}
-              width={76}
-              tickFormatter={(v: number) => `${v.toLocaleString("ja-JP")}円`}
+              // 76pxのままだと、半分の幅のタイルでは軸だけで半分を使ってしまう
+              width={narrow ? 34 : 76}
+              tickFormatter={(v: number) =>
+                narrow ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`
+              }
             />
             <Tooltip
               contentStyle={{
@@ -192,17 +237,23 @@ export function PriceChart({
                 type="linear"
                 dataKey={key}
                 stroke={colorOf[key]}
-                strokeWidth={2.5}
+                strokeWidth={narrow ? 2 : 2.5}
                 // 主役の線はレアリティで色が変わるので、
                 // 補助の線は色ではなく破線で区別する（灰色同士でも紛れないように）
                 strokeDasharray={key === "average" ? undefined : "5 4"}
                 fill={`url(#${fillId(key)})`}
-                dot={{
-                  r: singlePoint ? 5 : 3.5,
-                  fill: "var(--surface)",
-                  stroke: colorOf[key],
-                  strokeWidth: 2,
-                }}
+                dot={
+                  // 狭い枠に30日ぶんの丸を並べると、線が丸で埋まって形が見えない。
+                  // 1日しか無いときだけは、点を出さないと何も描かれない。
+                  narrow && !singlePoint
+                    ? false
+                    : {
+                        r: singlePoint ? 5 : 3.5,
+                        fill: "var(--surface)",
+                        stroke: colorOf[key],
+                        strokeWidth: 2,
+                      }
+                }
                 activeDot={{ r: 6, fill: colorOf[key], strokeWidth: 0 }}
                 connectNulls
                 isAnimationActive={false}
