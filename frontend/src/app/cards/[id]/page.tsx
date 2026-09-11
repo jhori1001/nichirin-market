@@ -185,49 +185,52 @@ export default async function CardDetailPage({
       */}
       <div className={`detail-hero ${isLandscape(card) ? "landscape-hero" : ""}`}>
         <div className="detail-head">
-          <h1 className="page-title" style={{ marginTop: 0 }}>
-            {card.name ?? "（名称未入力）"}
-          </h1>
-          <div className="chip-row">
-            <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
-            {card.rarity ? (
-              <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>
-                {card.rarity}
-              </span>
-            ) : null}
-            {card.is_parallel ? <span className="badge badge-parallel">パラレル</span> : null}
-            <span className="badge">{CARD_TYPE_LABEL[card.card_type] ?? card.card_type}</span>
-            {card.battle_type ? <span className="badge">{card.battle_type}</span> : null}
-            {card.series ? <span className="badge">{card.series}</span> : null}
+          <div className="detail-head-main">
+            <h1 className="page-title" style={{ marginTop: 0 }}>
+              {card.name ?? "（名称未入力）"}
+            </h1>
+            <div className="chip-row">
+              <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
+              {card.rarity ? (
+                <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>
+                  {card.rarity}
+                </span>
+              ) : null}
+              {card.is_parallel ? <span className="badge badge-parallel">パラレル</span> : null}
+              <span className="badge">{CARD_TYPE_LABEL[card.card_type] ?? card.card_type}</span>
+              {card.battle_type ? <span className="badge">{card.battle_type}</span> : null}
+              {card.series ? <span className="badge">{card.series}</span> : null}
+            </div>
           </div>
+          {/* 持っているかどうかは名前の横。カードを開いた最初の位置で押せる */}
+          <OwnStepper cardKey={card.card_id ?? card.konami_image_key} />
         </div>
 
         <div className="detail-art-col">
           <CardArtFlip card={card} />
-          {/* 持っているかどうかは、絵を見ながら押せる位置に置く */}
-          <OwnStepper cardKey={card.card_id ?? card.konami_image_key} />
-          {/* 絵を見て「欲しい」と思った流れのまま買いに行けるよう、画像の真下に置く。
-              メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
-          <div className="buy-row">
-            {SITE.mercariAffiliateId ? (
-              <a
-                className="buy-btn mercari"
-                href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
-                target="_blank"
-                rel="sponsored nofollow noreferrer"
-              >
-                メルカリで探す
-              </a>
-            ) : null}
+        </div>
+
+        {/* 値動きを見てから買いに行く流れなので、グラフのすぐ上に置く。
+            メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
+        <div className="buy-row">
+          {SITE.mercariAffiliateId ? (
             <a
-              className="buy-btn yahoo"
-              href={yahooSearchUrl(keyword)}
+              className="buy-btn mercari"
+              href={mercariSearchUrl(keyword, SITE.mercariAffiliateId)}
               target="_blank"
-              rel="noreferrer"
+              rel="sponsored nofollow noreferrer"
             >
-              フリマで探す
+              メルカリで探す
             </a>
-          </div>
+          ) : null}
+          <a
+            className="buy-btn yahoo"
+            href={yahooSearchUrl(keyword)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            フリマで探す
+          </a>
         </div>
 
         <div className="detail-price">

@@ -771,13 +771,30 @@ th.num {
   grid-template-areas:
     "head  head"
     "art   price"
+    "buy   buy"
     "chart chart";
   column-gap: 12px;
   row-gap: 12px;
 }
 
+/* 名前とバッジを左、「持ってる」を右の端に置く */
 .detail-head {
   grid-area: head;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.detail-head-main {
+  /* 名前が長くても、右のボタンを押し出さない */
+  min-width: 0;
+}
+
+.detail-head .own-stepper {
+  flex: 0 0 auto;
+  width: 108px;
+  margin-top: 2px;
 }
 
 .detail-art-col {
@@ -815,6 +832,7 @@ th.num {
     grid-template-areas:
       "art head"
       "art price"
+      "art buy"
       "art chart";
     column-gap: 24px;
     align-items: start;
@@ -3244,28 +3262,19 @@ th.num {
   font-weight: 700;
 }
 
-/* 買いに行くボタンは横に2つ並べる */
+/* 買いに行くボタン。グラフのすぐ上に、幅いっぱいで半分ずつ並べる。
+   絵の下の細い列に入れていたときは、字を詰めないと収まらなかった */
 .buy-row {
+  grid-area: buy;
   display: flex;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 8px;
 }
 
 .buy-row .buy-btn {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   margin-top: 0;
-  padding: 9px 2px;
-  /* 画像の下の細い列（430〜560pxの画面で160px）に2つ入るので、字は小さめ */
-  font-size: 10.5px;
-  letter-spacing: -0.04em;
+  padding: 11px 6px;
+  font-size: 13px;
   white-space: nowrap;
-}
-
-@media (min-width: 820px) {
-  .buy-row .buy-btn {
-    padding: 10px 6px;
-    font-size: 12px;
-    letter-spacing: -0.02em;
-  }
 }
