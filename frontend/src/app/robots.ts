@@ -17,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // 管理画面は中身を見せる意味がないので載せない
-        disallow: ["/admin"],
+        disallow: ["/admin", "/mylist"],
       },
     ],
     sitemap: `${SITE.url}/sitemap.xml`,

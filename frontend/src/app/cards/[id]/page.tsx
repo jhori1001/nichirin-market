@@ -20,6 +20,7 @@ import { PriceSection } from "@/components/PriceSection";
 import { ConditionTabs } from "@/components/ConditionTabs";
 import { SalesTable } from "@/components/SalesTable";
 import { ErrorBox } from "@/components/ErrorBox";
+import { OwnStepper } from "@/components/OwnStepper";
 
 export const dynamic = "force-dynamic";
 
@@ -202,6 +203,8 @@ export default async function CardDetailPage({
 
         <div className="detail-art-col">
           <CardArtLarge card={card} />
+          {/* 持っているかどうかは、絵を見ながら押せる位置に置く */}
+          <OwnStepper cardKey={card.card_id ?? card.konami_image_key} />
           {/* 絵を見て「欲しい」と思った流れのまま買いに行けるよう、画像の真下に置く。
               メルカリは個別の出品を追いかけていないので、飛べるのは検索結果まで。 */}
           {SITE.mercariAffiliateId ? (

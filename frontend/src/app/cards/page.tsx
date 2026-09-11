@@ -8,6 +8,7 @@ import type { CardSummary } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { CardFilters } from "@/components/CardFilters";
 import { ErrorBox } from "@/components/ErrorBox";
+import { OwnStepper } from "@/components/OwnStepper";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,8 @@ function CardTile({ card }: { card: CardSummary }) {
             ) : null}
           </>
         )}
+        {/* 一覧から次々に登録できるようにする。押してもカードのページへは飛ばない */}
+        <OwnStepper cardKey={card.card_id ?? card.konami_image_key} variant="tile" />
       </div>
     </Link>
   );

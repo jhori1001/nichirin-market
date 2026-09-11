@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { HeaderSearch } from "@/components/HeaderSearch";
+import { MyListLink } from "@/components/MyListLink";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
@@ -110,6 +111,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   {item.label}
                 </Link>
               ))}
+              {/* 登録した数を出すので、ここだけブラウザ側で描く */}
+              <MyListLink />
             </nav>
 
             {/* 検索は右端。どのページからでもカードを探せるように */}

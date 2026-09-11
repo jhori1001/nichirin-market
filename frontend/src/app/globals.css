@@ -2903,3 +2903,218 @@ th.num {
 .big-grid-no.medal-3 {
   background: linear-gradient(140deg, #cf9264, #a76c42);
 }
+
+/* ========== マイカードリスト ========== */
+
+/* ヘッダーの導線。登録した種類の数を丸で添える */
+.mylist-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mylist-count {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 「持ってる」ボタン。0枚のうちは1つ、1枚以上で −/枚数/＋ の3つになる */
+.own-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  /* 読み込む前の空箱と高さを揃える。押すたびに画面が跳ねないように */
+  min-height: 32px;
+}
+
+.own-stepper.tile {
+  margin-top: 5px;
+  min-height: 26px;
+}
+
+.own-add {
+  flex: 1;
+  padding: 7px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.own-stepper.tile .own-add {
+  padding: 4px 2px;
+  font-size: 10.5px;
+}
+
+@media (hover: hover) {
+  .own-add:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* 登録済みは色を塗って、ひと目で見分けられるようにする */
+.own-stepper.has {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 2px;
+  justify-content: space-between;
+}
+
+.own-step {
+  width: 28px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.own-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.own-stepper.tile .own-step {
+  width: 24px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.own-qty {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--accent-dark);
+}
+
+.own-stepper.tile .own-qty {
+  font-size: 11px;
+}
+
+/* 総資産の枠。カード詳細の価格欄と同じ作りにして、読み方を揃える */
+.mylist-summary {
+  margin-bottom: 14px;
+  padding: 16px;
+}
+
+.mylist-diff {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mylist-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.mylist-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.mylist-row-art .card-art {
+  border-radius: 6px;
+}
+
+.mylist-row-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+.mylist-row-money {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mylist-unit {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.mylist-subtotal {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.mylist-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mylist-row-actions .own-stepper {
+  flex: 1;
+  margin-top: 4px;
+}
+
+.mylist-remove {
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  color: var(--text-faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mylist-footer {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.mylist-clear {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 8px 16px;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mylist-empty {
+  padding: 28px 16px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.mylist-empty-note {
+  margin: 6px 0 16px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
