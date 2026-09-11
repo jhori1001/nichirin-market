@@ -540,3 +540,36 @@ jobs:
                       print(f"  {x.card_id} {x.rarity or '-':<2} {x.price:>7}円 {x.match_score:>4}点 "
                             f"{(x.name or '')[:7]:<8} | {x.title}")
           PY
+
+      - name: 裏面画像がそろっているか
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              row = cx.execute(text("""
+                  select count(*) as total,
+                         count(image_front_url) as front,
+                         count(image_back_url) as back
+                    from cards where is_active
+              """)).one()
+              print(f"■ 画像の本数: 全{row.total}枚 / 表{row.front} / 裏{row.back}")
+
+              for r in cx.execute(text("""
+                  select card_id, name, image_back_url
+                    from cards where is_active
+                   order by card_id nulls last limit 5
+              """)).all():
+                  print(f"  {r.card_id} {(r.name or '')[:8]:<9} {r.image_back_url}")
+
+              missing = cx.execute(text("""
+                  select card_id, name from cards
+                   where is_active and image_back_url is null
+                   order by card_id nulls last
+              """)).all()
+              print(f"■ 裏面が無いカード: {len(missing)}枚")
+              for r in missing[:20]:
+                  print(f"  {r.card_id} {r.name}")
+          PY
