@@ -14,7 +14,8 @@ import {
 } from "@/lib/format";
 import { SITE } from "@/lib/site";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
-import { CardArtLarge, isLandscape } from "@/components/CardThumb";
+import { isLandscape } from "@/components/CardThumb";
+import { CardArtFlip } from "@/components/CardArtFlip";
 import { DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
 import { ConditionTabs } from "@/components/ConditionTabs";
@@ -202,7 +203,7 @@ export default async function CardDetailPage({
         </div>
 
         <div className="detail-art-col">
-          <CardArtLarge card={card} />
+          <CardArtFlip card={card} />
           {/* 持っているかどうかは、絵を見ながら押せる位置に置く */}
           <OwnStepper cardKey={card.card_id ?? card.konami_image_key} />
           {/* 絵を見て「欲しい」と思った流れのまま買いに行けるよう、画像の真下に置く。

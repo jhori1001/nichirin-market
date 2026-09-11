@@ -67,7 +67,7 @@ const RANGE_DAYS: Record<string, number | null> = { "7d": 7, "30d": 30, "90d": 9
 
 const CARD_COLUMNS = `
   id, konami_image_key, card_id, name, rarity, is_parallel, card_type, battle_type,
-  series, image_front_url, image_front_path, official_url, is_active,
+  series, image_front_url, image_front_path, image_back_url, official_url, is_active,
   first_seen_at, last_seen_at
 `;
 
@@ -85,6 +85,7 @@ type CardRow = {
   series: string | null;
   image_front_url: string | null;
   image_front_path: string | null;
+  image_back_url: string | null;
   official_url: string | null;
   is_active: boolean;
   first_seen_at: string;
@@ -286,6 +287,7 @@ function toSummary(
     series: card.series,
     image_front_url: card.image_front_url,
     image_front_path: card.image_front_path,
+    image_back_url: card.image_back_url,
     official_url: card.official_url,
     is_active: card.is_active,
     // models.Card の同名プロパティと同じ判定

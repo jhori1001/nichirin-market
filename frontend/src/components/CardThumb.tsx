@@ -4,6 +4,7 @@ type ThumbCard = Pick<
   CardSummary,
   | "konami_image_key"
   | "image_front_url"
+  | "image_back_url"
   | "name"
   | "card_id"
   | "rarity"
@@ -82,10 +83,22 @@ export function CardArt({
   );
 }
 
-/** 詳細ページの大きい画像。 */
-export function CardArtLarge({ card }: { card: ThumbCard }) {
-  const src = thumbUrl(card, 600);
-  const alt = card.name ?? card.card_id ?? "カード画像";
+/**
+ * 詳細ページの大きい画像。
+ *
+ * 効果の文は裏面に刷られているので、裏も出せるようにしている。
+ * 表と裏で縦横の比は変わらない。
+ */
+export function CardArtLarge({
+  card,
+  side = "front",
+}: {
+  card: ThumbCard;
+  side?: "front" | "back";
+}) {
+  const src = side === "back" ? card.image_back_url : thumbUrl(card, 600);
+  const alt =
+    (card.name ?? card.card_id ?? "カード") + (side === "back" ? "の裏面（効果）" : "の画像");
   return (
     <div className={`detail-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (

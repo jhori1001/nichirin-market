@@ -37,6 +37,8 @@ export type CardSummary = {
   series: string | null;
   image_front_url: string | null;
   image_front_path: string | null;
+  /** 裏面。効果テキストはこちらに刷られている */
+  image_back_url: string | null;
   official_url: string | null;
   is_active: boolean;
   is_master_complete: boolean;

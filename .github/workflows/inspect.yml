@@ -569,6 +569,12 @@ jobs:
                    where is_active and image_back_url is null
                    order by card_id nulls last
               """)).all()
+              got = cx.execute(text("""
+                  select count(image_back_path) as saved,
+                         count(image_back_last_modified) as fetched
+                    from cards where is_active
+              """)).one()
+              print(f"■ 裏面の取り込み実績: 保存{got.saved}枚 / 取得日時あり{got.fetched}枚")
               print(f"■ 裏面が無いカード: {len(missing)}枚")
               for r in missing[:20]:
                   print(f"  {r.card_id} {r.name}")
