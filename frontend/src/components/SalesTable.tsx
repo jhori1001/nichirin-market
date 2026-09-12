@@ -1,8 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { dayLabel, exclusionLabel, num, yen } from "@/lib/format";
+import { dayLabel, num, yen } from "@/lib/format";
 import type { SaleListingOut } from "@/lib/types";
+
+/** 画面へ渡す出品。判定に使った値（採否・理由・点数）は含めない。
+ *  ページの中身として送ってしまうと、表に出していなくても読み取れるため。 */
+export type PublicListing = Omit<
+  SaleListingOut,
+  "is_adopted" | "exclusion_reason" | "match_score"
+>;
 
 /**
  * 出品・取引の内訳。
@@ -54,37 +61,40 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** 並べ替えに使う日付。売却済みは成約日、販売中は最後に見た日。 */
-function timeOf(item: SaleListingOut): number {
+function timeOf(item: PublicListing): number {
   const raw = item.sold_at ?? item.collected_at;
   const t = raw ? Date.parse(raw) : NaN;
   return Number.isNaN(t) ? 0 : t;
 }
 
-export function SalesTable({ items }: { items: SaleListingOut[] }) {
+/**
+ * 内訳の表。
+ *
+ * 集計に使った出品だけを出す。除外したものと、その理由（まとめ売り、
+ * 別カード混在、など）は画面に出さない。何をどう落としているかが並ぶと、
+ * 集計のやり方をそのまま組み立て直せてしまうため。
+ * 判定を確かめたいときは GitHub Actions の「DB調査」から見る。
+ */
+export function SalesTable({ items }: { items: PublicListing[] }) {
   const [status, setStatus] = useState("all");
   const [grade, setGrade] = useState("all");
   const [sort, setSort] = useState("date");
-  const [showExcluded, setShowExcluded] = useState(true);
   const [shown, setShown] = useState(PAGE);
 
   const rows = useMemo(() => {
     let list = items;
     if (status !== "all") list = list.filter((i) => i.listing_status === status);
     if (grade !== "all") list = list.filter((i) => i.condition_grade === grade);
-    if (!showExcluded) list = list.filter((i) => i.is_adopted);
 
     const sorted = [...list];
     if (sort === "price_desc") sorted.sort((a, b) => b.price - a.price);
     else if (sort === "price_asc") sorted.sort((a, b) => a.price - b.price);
     else sorted.sort((a, b) => timeOf(b) - timeOf(a));
     return sorted;
-  }, [items, status, grade, sort, showExcluded]);
+  }, [items, status, grade, sort]);
 
   // 絞り込みを変えたら先頭に戻す
   const visible = rows.slice(0, shown);
-
-  // 絞り込んだ結果の内訳。表と数字が食い違わないようここで数える
-  const adopted = rows.filter((i) => i.is_adopted).length;
 
   return (
     <>
@@ -144,18 +154,7 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
         </div>
 
         <div className="filter-foot">
-          <label className="control-check">
-            <input
-              type="checkbox"
-              checked={showExcluded}
-              onChange={(e) => setShowExcluded(e.target.checked)}
-            />
-            除外したものも表示
-          </label>
-          <span className="filter-count">
-            {num(rows.length)}件
-            {showExcluded ? <span className="faint">／ 採用 {num(adopted)}件</span> : null}
-          </span>
+          <span className="filter-count">{num(rows.length)}件</span>
         </div>
       </div>
 
@@ -172,15 +171,11 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                 <th className="num">価格</th>
                 <th className="col-title">商品タイトル</th>
                 <th className="col-link" />
-                <th className="col-verdict">判定</th>
               </tr>
             </thead>
             <tbody>
               {visible.map((item) => (
-                <tr
-                  key={item.id}
-                  style={item.is_adopted ? undefined : { opacity: 0.55 }}
-                >
+                <tr key={item.id}>
                   <td>
                     <span
                       className={`badge ${item.listing_status === "sold" ? "badge-high" : ""}`}
@@ -231,13 +226,6 @@ export function SalesTable({ items }: { items: SaleListingOut[] }) {
                         フリマで見る
                       </a>
                     ) : null}
-                  </td>
-                  <td className="col-verdict">
-                    {item.is_adopted ? (
-                      <span className="badge badge-high">採用</span>
-                    ) : (
-                      <span className="badge">{exclusionLabel(item.exclusion_reason)}</span>
-                    )}
                   </td>
                 </tr>
               ))}

@@ -18,6 +18,8 @@ export const SITE = {
   game: "鬼滅の刃 日輪バトルスラッシュ",
   /** 略称。正式名称より短く打たれることが多いので、説明文に混ぜる */
   gameShort: "バトスラ",
+  /** ゲームの公式ページ。運営者情報から案内する */
+  officialUrl: "https://p.eagate.573.jp/game/kimetsu/bslash/",
   owner: "わんころ",
   /** 問い合わせ先。空のうちは画面に「準備中」と出す */
   email: "wanc0968@gmail.com",

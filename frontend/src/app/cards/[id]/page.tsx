@@ -116,8 +116,9 @@ export default async function CardDetailPage({
     // 期間の絞り込みはブラウザ側で行うので、ここでは全期間をまとめて取る。
     // 1カードの履歴は日数ぶんしかなく軽いため、都度サーバーへ行くより速い。
     fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition }),
-    // 内訳の表は画面側で絞り込むので、状態を限定せずまとめて取る
-    fetchSales(id, { include_excluded: true, limit: 200, source: "yahoo_flea" }),
+    // 内訳の表は画面側で絞り込むので、状態を限定せずまとめて取る。
+    // 除外したものは持ってこない（何を落としたかが集計のやり方を明かすため）
+    fetchSales(id, { include_excluded: false, limit: 200, source: "yahoo_flea" }),
   ]);
 
   const points = pricesRes.data?.points ?? [];
@@ -129,17 +130,20 @@ export default async function CardDetailPage({
 
   // 「最安 / 最高」は販売中の出品から出す。成約の最安・最高は外れ値除去のあとの
   // 値で、いま買えるかどうかとは関係がないため。
-  // 相場の集計と揃うよう、状態と採用の条件は同じにしている。
+  // 取ってきた時点で採用ぶんだけなので、ここでは状態だけで絞る。
   const openPrices = (sales?.items ?? [])
     .filter(
-      (i) =>
-        i.listing_status === "open" &&
-        i.is_adopted &&
-        (condition === "all" || i.condition_grade === condition),
+      (i) => i.listing_status === "open" && (condition === "all" || i.condition_grade === condition),
     )
     .map((i) => i.price);
   const askingLow = openPrices.length ? Math.min(...openPrices) : null;
   const askingHigh = openPrices.length ? Math.max(...openPrices) : null;
+
+  // 判定に使った値はブラウザへ渡さない。表に出していなくても、
+  // ページの中身として送れば読み取れてしまう
+  const publicSales = (sales?.items ?? []).map(
+    ({ is_adopted, exclusion_reason, match_score, ...rest }) => rest,
+  );
 
   const keyword = searchKeyword(card);
 
@@ -312,15 +316,11 @@ export default async function CardDetailPage({
               <>
                 <dt>中央値</dt>
                 <dd>{yen(current?.median_price ?? null)}</dd>
-                <dt>採用 / 除外</dt>
-                <dd>
-                  {num(current?.sample_count ?? 0)} / {num(latest?.excluded_count ?? null)}
-                </dd>
-                {/* 何日ぶんの取引で出した数字かは、件数と同じくらい重要な前提 */}
-                <dt>集計期間</dt>
-                <dd>
-                  {current?.window_days ? `過去${current.window_days}日` : "—"}
-                </dd>
+                {/* 集計期間と除外の件数は出さない。何日ぶんを何件落として
+                    出した数字かが分かると、集計のやり方を組み立て直せてしまう。
+                    もとにした件数は上の「データ数」で示している。 */}
+                <dt>取引件数</dt>
+                <dd>{num(current?.sample_count ?? 0)}件</dd>
               </>
             ) : null}
             <dt>販売中の最安 / 最高</dt>
@@ -386,10 +386,10 @@ export default async function CardDetailPage({
 
       {salesRes.error ? (
         <ErrorBox error={salesRes.error} />
-      ) : !sales || sales.items.length === 0 ? (
+      ) : publicSales.length === 0 ? (
         <div className="empty">この カードの出品はまだ見つかっていません。</div>
       ) : (
-        <SalesTable items={sales.items} />
+        <SalesTable items={publicSales} />
       )}
 
       <p className="faint" style={{ fontSize: 11.5, marginTop: 14 }}>
