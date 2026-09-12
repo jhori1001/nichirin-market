@@ -2831,14 +2831,23 @@ th.num {
 
 /* ホームの横スクロールと同じタイルを、こちらでは格子に並べる。
    タイル自体は横並び用に幅が固定されているので、ここで解いておく */
-/* 縦に1枚ずつ。2枚並べると、絵も数字もグラフも半分の幅になって読みにくい */
+/* スマホは縦に1枚ずつ。幅が半分になると、絵も数字もグラフも読みにくい */
 .big-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  /* 画面が広いときに間延びしないよう、幅を決めて真ん中に置く */
   max-width: 560px;
   margin: 0 auto;
+}
+
+/* 画面が広ければ横に2枚。1枚あたりの幅はスマホのときと変わらないので、
+   中身が潰れることはない */
+@media (min-width: 760px) {
+  .big-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    max-width: 940px;
+  }
 }
 
 
