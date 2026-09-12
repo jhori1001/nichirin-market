@@ -51,7 +51,7 @@ export const SITE = {
   /** 権利表記。非公式であることを必ず添える */
   rights: [
     "© 吾峠呼世晴／集英社・アニプレックス・ufotable",
-    "© Konami Digital Entertainment",
+    "© 2026 Konami Arcade Games",
   ],
 } as const;
 
