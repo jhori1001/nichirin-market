@@ -24,6 +24,8 @@ export function Carousel({
   const ref = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(true);
+  /** 下に出す帯。つまみの幅と位置（どちらも全体に対する割合） */
+  const [bar, setBar] = useState<{ width: number; left: number } | null>(null);
 
   // 押した位置と、そのときのスクロール量
   const startX = useRef(0);
@@ -42,6 +44,18 @@ export function Carousel({
     // 端数の丸めでボタンが消えないよう、1pxの余裕を見る
     setAtStart(el.scrollLeft <= 1);
     setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
+
+    // 動かせる幅が無いときは帯を出さない（出すと、動かせそうに見えてしまう）
+    const hidden = el.scrollWidth - el.clientWidth;
+    if (hidden <= 1) {
+      setBar(null);
+      return;
+    }
+    // つまみの幅は「見えている割合」。短いほど、まだ先があると伝わる。
+    // 細くなりすぎると見失うので下限を置く
+    const width = Math.max(14, (el.clientWidth / el.scrollWidth) * 100);
+    const progress = Math.min(1, Math.max(0, el.scrollLeft / hidden));
+    setBar({ width, left: progress * (100 - width) });
   }
 
   /** スクロール中に毎回状態を更新すると重いので、1フレームに1回にまとめる。 */
@@ -151,6 +165,17 @@ export function Carousel({
       >
         {children}
       </div>
+
+      {/* 横に動かせることを、動かす前に知らせるための帯。
+          スクロールバーは隠しているので、代わりにこれが位置を示す */}
+      {bar ? (
+        <div className="carousel-bar" aria-hidden="true">
+          <span
+            className="carousel-bar-thumb"
+            style={{ width: `${bar.width}%`, left: `${bar.left}%` }}
+          />
+        </div>
+      ) : null}
 
       {!atStart ? (
         <button
