@@ -57,6 +57,6 @@ export const SITE = {
 
 export const PAGES = [
   { href: "/about", label: "運営者情報" },
-  { href: "/terms", label: "免責事項" },
+  { href: "/terms", label: "利用規約" },
   { href: "/privacy", label: "プライバシーポリシー" },
 ] as const;
