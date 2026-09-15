@@ -13,22 +13,33 @@ import {
 import { dayLabel } from "@/lib/format";
 import type { PricePoint } from "@/lib/types";
 
-type SeriesKey = "average" | "asking" | "buyback";
+type SeriesKey = "askingAvg" | "average" | "asking" | "buyback";
 
 const LABELS: Record<SeriesKey, string> = {
+  askingAvg: "販売中の平均",
   average: "取引平均",
   asking: "販売中の最安",
   buyback: "駿河屋買取",
 };
 
+/**
+ * 最初から見せる線。
+ *
+ * 売れた出品の検出が1日0〜1件しかなく、成約の平均だけでは線が引けない
+ * カードが多かったので、販売中の出品の平均を主役にした。
+ * 成約の平均は凡例から重ねて見られる。
+ */
+const PRIMARY: SeriesKey = "askingAvg";
+
 /** 主役の線の色。指定が無ければサイトのアクセント色。 */
 const DEFAULT_ACCENT = "#d63b4a";
 
-const ORDER: SeriesKey[] = ["average", "asking", "buyback"];
+const ORDER: SeriesKey[] = ["askingAvg", "average", "asking", "buyback"];
 
 type Row = {
   date: string;
   label: string;
+  askingAvg: number | null;
   average: number | null;
   asking: number | null;
   buyback: number | null;
@@ -118,7 +129,8 @@ export function PriceChart({
 }) {
   const narrow = useNarrow(dense);
   const colorOf: Record<SeriesKey, string> = {
-    average: accent,
+    askingAvg: accent,
+    average: "#1f7ea8",
     asking: "#8b93a3",
     buyback: "#3f8f6b",
   };
@@ -133,6 +145,7 @@ export function PriceChart({
     // date は "2026-08-31" とも "2026-08-31T00:00:00.000Z"（DB由来のDate）とも
     // 来うるので、文字列の切り出しではなく実際にパースして揃える
     label: dayLabel(p.date),
+    askingAvg: p.average_asking_price ?? null,
     // 日次の平均取引価格（backend/app/services/daily_pricing.py が
     // 外れ値除去後の取引から毎日計算して daily_prices.average_price に保存済み）
     average: p.average_price,
@@ -144,14 +157,18 @@ export function PriceChart({
   // データが入っている系列だけを凡例に出す
   const available = ORDER.filter((key) => rows.some((r) => r[key] !== null));
 
-  // 凡例で1本ずつオンオフする。既定は主役の取引平均だけ。
+  // 凡例で1本ずつオンオフする。既定は主役の販売中の平均だけ。
   // （値幅の違う線を最初から重ねると、変化の小さい線が潰れて見えるため）
   const [off, setOff] = useState<Partial<Record<SeriesKey, boolean>>>({
+    average: true,
     asking: true,
     buyback: true,
   });
 
-  const shown = available.filter((key) => !off[key]);
+  // 主役の線にまだ値が無いカード（列を足した日より前しか記録が無いなど）で
+  // 何も描かれないのを避ける。そのときは値のある線を1本だけ出す
+  const picked = available.filter((key) => !off[key]);
+  const shown = picked.length > 0 ? picked : available.slice(0, 1);
 
   if (rows.length === 0 || available.length === 0) {
     return <div className="empty">この期間の価格データがまだありません。</div>;
@@ -240,7 +257,7 @@ export function PriceChart({
                 strokeWidth={narrow ? 2 : 2.5}
                 // 主役の線はレアリティで色が変わるので、
                 // 補助の線は色ではなく破線で区別する（灰色同士でも紛れないように）
-                strokeDasharray={key === "average" ? undefined : "5 4"}
+                strokeDasharray={key === PRIMARY ? undefined : "5 4"}
                 fill={`url(#${fillId(key)})`}
                 dot={
                   // 狭い枠に30日ぶんの丸を並べると、線が丸で埋まって形が見えない。

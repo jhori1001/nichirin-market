@@ -79,6 +79,8 @@ export type PricePoint = {
   confidence: string | null;
   lowest_asking_price: number | null;
   asking_count: number;
+  /** 販売中の出品の平均（外れ値を除いたもの）。グラフの主役 */
+  average_asking_price: number | null;
   condition_grade: string;
   surugaya_buy_price: number | null;
 };

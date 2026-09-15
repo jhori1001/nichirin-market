@@ -469,6 +469,7 @@ export async function getMiniHistories(
   const rows = await query<PricePoint & { card_pk: number }>(
     `select card_pk, date, median_price, average_price, min_price, max_price, sample_count,
             excluded_count, window_days, confidence, lowest_asking_price, asking_count,
+            average_asking_price,
             condition_grade, surugaya_buy_price
        from daily_prices
       where card_pk = any($1::int[])
@@ -494,7 +495,8 @@ export async function getMiniHistories(
   for (const id of cardIds) {
     const m = mint.get(id) ?? [];
     // 2点以上ないと線が引けないので、その場合は「すべて」に落とす
-    const series = m.filter((x) => x.average_price !== null).length >= 2 ? m : (all.get(id) ?? []);
+    const series =
+      m.filter((x) => x.average_asking_price !== null).length >= 2 ? m : (all.get(id) ?? []);
     if (series.length >= 2) out[id] = series;
   }
   return out;
@@ -532,6 +534,7 @@ export async function getPriceHistory(
   const points = await query<PricePoint>(
     `select date, median_price, average_price, min_price, max_price, sample_count,
             excluded_count, window_days, confidence, lowest_asking_price, asking_count,
+            average_asking_price,
             condition_grade, surugaya_buy_price
        from daily_prices
       where card_pk = $1 and source = $2 and condition_grade = $3 ${sinceSql}
