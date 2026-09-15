@@ -714,3 +714,40 @@ jobs:
               """)).all():
                   print(f"  {r.card_id} {r.side}-{r.variant}: {r.byte_size}バイト {r.width}x{r.height} 先頭 {r.head}")
           PY
+
+      - name: カード別の販売中の平均とグラフの点数
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              print("  番号    種別     出品数 今日の平均  30日の点数(すべて/美品)  成約平均の点数")
+              for r in cx.execute(text("""
+                  with today as (
+                    select card_pk, asking_count, average_asking_price
+                      from daily_prices
+                     where source='yahoo_flea' and condition_grade='all'
+                       and date = (select max(date) from daily_prices)
+                  ), hist as (
+                    select card_pk,
+                           count(*) filter (where condition_grade='all' and average_asking_price is not null) as all_pts,
+                           count(*) filter (where condition_grade='mint' and average_asking_price is not null) as mint_pts,
+                           count(*) filter (where condition_grade='all' and average_price is not null) as sold_pts
+                      from daily_prices
+                     where source='yahoo_flea'
+                       and date >= (select max(date) from daily_prices) - 29
+                     group by card_pk
+                  )
+                  select c.card_id, c.card_type, coalesce(t.asking_count,0) n,
+                         t.average_asking_price avg, coalesce(h.all_pts,0) all_pts,
+                         coalesce(h.mint_pts,0) mint_pts, coalesce(h.sold_pts,0) sold_pts
+                    from cards c
+                    left join today t on t.card_pk=c.id
+                    left join hist h on h.card_pk=c.id
+                   where c.is_active
+                   order by c.card_type, c.card_id
+              """)).all():
+                  print(f"  {r.card_id} {r.card_type:<8} {r.n:>4} {str(r.avg or '—'):>10}  {r.all_pts:>6} / {r.mint_pts:<6}        {r.sold_pts}")
+          PY
