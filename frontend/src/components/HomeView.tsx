@@ -97,6 +97,17 @@ function RankCarousel({
               </div>
             </Link>
           ))}
+
+          {/* 並びの最後に置く「もっと見る」。カードの絵と同じ大きさの箱にして、
+              5枚のあとに自然に続けて見えるようにする */}
+          <Link href={moreHref} className="rank-tile rank-more-tile">
+            <div className="rank-more-box">
+              <span className="rank-more-text">
+                もっと見る
+                <span aria-hidden="true"> →</span>
+              </span>
+            </div>
+          </Link>
         </Carousel>
       )}
     </section>

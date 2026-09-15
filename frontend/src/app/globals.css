@@ -3328,3 +3328,36 @@ th.num {
   }
 }
 
+
+/* 横に並んだカードの最後に置く「もっと見る」。
+   カードの絵と同じ幅・同じ縦横の比の箱にして、並びから浮かないようにする */
+.rank-more-tile {
+  display: flex;
+  align-items: flex-start;
+}
+
+.rank-more-box {
+  width: 100%;
+  aspect-ratio: 600 / 870;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.rank-more-text {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.4;
+}
+
+@media (hover: hover) {
+  .rank-more-tile:hover .rank-more-box {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
