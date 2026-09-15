@@ -2,7 +2,8 @@ import Link from "next/link";
 import { basisLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint } from "@/lib/types";
 import { BigTile, cardHref, shownCondition } from "@/components/BigTile";
-import { CardArt, isLandscape } from "@/components/CardThumb";
+import { CardArt } from "@/components/CardThumb";
+import { isLandscape } from "@/lib/cardImage";
 import { Carousel } from "@/components/Carousel";
 import { Marquee } from "@/components/Marquee";
 

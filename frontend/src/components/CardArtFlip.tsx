@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardSummary } from "@/lib/types";
-import { CardArtLarge, Watermark, cardImageUrl } from "@/components/CardThumb";
+import { CardArtLarge, Watermark } from "@/components/CardThumb";
+import { cardImageUrl } from "@/lib/cardImage";
 
 type FlipCard = Pick<
   CardSummary,

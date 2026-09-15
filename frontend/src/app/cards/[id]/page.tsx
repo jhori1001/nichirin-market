@@ -15,7 +15,7 @@ import {
 } from "@/lib/format";
 import { SITE } from "@/lib/site";
 import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
-import { isLandscape } from "@/components/CardThumb";
+import { isLandscape } from "@/lib/cardImage";
 import { CardArtFlip } from "@/components/CardArtFlip";
 import { DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
