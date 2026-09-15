@@ -287,9 +287,16 @@ function toSummary(
     card_type: card.card_type,
     battle_type: card.battle_type,
     series: card.series,
-    image_front_url: card.image_front_url,
+    // 公式の画像URLは画面へ渡さない。ブラウザが直接公式を叩かないよう、
+    // 自前で配っている画像のパスに置き換える（card_images / 0016）。
+    // 値が入っているかどうかは「その面の画像があるか」の目印としても使われる
+    image_front_url: card.image_front_url
+      ? `/img/cards/${card.konami_image_key}/front-large.webp`
+      : null,
     image_front_path: card.image_front_path,
-    image_back_url: card.image_back_url,
+    image_back_url: card.image_back_url
+      ? `/img/cards/${card.konami_image_key}/back-large.webp`
+      : null,
     official_url: card.official_url,
     is_active: card.is_active,
     // models.Card の同名プロパティと同じ判定
