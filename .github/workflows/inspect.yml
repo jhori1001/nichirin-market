@@ -691,3 +691,26 @@ jobs:
                   if n:
                       print(f"  {kw}: {n}件")
           PY
+
+      - name: 自前のカード画像
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              for r in cx.execute(text("""
+                  select variant, count(*) n, sum(byte_size)/1024 kb,
+                         min(byte_size)/1024 min_kb, max(byte_size)/1024 max_kb
+                    from card_images group by variant order by variant
+              """)).all():
+                  print(f"■ {r.variant}: {r.n}枚 / 合計{r.kb}KB / 最小{r.min_kb}KB / 最大{r.max_kb}KB")
+              for r in cx.execute(text("""
+                  select c.card_id, i.side, i.variant, i.byte_size, i.width, i.height,
+                         substr(encode(i.data, 'hex'), 1, 24) as head
+                    from card_images i join cards c on c.id = i.card_pk
+                   where c.card_id = 'A01-008' order by i.side, i.variant
+              """)).all():
+                  print(f"  {r.card_id} {r.side}-{r.variant}: {r.byte_size}バイト {r.width}x{r.height} 先頭 {r.head}")
+          PY
