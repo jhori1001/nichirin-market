@@ -7,8 +7,8 @@ import { MyListLink } from "@/components/MyListLink";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
-  `『${SITE.game}』（${SITE.gameShort}）のカード相場。出品価格ではなく実際に売れた価格を毎日記録し、`
-  + "カード別の値動きをグラフで確認できます。何件の取引をもとにした数字かも表示しています。";
+  `『${SITE.game}』（${SITE.gameShort}）のカード相場。フリマの出品を毎日記録し、`
+  + "販売中の平均と最安、カード別の値動きをグラフで確認できます。";
 
 /**
  * 題名の先頭はゲームの正式名称にする。
@@ -60,9 +60,9 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-/** ヘッダーの並び。管理はスマホでは出さない（幅が足りず、日常的にも使わない） */
+/** ヘッダーの並び。管理はスマホでは出さない（幅が足りず、日常的にも使わない）。
+ *  ホームへは左上のロゴから戻れるので、ボタンは置かない */
 const NAV: { href: string; label: string; hideOnPhone?: boolean }[] = [
-  { href: "/", label: "ホーム" },
   { href: "/cards", label: "カード" },
   { href: "/admin", label: "管理", hideOnPhone: true },
 ];
