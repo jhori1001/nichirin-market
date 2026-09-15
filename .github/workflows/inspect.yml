@@ -668,7 +668,7 @@ jobs:
                      group by card_pk
                   )
                   select c.card_id, c.rarity, c.is_parallel, m.med::int as med, m.n,
-                         l.price, round(l.price / m.med, 1) as ratio,
+                         l.price, round((l.price / m.med)::numeric, 1) as ratio,
                          l.condition_grade, left(l.title, 70) as title
                     from sale_listings l
                     join m on m.card_pk = l.card_pk
