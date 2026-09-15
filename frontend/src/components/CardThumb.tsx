@@ -1,7 +1,12 @@
-"use client";
-
-import { useRef } from "react";
 import { cardImageUrl, isLandscape, thumbUrl, type ThumbCard } from "@/lib/cardImage";
+
+/**
+ * カードの絵を出すだけの部品。
+ *
+ * hooks もイベントも持たないので "use client" は付けない。
+ * 判定・URL組み立ての関数は lib/cardImage.ts 側にある
+ * （以前ここに置いたまま "use client" を付けて、サーバーから呼べず落ちた）。
+ */
 
 /**
  * 画像の上に重ねる透かし。
@@ -23,37 +28,6 @@ export function Watermark() {
   );
 }
 
-/**
- * パラレルの光沢を、マウスの左右移動や指でのドラッグに合わせて動かす。
- *
- * 自動では動かない（何もしていないときは中央で止まったまま）。実物の
- * カードを傾けて光の反射を確かめるときの動きに近づけている。
- * 高頻度で呼ばれるので、React の再描画は起こさず直接 style を書き換える。
- */
-function useHoloPointer(active: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (!active) return;
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.width === 0) return;
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    // 帯の幅ぶん余裕を持たせ、端まで動かしたときも帯が画面外に抜けきるようにする
-    el.style.setProperty("--holo-x", `${(ratio * 160 - 30).toFixed(1)}%`);
-  }
-
-  function reset() {
-    if (!active) return;
-    // 触れていないときは中央に戻す。マウスは外れたとき（pointerleave）、
-    // 指はタップを離したとき（pointerup。指はホバーが無く leave が来ないため）
-    ref.current?.style.removeProperty("--holo-x");
-  }
-
-  return { ref, onPointerMove, onPointerLeave: reset, onPointerUp: reset };
-}
-
 /** 一覧のタイル。画像を主役にして、レアリティだけ角に出す。 */
 export function CardArt({
   card,
@@ -65,15 +39,8 @@ export function CardArt({
 }) {
   const src = thumbUrl(card);
   const alt = card.name ?? card.card_id ?? "カード画像";
-  const holo = useHoloPointer(card.is_parallel && !!src);
   return (
-    <div
-      ref={holo.ref}
-      className={`card-art ${isLandscape(card) ? "landscape" : ""}`}
-      onPointerMove={holo.onPointerMove}
-      onPointerLeave={holo.onPointerLeave}
-      onPointerUp={holo.onPointerUp}
-    >
+    <div className={`card-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} loading="lazy" decoding="async" />
@@ -81,10 +48,6 @@ export function CardArt({
         <div className="card-art-empty">画像なし</div>
       )}
       {src ? <Watermark /> : null}
-      {/* パラレルは実物のカードのような光沢。マウスや指の位置に合わせて動く
-          （自動では動かない）。効果だけなので読み上げにもクリックにも
-          渡らない（pointer-events も切ってある）。 */}
-      {src && card.is_parallel ? <span className="holo-sweep" aria-hidden="true" /> : null}
       {showChips && card.rarity ? (
         <span className={`rarity-chip ${card.rarity === "UR" ? "ur" : ""}`}>{card.rarity}</span>
       ) : null}
@@ -109,15 +72,8 @@ export function CardArtLarge({
   const src = cardImageUrl(card, side, "large");
   const alt =
     (card.name ?? card.card_id ?? "カード") + (side === "back" ? "の裏面（効果）" : "の画像");
-  const holo = useHoloPointer(card.is_parallel && !!src);
   return (
-    <div
-      ref={holo.ref}
-      className={`detail-art ${isLandscape(card) ? "landscape" : ""}`}
-      onPointerMove={holo.onPointerMove}
-      onPointerLeave={holo.onPointerLeave}
-      onPointerUp={holo.onPointerUp}
-    >
+    <div className={`detail-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} decoding="async" />
@@ -125,7 +81,6 @@ export function CardArtLarge({
         <div className="card-art-empty">画像なし</div>
       )}
       {src ? <Watermark /> : null}
-      {src && card.is_parallel ? <span className="holo-sweep" aria-hidden="true" /> : null}
     </div>
   );
 }
