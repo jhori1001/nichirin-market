@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app.collectors.http import CrawlError
 from app.collectors.yahoo_flea import FleaListing, YahooFleaCollector, YahooFleaError
 from app.models import Card, ListingStatus, SaleListing, SaleSource
-from app.services import conditions, matching, settings_store
+from app.services import conditions, matching, settings_store, sibling_price
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -237,6 +237,7 @@ def scan_card(
     source_code: str = SaleSource.YAHOO_FLEA,
     mint_grades: tuple[str, ...] | None = None,
     other_names: tuple[str, ...] | None = None,
+    parallel_reference: int | None = None,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
     keyword = search_keyword_for(card)
@@ -265,6 +266,8 @@ def scan_card(
             threshold=config.threshold,
             rarity_mismatch_excludes=config.rarity_mismatch_excludes,
         )
+        # パラレルなのに「パラレル」と書いていない出品を、値段で見分ける
+        verdict = sibling_price.apply(verdict, listing.price, parallel_reference)
         entries.append((listing, verdict))
         if verdict.is_adopted:
             result.adopted += 1
@@ -311,6 +314,8 @@ def scan_all(
     all_names = tuple(
         {c.name for c in trackable_cards(db) if c.name}
     )
+    # 通常版カード → 対になるパラレルの相場。走査の最初に1回だけ出す
+    parallel_refs = sibling_price.parallel_references(db, source_code, now)
 
     total = ScanResult()
     for card in trackable_cards(db, card_ids):
@@ -324,6 +329,7 @@ def scan_all(
             source_code=source_code,
             mint_grades=mint_grades,
             other_names=all_names,
+            parallel_reference=parallel_refs.get(card.id),
         )
         total.merge(card_result)
         # 途中で失敗しても、ここまでの取得結果を失わないようカード単位で確定させる

@@ -48,6 +48,7 @@ export const EXCLUSION_LABEL: Record<string, string> = {
   parallel_mismatch: "パラレル区分ちがい",
   rarity_mismatch: "レアリティちがい",
   low_score: "スコア不足",
+  parallel_suspect: "パラレルの疑い",
 };
 
 export function exclusionLabel(reason: string | null): string {

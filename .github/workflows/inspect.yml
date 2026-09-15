@@ -525,7 +525,7 @@ jobs:
               """)).all():
                   print(f"  {r.reason:<18} {r.n:>5}")
 
-              for reason in ("bulk", "other_names", "promo", "rarity_mismatch", "parallel_mismatch"):
+              for reason in ("bulk", "other_names", "promo", "rarity_mismatch", "parallel_mismatch", "parallel_suspect"):
                   rows = cx.execute(text("""
                       select c.card_id, c.rarity, c.name, l.price, l.match_score,
                              left(l.title, 66) as title

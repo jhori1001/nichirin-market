@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from app.db import session_scope
 from app.models import Card, SaleListing
-from app.services import matching
+from app.services import matching, sibling_price
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -40,12 +40,18 @@ def main() -> None:
         # 他のカード名は全カードぶんを渡す（複数枚売りの判定に使う）
         all_names = tuple({c.name for c in cards.values() if c.name})
 
+        # パラレルの相場は、付け直しで変わる前の採用状況から出す（途中で揺れないように）
+        parallel_refs = sibling_price.parallel_references(db, "yahoo_flea")
+        for pk, ref in sorted(parallel_refs.items()):
+            logger.info("  パラレルの相場 %s: %d円", cards[pk].card_id if pk in cards else pk, ref)
+
         listings = db.scalars(select(SaleListing)).all()
         changed = 0
         to_excluded = 0
         to_adopted = 0
         reasons: dict[str, int] = {}
         flipped_in: list[str] = []
+        flipped_out: list[str] = []
 
         for listing in listings:
             card = cards.get(listing.card_pk)
@@ -61,6 +67,9 @@ def main() -> None:
                 threshold=config.threshold,
                 rarity_mismatch_excludes=config.rarity_mismatch_excludes,
             )
+            verdict = sibling_price.apply(
+                verdict, listing.price, parallel_refs.get(listing.card_pk)
+            )
             if (
                 verdict.is_adopted == listing.is_adopted
                 and verdict.exclusion_reason == listing.exclusion_reason
@@ -73,6 +82,12 @@ def main() -> None:
                 to_excluded += 1
                 key = verdict.exclusion_reason or "low_score"
                 reasons[key] = reasons.get(key, 0) + 1
+                if key == sibling_price.REASON and len(flipped_out) < 60:
+                    flipped_out.append(
+                        f"{card.card_id} {listing.listing_status} {listing.price}円 "
+                        f"(パラレル相場 {verdict.details.get('parallel_reference')}円) "
+                        f"{(listing.title or '')[:60]}"
+                    )
             elif not listing.is_adopted and verdict.is_adopted:
                 to_adopted += 1
                 if len(flipped_in) < 15:
@@ -97,6 +112,8 @@ def main() -> None:
             logger.info("  採用→除外の内訳: %s %d件", reason, count)
         for line in flipped_in:
             logger.info("  除外→採用の例: %s", line)
+        for line in flipped_out:
+            logger.info("  パラレルの疑いで除外: %s", line)
 
         if args.dry_run:
             db.rollback()
