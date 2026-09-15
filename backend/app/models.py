@@ -258,6 +258,8 @@ class DailyPrice(Base):
     # 成約データが溜まるまでの間の目安として、販売中の最安値も持っておく
     lowest_asking_price: Mapped[int | None] = mapped_column(Integer)
     asking_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 販売中の出品の平均（外れ値を除いたもの）。グラフの主役はこれ（0015）
+    average_asking_price: Mapped[int | None] = mapped_column(Integer)
 
     # 非正規化（グラフ描画高速化のため。正は buyback_prices）
     surugaya_buy_price: Mapped[int | None] = mapped_column(Integer)

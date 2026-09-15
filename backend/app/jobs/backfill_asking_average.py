@@ -1,0 +1,90 @@
+"""過去の日付に「販売中の平均」を埋める。
+
+    python -m app.jobs.backfill_asking_average            # 埋めて保存
+    python -m app.jobs.backfill_asking_average --dry-run  # 数えるだけ
+
+0015 で列を足した日より前の行は空のままなので、グラフの線が今日からしか
+引けない。保存済みの出品から、その日に販売中だった出品を拾って埋める。
+
+作り物の相場を作らないために、次の2つを守る。
+  - 行を新しく作らない。すでに daily_prices にある日付（毎日の追跡が
+    実際に動いた日）の、この1列だけを上書きする。
+  - 「その日に販売中だった」は、最初に見つけた日から最後に見かけた日の
+    間にその日が入る出品だけ。後から見つけた出品を過去に混ぜない（0014）。
+
+ネットワークには一切つながない。
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+
+from sqlalchemy import select, update
+
+from app.db import session_scope
+from app.models import Card, DailyPrice, SaleSource
+from app.services import daily_pricing, pricing, settings_store
+
+logger = logging.getLogger(__name__)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true", help="保存せずに数えるだけ")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
+    )
+
+    source = SaleSource.YAHOO_FLEA
+    with session_scope() as db:
+        config = pricing.PricingConfig.from_settings(
+            lambda key, default: settings_store.get_setting(db, key, default)
+        )
+        cards = {c.id: c for c in db.scalars(select(Card)).all()}
+
+        # 埋める対象は「すでにある行」だけ。日付を作り出さない
+        rows = db.execute(
+            select(DailyPrice.id, DailyPrice.card_pk, DailyPrice.date, DailyPrice.condition_grade)
+            .where(DailyPrice.source == source)
+            .order_by(DailyPrice.date, DailyPrice.card_pk)
+        ).all()
+
+        filled = 0
+        empty = 0
+        per_day: dict[str, int] = {}
+        for row in rows:
+            if row.card_pk not in cards:
+                continue
+            prices = daily_pricing.asking_prices_on(
+                db, row.card_pk, source, row.condition_grade, row.date
+            )
+            value = daily_pricing.asking_average(prices, config)
+            if value is None:
+                empty += 1
+            else:
+                filled += 1
+                if row.condition_grade == "all":
+                    key = row.date.isoformat()
+                    per_day[key] = per_day.get(key, 0) + 1
+
+            if not args.dry_run:
+                db.execute(
+                    update(DailyPrice)
+                    .where(DailyPrice.id == row.id)
+                    .values(average_asking_price=value)
+                )
+
+        logger.info("対象 %d行 / 平均あり %d行 / 件数不足で空 %d行", len(rows), filled, empty)
+        for day, count in sorted(per_day.items()):
+            logger.info("  %s: 販売中の平均が出たカード %d枚", day, count)
+
+        if args.dry_run:
+            db.rollback()
+            logger.info("--dry-run なので保存しませんでした")
+
+
+if __name__ == "__main__":
+    main()

@@ -222,6 +222,67 @@ def _asking_stats(
     return row[0], row[1]
 
 
+def _asking_prices(
+    db: Session, card_pk: int, source_code: str, grade: str = conditions.GRADE_ALL
+) -> list[int]:
+    """いま販売中で、商品判定に通った出品の価格。平均を出すのに使う。
+
+    新しく出品されたものから並べる（計算は先頭の target_samples 件を使うため）。
+    """
+    stmt = (
+        select(SaleListing.price)
+        .where(
+            SaleListing.card_pk == card_pk,
+            SaleListing.source == source_code,
+            SaleListing.listing_status == ListingStatus.OPEN,
+            SaleListing.is_adopted.is_(True),
+        )
+        .order_by(nulls_last(SaleListing.first_seen_at.desc()))
+    )
+    return list(db.execute(_grade_filter(stmt, grade)).scalars().all())
+
+
+def asking_average(prices: list[int], config: pricing.PricingConfig) -> int | None:
+    """販売中の平均。件数が足りなければ出さない。
+
+    1〜2件だと、1人が付けた強気な値段がそのまま「平均」になってしまう
+    （R・Cで成約300円のカードが1,222円と出ていたのと同じ失敗）。
+    成約の相場と同じ件数の下限を使う。
+    """
+    if len(prices) < config.min_samples_publish:
+        return None
+    return pricing.compute_price_stats(prices, config).average_price
+
+
+def asking_prices_on(
+    db: Session,
+    card_pk: int,
+    source_code: str,
+    grade: str,
+    day: dt.date,
+) -> list[int]:
+    """その日に販売中だったと言える出品の価格。過去の日付を埋めるときに使う。
+
+    「その日に販売中だった」は、最初に見つけた日から最後に見かけた日までの間に
+    その日が入っていること、とする。毎日の走査で見かけるたびに最後に見かけた日を
+    更新しているので、実際に検索結果に並んでいた期間と一致する。
+    後から記録された出品を過去に混ぜることはない（0014 の二の舞を避ける）。
+    """
+    # 日付は日本時間で切る。UTCのままだと朝9時前の走査が前の日に数えられる
+    first_day = func.date(func.timezone(settings.tz, SaleListing.first_seen_at))
+    last_day = func.date(func.timezone(settings.tz, SaleListing.last_seen_at))
+    stmt = select(SaleListing.price).where(
+        SaleListing.card_pk == card_pk,
+        SaleListing.source == source_code,
+        SaleListing.is_adopted.is_(True),
+        SaleListing.first_seen_at.is_not(None),
+        SaleListing.last_seen_at.is_not(None),
+        first_day <= day,
+        last_day >= day,
+    ).order_by(nulls_last(SaleListing.first_seen_at.desc()))
+    return list(db.execute(_grade_filter(stmt, grade)).scalars().all())
+
+
 def _latest_buyback(db: Session, card_pk: int, target_date: dt.date) -> int | None:
     """グラフ用に daily_prices へ写す駿河屋買取価格（Phase 3 で埋まる）。"""
     stmt = (
@@ -263,6 +324,9 @@ def compute_for_card(
             _excluded_count(db, card.id, source_code, grade, since=since) + stats.outlier_count
         )
         lowest_asking, asking_count = _asking_stats(db, card.id, source_code, grade)
+        # 販売中の平均。1人だけ極端な値段を付けても引きずられないよう、
+        # 成約の相場と同じ外れ値の除き方を通す
+        asking_avg = asking_average(_asking_prices(db, card.id, source_code, grade), config)
 
         values = {
             "card_pk": card.id,
@@ -279,6 +343,7 @@ def compute_for_card(
             "confidence": settings_store.confidence_label(db, stats.sample_count),
             "lowest_asking_price": lowest_asking,
             "asking_count": asking_count,
+            "average_asking_price": asking_avg,
             # 買取価格は状態を区別しないので、どの行にも同じ値を入れる
             "surugaya_buy_price": buyback,
             "updated_at": func.now(),
