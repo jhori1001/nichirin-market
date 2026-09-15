@@ -43,7 +43,12 @@ def main() -> None:
         # パラレルの相場は、付け直しで変わる前の採用状況から出す（途中で揺れないように）
         parallel_refs = sibling_price.parallel_references(db, "yahoo_flea")
         for pk, ref in sorted(parallel_refs.items()):
-            logger.info("  パラレルの相場 %s: %d円", cards[pk].card_id if pk in cards else pk, ref)
+            logger.info(
+                "  パラレルの相場 %s: 販売中 %s円 / 売れた %s円",
+                cards[pk].card_id if pk in cards else pk,
+                ref.asking,
+                ref.sold,
+            )
 
         listings = db.scalars(select(SaleListing)).all()
         changed = 0
@@ -68,7 +73,10 @@ def main() -> None:
                 rarity_mismatch_excludes=config.rarity_mismatch_excludes,
             )
             verdict = sibling_price.apply(
-                verdict, listing.price, parallel_refs.get(listing.card_pk)
+                verdict,
+                listing.price,
+                parallel_refs.get(listing.card_pk),
+                sold=listing.listing_status == "sold",
             )
             if (
                 verdict.is_adopted == listing.is_adopted

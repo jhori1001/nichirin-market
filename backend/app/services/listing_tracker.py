@@ -237,7 +237,7 @@ def scan_card(
     source_code: str = SaleSource.YAHOO_FLEA,
     mint_grades: tuple[str, ...] | None = None,
     other_names: tuple[str, ...] | None = None,
-    parallel_reference: int | None = None,
+    parallel_reference: sibling_price.Reference | None = None,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
     keyword = search_keyword_for(card)
@@ -267,7 +267,9 @@ def scan_card(
             rarity_mismatch_excludes=config.rarity_mismatch_excludes,
         )
         # パラレルなのに「パラレル」と書いていない出品を、値段で見分ける
-        verdict = sibling_price.apply(verdict, listing.price, parallel_reference)
+        verdict = sibling_price.apply(
+            verdict, listing.price, parallel_reference, sold=listing.is_sold
+        )
         entries.append((listing, verdict))
         if verdict.is_adopted:
             result.adopted += 1

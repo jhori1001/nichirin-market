@@ -24,7 +24,7 @@ import datetime as dt
 import logging
 import statistics
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Card, ListingStatus, SaleListing
@@ -48,29 +48,49 @@ def _pair_key(card: Card) -> tuple:
     return (card.name, card.rarity, card.series, card.card_type)
 
 
-def _median_price(db: Session, card_pk: int, source_code: str, now: dt.datetime) -> int | None:
-    """そのカードで採用した出品の、値段の真ん中。販売中と、最近売れたもの。"""
-    since = now - dt.timedelta(days=REFERENCE_DAYS)
-    prices = db.execute(
-        select(SaleListing.price).where(
-            SaleListing.card_pk == card_pk,
-            SaleListing.source == source_code,
-            SaleListing.is_adopted.is_(True),
-            or_(
-                SaleListing.listing_status == ListingStatus.OPEN,
-                (SaleListing.listing_status == ListingStatus.SOLD)
-                & (SaleListing.sold_at >= since),
-            ),
-        )
-    ).scalars().all()
+@dataclasses.dataclass(frozen=True)
+class Reference:
+    """対になるパラレルの相場。比べる相手は、同じ種類の値段にそろえる。
+
+    販売中の値段と売れた値段は水準が違う（冨岡義勇 UR パラレルで
+    販売中の真ん中 約23,000円、売れた価格を混ぜると 10,500円）。
+    混ぜた相場と比べると線が下がりすぎて、通常版の普通の値段
+    （炭治郎 UR の 2,222円など）まで落ちた。
+    """
+
+    asking: int | None  # 販売中・取り下げの出品と比べる
+    sold: int | None  # 売れた出品と比べる
+
+
+def _median(prices: list[int]) -> int | None:
     if len(prices) < MIN_REFERENCE_SAMPLES:
         return None
     return round(statistics.median(prices))
 
 
+def _reference(db: Session, card_pk: int, source_code: str, now: dt.datetime) -> Reference:
+    """パラレル側で採用した出品の、値段の真ん中を販売中と売れたもので別々に。"""
+    base = select(SaleListing.price).where(
+        SaleListing.card_pk == card_pk,
+        SaleListing.source == source_code,
+        SaleListing.is_adopted.is_(True),
+    )
+    asking = db.execute(
+        base.where(SaleListing.listing_status == ListingStatus.OPEN)
+    ).scalars().all()
+    since = now - dt.timedelta(days=REFERENCE_DAYS)
+    sold = db.execute(
+        base.where(
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.sold_at >= since,
+        )
+    ).scalars().all()
+    return Reference(asking=_median(list(asking)), sold=_median(list(sold)))
+
+
 def parallel_references(
     db: Session, source_code: str, now: dt.datetime | None = None
-) -> dict[int, int]:
+) -> dict[int, Reference]:
     """通常版カードの card_pk → 対になるパラレルの相場（値段の真ん中）。
 
     パラレル側の採用には「パラレル」の表記が要るので、通常版の値段は混ざらない。
@@ -80,30 +100,39 @@ def parallel_references(
     cards = db.scalars(select(Card)).all()
     parallels = {_pair_key(c): c for c in cards if c.is_parallel and c.name}
 
-    refs: dict[int, int] = {}
+    refs: dict[int, Reference] = {}
     for card in cards:
         if card.is_parallel or not card.name:
             continue
         pair = parallels.get(_pair_key(card))
         if pair is None:
             continue
-        reference = _median_price(db, pair.id, source_code, now)
-        if reference is not None:
+        reference = _reference(db, pair.id, source_code, now)
+        if reference.asking is not None or reference.sold is not None:
             refs[card.id] = reference
     return refs
 
 
 def apply(
-    verdict: matching.MatchResult, price: int | None, reference: int | None
+    verdict: matching.MatchResult,
+    price: int | None,
+    reference: Reference | None,
+    *,
+    sold: bool,
 ) -> matching.MatchResult:
-    """文字の判定で採用になった出品を、値段で見直す。"""
+    """文字の判定で採用になった出品を、値段で見直す。
+
+    sold は、その出品が売れたものかどうか。売れたものは売れた相場と、
+    それ以外は販売中の相場と比べる。比べる相場が無ければ何もしない。
+    """
     if not verdict.is_adopted or reference is None or price is None:
         return verdict
-    if price < reference * SUSPECT_RATIO:
+    line = reference.sold if sold else reference.asking
+    if line is None or price < line * SUSPECT_RATIO:
         return verdict
     return dataclasses.replace(
         verdict,
         is_adopted=False,
         exclusion_reason=REASON,
-        details={**verdict.details, "parallel_reference": reference},
+        details={**verdict.details, "parallel_reference": line},
     )
