@@ -234,7 +234,12 @@ main {
   display: block;
 }
 
-/* パラレルの光沢。実物のカードのように帯が左右に流れる。 */
+/*
+ * パラレルの光沢。実物のカードを傾けたときのように、マウスの左右移動や
+ * 指でのドラッグに合わせて帯の位置が動く（CardThumb.tsx の
+ * useHoloPointer が --holo-x を書き換える）。自動では動かない。
+ * 触れていない間は中央（50%）で止まっている。
+ */
 .holo-sweep {
   position: absolute;
   inset: 0;
@@ -248,23 +253,15 @@ main {
     transparent 70%
   );
   background-size: 250% 100%;
+  background-position: var(--holo-x, 50%) 0;
   mix-blend-mode: overlay;
-  animation: holo-sweep-move 3.2s ease-in-out infinite;
-}
-
-@keyframes holo-sweep-move {
-  0%,
-  100% {
-    background-position: 140% 0;
-  }
-  50% {
-    background-position: -40% 0;
-  }
+  /* 指・マウスの動きになめらかに追従させるための、ごく短い補間 */
+  transition: background-position 0.08s linear;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .holo-sweep {
-    animation: none;
+    transition: none;
   }
 }
 
