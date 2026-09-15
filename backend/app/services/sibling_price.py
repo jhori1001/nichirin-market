@@ -122,12 +122,16 @@ def apply(
 ) -> matching.MatchResult:
     """文字の判定で採用になった出品を、値段で見直す。
 
-    sold は、その出品が売れたものかどうか。売れたものは売れた相場と、
-    それ以外は販売中の相場と比べる。比べる相場が無ければ何もしない。
+    sold は、その出品が売れたものかどうか。売れたものには当てない。
+
+    売れた価格では、通常版とパラレルの差が2〜3倍まで縮む
+    （炭治郎 UR: 通常の成約 約2,300円、パラレルの成約 約5,650円）。
+    この差で線を引くと、通常版の普通の成約まで落ちた（試しに流して確認）。
+    画面の相場は販売中の平均なので、販売中の出品だけ見直せば足りる。
     """
-    if not verdict.is_adopted or reference is None or price is None:
+    if sold or not verdict.is_adopted or reference is None or price is None:
         return verdict
-    line = reference.sold if sold else reference.asking
+    line = reference.asking
     if line is None or price < line * SUSPECT_RATIO:
         return verdict
     return dataclasses.replace(
