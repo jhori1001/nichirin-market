@@ -165,12 +165,16 @@ export function PriceChart({
     buyback: true,
   });
 
-  // 主役の線にまだ値が無いカード（列を足した日より前しか記録が無いなど）で
-  // 何も描かれないのを避ける。そのときは値のある線を1本だけ出す
-  const picked = available.filter((key) => !off[key]);
-  const shown = picked.length > 0 ? picked : available.slice(0, 1);
+  // 線として引けるのは、値が2点以上ある系列だけ（1日しか無いときは1点で足りる）。
+  // 主役の販売中の平均が1点しか無いカードで、点1つだけの見えないグラフに
+  // なっていた（サポートカードは売れた価格なら12日ぶんあるのに描かれなかった）。
+  // 選んでいる線が引けなければ、引ける線のうち先頭の1本を出す
+  const pointsOf = (key: SeriesKey) => rows.filter((r) => r[key] !== null).length;
+  const drawable = available.filter((key) => pointsOf(key) >= (rows.length === 1 ? 1 : 2));
+  const picked = drawable.filter((key) => !off[key]);
+  const shown = picked.length > 0 ? picked : drawable.slice(0, 1);
 
-  if (rows.length === 0 || available.length === 0) {
+  if (rows.length === 0 || available.length === 0 || shown.length === 0) {
     return <div className="empty">この期間の価格データがまだありません。</div>;
   }
 
@@ -286,12 +290,12 @@ export function PriceChart({
             <button
               key={key}
               type="button"
-              className={off[key] ? "muted" : ""}
+              className={shown.includes(key) ? "" : "muted"}
               onClick={() => toggle(key)}
             >
               <span
                 className="legend-mark"
-                style={{ background: off[key] ? "var(--text-faint)" : colorOf[key] }}
+                style={{ background: shown.includes(key) ? colorOf[key] : "var(--text-faint)" }}
               />
               {LABELS[key]}
             </button>

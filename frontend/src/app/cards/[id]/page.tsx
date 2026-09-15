@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchCard, fetchPriceHistory, fetchSales } from "@/lib/api";
 import {
+  basisLabel,
   CARD_TYPE_LABEL,
   dateLabel,
   dayLabel,
@@ -42,9 +43,9 @@ export async function generateMetadata({
   // 「鬼滅の刃 ○○ 相場」のような打ち方にも引っかかるようにする。
   // 屋号は og:site_name で伝わるので、題名には入れない（長くなるだけ）。
   const title = `${name}（${bits.join(" ")}）の相場・価格推移｜${SITE.game}`;
-  const price = card.average_asking_price;
+  const price = card.display_price;
   const description = price
-    ? `${SITE.game}「${name}」（${bits.join(" ")}）の販売中の平均価格は`
+    ? `${SITE.game}「${name}」（${bits.join(" ")}）の${basisLabel(card.display_basis)}は`
       + `${price.toLocaleString("ja-JP")}円。`
       + "Yahoo!フリマの出品を毎日記録し、値動きをグラフで見られます。"
     : `${SITE.game}「${name}」（${bits.join(" ")}）の相場と値動き。`
@@ -128,10 +129,10 @@ export default async function CardDetailPage({
   const sales = salesRes.data;
 
   const current = pickCondition(card.conditions, condition);
-  // 大きく出すのは販売中の平均。売れた出品の検出が少なく、成約の平均だけでは
-  // 数字が出せないカードが多いため。成約の数字は下の「詳細」に参考として残す
-  const askingAverage = current?.average_asking_price ?? null;
-  const hasAskingAverage = askingAverage !== null;
+  // 大きく出すのは販売中の平均。出品が3件に満たなければ売れた価格の平均。
+  const shownPrice = current?.display_price ?? null;
+  const hasPrice = shownPrice !== null;
+  const bySold = current?.display_basis === "sold";
 
   // 「最安 / 最高」は販売中の出品から出す。成約の最安・最高は外れ値除去のあとの
   // 値で、いま買えるかどうかとは関係がないため。
@@ -248,11 +249,11 @@ export default async function CardDetailPage({
 
           <div className="panel">
             {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
-            <div className="stat-label">販売中の平均</div>
-            <div className="price-hero">{hasAskingAverage ? yen(askingAverage) : "—"}</div>
+            <div className="stat-label">{basisLabel(current?.display_basis)}</div>
+            <div className="price-hero">{hasPrice ? yen(shownPrice) : "—"}</div>
 
             <div style={{ marginTop: 8 }} className="chip-row">
-              {hasAskingAverage && current ? (
+              {hasPrice && current ? (
                 <DiffCell
                   amount={current.diff_amount}
                   ratio={current.diff_ratio}
@@ -261,11 +262,13 @@ export default async function CardDetailPage({
               ) : null}
             </div>
 
-            {hasAskingAverage ? (
+            {hasPrice ? (
               <div className="stat-mini-row">
                 <div className="stat-mini-item">
-                  <span className="stat-mini-label">出品数</span>
-                  <span className="stat-mini-value">{num(current?.asking_count ?? 0)}件</span>
+                  <span className="stat-mini-label">{bySold ? "取引件数" : "出品数"}</span>
+                  <span className="stat-mini-value">
+                    {num((bySold ? current?.sample_count : current?.asking_count) ?? 0)}件
+                  </span>
                 </div>
                 <div className="stat-mini-item">
                   <span className="stat-mini-label">7日間</span>
@@ -284,10 +287,15 @@ export default async function CardDetailPage({
               </div>
             ) : null}
 
-            {!hasAskingAverage ? (
+            {bySold ? (
+              <div className="stat-note" style={{ marginTop: 10 }}>
+                販売中の出品が3件に満たないため、売れた価格の平均を出しています。
+              </div>
+            ) : null}
+            {!hasPrice ? (
               <div className="stat-note" style={{ marginTop: 10 }}>
                 {current?.asking_count
-                  ? `いま ${current.asking_count} 件が出品中です。平均は3件以上そろってから出します。`
+                  ? `いま ${current.asking_count} 件が出品中です。相場は3件以上そろってから出します。`
                   : "この状態の出品は、いま見つかっていません。"}
               </div>
             ) : null}

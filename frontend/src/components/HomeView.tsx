@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { num, yen } from "@/lib/format";
+import { basisLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint } from "@/lib/types";
 import { BigTile, cardHref, shownCondition } from "@/components/BigTile";
 import { CardArt, isLandscape } from "@/components/CardThumb";
@@ -10,7 +10,7 @@ const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: 
 
 /** 表に出す相場は販売中の平均。出品が3件に満たないカードは値を持たない
  *  （1人が付けた強気な値段が相場に見えてしまうため）。 */
-const priceOf = (c: CardSummary) => c.average_asking_price;
+const priceOf = (c: CardSummary) => c.display_price;
 
 function change7(card: CardSummary): number | null {
   return shownCondition(card)?.change_7d_amount ?? null;
@@ -314,7 +314,7 @@ export function HomeView({
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => (
-          <RankPrice label="販売中の平均" price={c.average_asking_price} ratio={c.diff_ratio} />
+          <RankPrice label={basisLabel(c.display_basis)} price={c.display_price} ratio={c.diff_ratio} />
         )}
       />
 
@@ -326,7 +326,7 @@ export function HomeView({
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
         render={(c) => (
-          <RankPrice label="販売中の平均" price={c.average_asking_price} ratio={c.diff_ratio} />
+          <RankPrice label={basisLabel(c.display_basis)} price={c.display_price} ratio={c.diff_ratio} />
         )}
       />
 

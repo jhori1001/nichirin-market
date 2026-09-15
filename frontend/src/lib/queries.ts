@@ -12,6 +12,7 @@ import type {
   CardSummary,
   ConditionGrade,
   ConditionPrice,
+  PriceBasis,
   CrawlLogOut,
   MasterStatus,
   PriceHistoryResponse,
@@ -227,6 +228,8 @@ function conditionPrice(
     median_price: today?.median_price ?? null,
     average_price: today?.average_price ?? null,
     average_asking_price: today?.average_asking_price ?? null,
+    display_price: null,
+    display_basis: null,
     lowest_asking_price: today?.lowest_asking_price ?? null,
     sample_count: today?.sample_count ?? 0,
     asking_count: today?.asking_count ?? 0,
@@ -241,11 +244,25 @@ function conditionPrice(
     change_30d_ratio: null,
   };
 
-  // 増減は、大きく表示している数字（販売中の平均）と同じ指標で出す。
-  // 別の指標で出すと、上の金額と増減の説明が食い違って見える。
-  const todayValue = today?.average_asking_price ?? null;
+  // 画面に出す相場は販売中の平均。出品が3件に満たず平均が出ないカードは、
+  // 売れた価格の平均で出す（サポートカードは販売中の出品が少なく、
+  // 販売中の平均だけにすると15枚中1枚しか相場が出なかった）。
+  const basis: PriceBasis | null =
+    today?.average_asking_price != null ? "asking" : today?.average_price != null ? "sold" : null;
+  const valueOf = (row: PriceRow | undefined): number | null =>
+    basis === "asking"
+      ? (row?.average_asking_price ?? null)
+      : basis === "sold"
+        ? (row?.average_price ?? null)
+        : null;
+  item.display_basis = basis;
+  item.display_price = valueOf(today);
 
-  const diff = computeDiff(todayValue, prev?.average_asking_price);
+  // 増減は、大きく表示している数字と同じ指標で出す。
+  // 別の指標で出すと、上の金額と増減の説明が食い違って見える。
+  const todayValue = item.display_price;
+
+  const diff = computeDiff(todayValue, valueOf(prev));
   if (diff.amount !== null && diff.ratio !== null) {
     const sign = diff.amount >= 0 ? "+" : "";
     item.diff_amount = diff.amount;
@@ -253,11 +270,11 @@ function conditionPrice(
     item.diff_label = `${sign}${diff.amount.toLocaleString("ja-JP")}円 (${sign}${diff.ratio.toFixed(1)}%)`;
   }
 
-  const diff7 = computeDiff(todayValue, at7?.average_asking_price);
+  const diff7 = computeDiff(todayValue, valueOf(at7));
   item.change_7d_amount = diff7.amount;
   item.change_7d_ratio = diff7.ratio;
 
-  const diff30 = computeDiff(todayValue, at30?.average_asking_price);
+  const diff30 = computeDiff(todayValue, valueOf(at30));
   item.change_30d_amount = diff30.amount;
   item.change_30d_ratio = diff30.ratio;
 
@@ -308,6 +325,8 @@ function toSummary(
     median_price: overall?.median_price ?? null,
     average_price: overall?.average_price ?? null,
     average_asking_price: overall?.average_asking_price ?? null,
+    display_price: overall?.display_price ?? null,
+    display_basis: overall?.display_basis ?? null,
     sample_count: overall?.sample_count ?? null,
     confidence: overall?.confidence ?? null,
     surugaya_buy_price: todayAll?.surugaya_buy_price ?? null,
@@ -428,7 +447,7 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
 
   if (PRICE_SORTS.has(sort)) {
     const valueOf = (item: CardSummary): number | null => {
-      if (sort === "price_desc" || sort === "price_asc") return item.average_asking_price;
+      if (sort === "price_desc" || sort === "price_asc") return item.display_price;
       if (sort === "buyback_desc") return item.surugaya_buy_price;
       return item.diff_ratio;
     };
@@ -505,8 +524,12 @@ export async function getMiniHistories(
   for (const id of cardIds) {
     const m = mint.get(id) ?? [];
     // 2点以上ないと線が引けないので、その場合は「すべて」に落とす
-    const series =
-      m.filter((x) => x.average_asking_price !== null).length >= 2 ? m : (all.get(id) ?? []);
+    // 美品の線が引けるなら美品、引けなければ「すべて」。販売中と売れた価格のどちらかで
+    // 2点以上あれば線は引ける
+    const drawable = (list: PricePoint[]) =>
+      list.filter((x) => x.average_asking_price !== null).length >= 2 ||
+      list.filter((x) => x.average_price !== null).length >= 2;
+    const series = drawable(m) ? m : (all.get(id) ?? []);
     if (series.length >= 2) out[id] = series;
   }
   return out;

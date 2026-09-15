@@ -85,8 +85,8 @@ export default async function RankingPage({
     );
   }
 
-  // 載せるのは販売中の平均が出せているカードだけ。ホームの並びと揃えている。
-  const cards = res.data.items.filter((c) => c.average_asking_price !== null).slice(0, MAX);
+  // 載せるのは相場が出せているカードだけ。ホームの並びと揃えている。
+  const cards = res.data.items.filter((c) => c.display_price !== null).slice(0, MAX);
   const historyRes = await fetchMiniHistories(
     cards.map((c) => c.id),
     30,
@@ -128,8 +128,8 @@ export default async function RankingPage({
       )}
 
       <div className="home-note">
-        取引価格は Yahoo!フリマ の出品を毎日追跡して記録しています。
-        売れた記録がまだ無いカードは、順位が付かないためここには出てきません。
+        相場は Yahoo!フリマ の出品を毎日記録して出しています。販売中の出品が3件に満たない
+        カードは売れた価格の平均で並べ、どちらも出せないカードは載せていません。
       </div>
     </>
   );

@@ -26,8 +26,8 @@ export function MyListView({ cards }: { cards: CardSummary[] }) {
     .map((card) => {
       const key = listKey(card);
       const qty = items[key] ?? 0;
-      // 総資産は、ほかの画面と同じ「販売中の平均」で数える
-      const price = card.average_asking_price;
+      // 総資産は、ほかの画面と同じ相場（販売中の平均、無ければ売れた価格の平均）で数える
+      const price = card.display_price;
       return {
         card,
         key,

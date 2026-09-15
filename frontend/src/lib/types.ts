@@ -3,13 +3,20 @@
 
 export type ConditionGrade = "all" | "mint" | "damaged";
 
+/** 相場の出どころ。asking=販売中の平均 / sold=売れた価格の平均 */
+export type PriceBasis = "asking" | "sold";
+
 export type ConditionPrice = {
   grade: ConditionGrade;
   label: string;
   median_price: number | null;
   average_price: number | null;
-  /** 販売中の出品の平均（外れ値を除いたもの）。画面に出す「相場」はこれ */
+  /** 販売中の出品の平均（外れ値を除いたもの） */
   average_asking_price: number | null;
+  /** 画面に出す相場。販売中の平均、出せなければ売れた価格の平均 */
+  display_price: number | null;
+  /** display_price が何の数字か。見出しのラベルと増減の計算を合わせるのに使う */
+  display_basis: PriceBasis | null;
   lowest_asking_price: number | null;
   sample_count: number;
   asking_count: number;
@@ -49,8 +56,11 @@ export type CardSummary = {
 
   median_price: number | null;
   average_price: number | null;
-  /** 販売中の出品の平均（「すべて」の状態）。画面に出す「相場」はこれ */
+  /** 販売中の出品の平均（「すべて」の状態） */
   average_asking_price: number | null;
+  /** 画面に出す相場（「すべて」の状態）。販売中の平均、出せなければ売れた価格の平均 */
+  display_price: number | null;
+  display_basis: PriceBasis | null;
   sample_count: number | null;
   confidence: string | null;
   surugaya_buy_price: number | null;

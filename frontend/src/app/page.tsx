@@ -43,16 +43,16 @@ export default async function DashboardPage() {
   }
 
   const cards = cardsRes.data.items;
-  const withPrice = cards.filter((c) => c.average_asking_price !== null);
+  const withPrice = cards.filter((c) => c.display_price !== null);
   const withDiff = cards.filter((c) => c.diff_ratio !== null);
 
   // バトルとサポートは値段の桁が違うので、混ぜるとサポートが1枚も上位に出てこない。
   // 種類ごとに分けて、それぞれの高額カードを見せる。
-  const priceOf = (c: CardSummary) => c.average_asking_price ?? 0;
+  const priceOf = (c: CardSummary) => c.display_price ?? 0;
   const byPrice = (a: CardSummary, b: CardSummary) => priceOf(b) - priceOf(a);
-  // ランキングに載せるのは、販売中の平均が出せているカードだけ。
-  // 出品が1〜2件のカードを混ぜると、1人が付けた希望価格で順位が決まってしまう。
-  const priced = cards.filter((c) => c.average_asking_price !== null);
+  // ランキングに載せるのは、相場が出せているカードだけ（販売中の平均か、売れた価格の平均）。
+  // 出品が1〜2件の希望価格だけでは相場にしない。1人の値付けで順位が決まってしまう。
+  const priced = cards.filter((c) => c.display_price !== null);
   const topBattle = priced
     .filter((c) => c.card_type !== "support")
     .sort(byPrice)

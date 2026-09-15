@@ -114,3 +114,9 @@ export function mercariSearchUrl(keyword: string, affiliateId: string): string {
   if (affiliateId) url.searchParams.set("afid", affiliateId);
   return url.toString();
 }
+
+
+/** 相場の見出しに付けるラベル。何の数字かを取り違えないように */
+export function basisLabel(basis: "asking" | "sold" | null | undefined): string {
+  return basis === "sold" ? "取引の平均" : "販売中の平均";
+}

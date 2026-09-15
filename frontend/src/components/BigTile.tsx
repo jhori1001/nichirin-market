@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { num, yen } from "@/lib/format";
+import { basisLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { LazyChart } from "@/components/LazyChart";
@@ -10,7 +10,7 @@ export const cardHref = (card: CardSummary) =>
 /** 相場を出している状態（美品、無ければすべて）の行。 */
 export function shownCondition(card: CardSummary) {
   return (
-    card.conditions.find((x) => x.grade === "mint" && x.average_asking_price !== null) ??
+    card.conditions.find((x) => x.grade === "mint" && x.display_price !== null) ??
     card.conditions.find((x) => x.grade === "all") ??
     null
   );
@@ -49,7 +49,8 @@ export function BigTile({
   dense?: boolean;
 }) {
   const cond = shownCondition(card);
-  const hasAverage = card.average_asking_price !== null;
+  const hasPrice = card.display_price !== null;
+  const bySold = card.display_basis === "sold";
 
   return (
     <div className="big-tile">
@@ -72,15 +73,17 @@ export function BigTile({
         </div>
 
         <div className="panel big-tile-panel">
-          <div className="stat-label">販売中の平均</div>
-          <div className="price-hero">{hasAverage ? yen(card.average_asking_price) : "—"}</div>
+          <div className="stat-label">{basisLabel(card.display_basis)}</div>
+          <div className="price-hero">{hasPrice ? yen(card.display_price) : "—"}</div>
           <div className="big-tile-diff">
             <Change amount={card.diff_amount} ratio={card.diff_ratio} />
           </div>
           <div className="stat-mini-row">
             <div className="stat-mini-item">
-              <span className="stat-mini-label">出品数</span>
-              <span className="stat-mini-value">{num(card.asking_count ?? 0)}件</span>
+              <span className="stat-mini-label">{bySold ? "取引件数" : "出品数"}</span>
+              <span className="stat-mini-value">
+                {num((bySold ? card.sample_count : card.asking_count) ?? 0)}件
+              </span>
             </div>
             <div className="stat-mini-item">
               <span className="stat-mini-label">7日間</span>
