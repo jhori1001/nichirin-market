@@ -15,6 +15,8 @@ export const metadata: Metadata = {
 };
 
 const RANK_SIZE = 8;
+// 値上がり・値下がりは枚数が決まっていなかったので5枚までにする
+const CHANGE_RANK_SIZE = 5;
 
 const BATCH_STATUS_LABEL: Record<string, string> = {
   success: "成功",
@@ -64,11 +66,11 @@ export default async function DashboardPage() {
   const gainers = [...withDiff]
     .filter((c) => (c.diff_ratio ?? 0) > 0)
     .sort((a, b) => (b.diff_ratio ?? 0) - (a.diff_ratio ?? 0))
-    .slice(0, RANK_SIZE);
+    .slice(0, CHANGE_RANK_SIZE);
   const losers = [...withDiff]
     .filter((c) => (c.diff_ratio ?? 0) < 0)
     .sort((a, b) => (a.diff_ratio ?? 0) - (b.diff_ratio ?? 0))
-    .slice(0, RANK_SIZE);
+    .slice(0, CHANGE_RANK_SIZE);
 
   // 横に流すパラレル。値段の付いているものだけ（「—」が流れても意味がない）
   const parallels = priced.filter((c) => c.is_parallel).sort(byPrice).slice(0, 14);

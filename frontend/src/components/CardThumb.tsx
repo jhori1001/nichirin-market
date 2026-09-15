@@ -85,6 +85,9 @@ export function CardArt({
         <div className="card-art-empty">画像なし</div>
       )}
       {src ? <Watermark /> : null}
+      {/* パラレルは実物のカードのように光沢が左右に流れる。効果だけなので
+          読み上げやレイアウトには影響しない（pointer-events も切ってある）。 */}
+      {src && card.is_parallel ? <span className="holo-sweep" aria-hidden="true" /> : null}
       {showChips && card.rarity ? (
         <span className={`rarity-chip ${card.rarity === "UR" ? "ur" : ""}`}>{card.rarity}</span>
       ) : null}
@@ -118,6 +121,7 @@ export function CardArtLarge({
         <div className="card-art-empty">画像なし</div>
       )}
       {src ? <Watermark /> : null}
+      {src && card.is_parallel ? <span className="holo-sweep" aria-hidden="true" /> : null}
     </div>
   );
 }

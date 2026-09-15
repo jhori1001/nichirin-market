@@ -173,7 +173,6 @@ main {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  /* サポートカードは横長で背が低いので、行の高さに引き伸ばさない */
   align-items: start;
 }
 
@@ -210,7 +209,8 @@ main {
 .card-art {
   position: relative;
   width: 100%;
-  /* バトルカードは縦長 600x870。サポートカードは横長 870x600 なので .landscape で切り替える */
+  /* 箱の形は縦カード(600x870)に統一。横長のサポートカード(870x600)も
+     同じ箱に収める（下の .card-art.landscape img 参照） */
   aspect-ratio: 600 / 870;
   border-radius: var(--radius);
   overflow: hidden;
@@ -218,8 +218,13 @@ main {
   box-shadow: var(--shadow);
 }
 
-.card-art.landscape {
-  aspect-ratio: 870 / 600;
+/* サポートカードの実画像は横長(870x600)だが、箱の形は縦カードと揃える。
+   横長のまま箱ごと変えると、縦カードと並んだときだけ列の高さがバラバラになり
+   グリッドが崩れて見える（一覧・ランキングどちらも）。object-fit: contain で
+   画像はそのまま全部見せ、左右を箱の下地色で埋める。 */
+.card-art.landscape img {
+  object-fit: contain;
+  background: var(--surface-2);
 }
 
 .card-art img {
@@ -227,6 +232,40 @@ main {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* パラレルの光沢。実物のカードのように帯が左右に流れる。 */
+.holo-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.5) 45%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.5) 55%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  mix-blend-mode: overlay;
+  animation: holo-sweep-move 3.2s ease-in-out infinite;
+}
+
+@keyframes holo-sweep-move {
+  0%,
+  100% {
+    background-position: 140% 0;
+  }
+  50% {
+    background-position: -40% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-sweep {
+    animation: none;
+  }
 }
 
 .card-art-empty {
@@ -860,6 +899,7 @@ th.num {
 }
 
 .detail-art {
+  position: relative;
   width: 100%;
   margin: 0;
   aspect-ratio: 600 / 870;
@@ -1403,14 +1443,6 @@ th.num {
   border-radius: 10px;
   box-shadow: var(--shadow-sm);
   transition: box-shadow 0.12s ease;
-}
-
-/* サポートカードは横長(870x600)。同じ幅にすると背が低く、
-   縦長のタイルと並んだとき欠けたように見える。
-   画像の高さが揃うよう、横長のタイルだけ幅を広げる。
-   212 x 870/600 = 約307px */
-.rank-tile.landscape {
-  width: 300px;
 }
 
 .rank-tile-no {

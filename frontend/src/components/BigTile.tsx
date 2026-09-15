@@ -53,9 +53,10 @@ export function BigTile({
   const bySold = card.display_basis === "sold";
 
   return (
-    <div className="big-tile">
-      {/* ページを移るのは「詳細を見る」だけ。画像や数字を触っただけでは移らない
-          （横にスライドさせようとして画像を掴むと飛んでしまうため） */}
+    // タイル全体をリンクにする。Carousel 側がドラッグと純粋なクリックを
+    // 区別してくれるので（moved フラグ）、横にスライドさせている途中で
+    // 指を離しても詳細ページには飛ばない。
+    <Link href={cardHref(card)} className="big-tile">
       <div className="big-tile-head">
       {/* 詳細ページと同じ並びで、名前を先に置く */}
       <div className="big-tile-name">{card.name ?? "（名称未入力）"}</div>
@@ -106,15 +107,18 @@ export function BigTile({
 
       {points && points.length >= 2 ? (
         // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
-        // 細かく見たい人は「詳細を見る」から詳細ページへ。
+        // 細かく見たい人は詳細ページへ（タイル自体がリンクなので、
+        // どこを押しても開く）。
         <div className="big-tile-chart panel">
           <LazyChart points={points} dense={dense} />
         </div>
       ) : null}
 
-      <Link href={cardHref(card)} className="big-tile-more">
+      {/* タイル全体が <Link> になったので、入れ子の <a> にならないよう
+          ただの見た目（span）にしてある。押せるのはタイル全体。 */}
+      <span className="big-tile-more">
         詳細を見る <span aria-hidden="true">→</span>
-      </Link>
-    </div>
+      </span>
+    </Link>
   );
 }
