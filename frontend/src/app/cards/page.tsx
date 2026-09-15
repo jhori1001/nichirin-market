@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: `カード一覧｜${SITE.game}の相場・価格推移｜${SITE.name}`,
   description:
     `${SITE.game}（${SITE.gameShort}）の収録カードを一覧で。レアリティやパラレルで絞り込み、`
-    + "実際に売れた価格の平均をカードごとに確認できます。",
+    + "販売中の平均と最安をカードごとに確認できます。",
   // 絞り込みや並び替えを付けたURLも同じ一覧なので、本物はここだと伝える
   alternates: { canonical: "/cards" },
 };
@@ -40,13 +40,12 @@ function CardTile({ card }: { card: CardSummary }) {
   const mint = pickCondition(card.conditions, "mint");
   const all = pickCondition(card.conditions, "all");
   const shown =
-    mint && (mint.average_price !== null || mint.lowest_asking_price !== null) ? mint : all;
+    mint && (mint.average_asking_price !== null || mint.lowest_asking_price !== null) ? mint : all;
 
-  // 出す値段は「実際に売れた値段の平均」だけにする。
-  // 売れた記録が足りないカードで販売中の希望価格を代わりに出すと、
-  // 1人が付けた強気な値段が相場に見えてしまう（R・Cで実際に起きていた。
-  // 成約300円のカードが1,222円と表示されていた）。
-  const price = shown?.average_price ?? null;
+  // 大きく出すのは販売中の平均。最安はその下に小さく添える。
+  // 出品が3件に満たないカードは平均を出さず、最安だけ見せる
+  // （1〜2件の平均は、1人が付けた強気な値段がそのまま出てしまうため）
+  const price = shown?.average_asking_price ?? null;
   const asking = shown?.lowest_asking_price ?? null;
   // 「すべて」は状態を絞っていないので、タイルには何も出さない
   const gradeLabel = shown && shown.grade !== "all" ? (CONDITION_LABEL[shown.grade] ?? "") : "";
@@ -62,13 +61,9 @@ function CardTile({ card }: { card: CardSummary }) {
             {yen(price)}
           </div>
         ) : (
-          <>
-            <div className="card-price none">取引データなし</div>
-            {asking !== null ? (
-              <div className="card-asking">販売中 {yen(asking)}</div>
-            ) : null}
-          </>
+          <div className="card-price none">平均なし</div>
         )}
+        {asking !== null ? <div className="card-asking">最安 {yen(asking)}</div> : null}
       </div>
     </Link>
   );

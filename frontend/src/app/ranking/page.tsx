@@ -55,8 +55,8 @@ export async function generateMetadata({
   return {
     title: `カードランキング（${label}）｜${SITE.game}の相場・価格推移｜${SITE.name}`,
     description:
-      `${SITE.game}（${SITE.gameShort}）のカードを平均取引価格の高い順に並べています。`
-      + "実際に売れた価格だけを使い、30日ぶんの値動きもカードごとにグラフで見られます。",
+      `${SITE.game}（${SITE.gameShort}）のカードを販売中の平均の高い順に並べています。`
+      + "30日ぶんの値動きもカードごとにグラフで見られます。",
     // タブ（?type=）はどれも同じ顔ぶれの並び替えなので、本物はここだと伝える
     alternates: { canonical: "/ranking" },
   };
@@ -85,9 +85,8 @@ export default async function RankingPage({
     );
   }
 
-  // 載せるのは実際に売れた値段が出せているカードだけ。ホームの並びと揃えている。
-  // 販売中しか無いカードを混ぜると、1人が付けた希望価格で順位が決まってしまう。
-  const cards = res.data.items.filter((c) => c.average_price !== null).slice(0, MAX);
+  // 載せるのは販売中の平均が出せているカードだけ。ホームの並びと揃えている。
+  const cards = res.data.items.filter((c) => c.average_asking_price !== null).slice(0, MAX);
   const historyRes = await fetchMiniHistories(
     cards.map((c) => c.id),
     30,
@@ -98,7 +97,7 @@ export default async function RankingPage({
     <>
       <div className="section-head accent-price" style={{ marginTop: 4 }}>
         <h1 className="section-head-title">
-          カードランキング <small>平均取引価格の高い順</small>
+          カードランキング <small>販売中の平均の高い順</small>
         </h1>
       </div>
 

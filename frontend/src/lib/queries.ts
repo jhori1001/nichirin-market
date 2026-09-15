@@ -107,6 +107,7 @@ type PriceRow = {
   confidence: string | null;
   lowest_asking_price: number | null;
   asking_count: number;
+  average_asking_price: number | null;
   surugaya_buy_price: number | null;
 };
 
@@ -225,6 +226,7 @@ function conditionPrice(
     label: GRADE_LABEL[grade] ?? grade,
     median_price: today?.median_price ?? null,
     average_price: today?.average_price ?? null,
+    average_asking_price: today?.average_asking_price ?? null,
     lowest_asking_price: today?.lowest_asking_price ?? null,
     sample_count: today?.sample_count ?? 0,
     asking_count: today?.asking_count ?? 0,
@@ -239,11 +241,11 @@ function conditionPrice(
     change_30d_ratio: null,
   };
 
-  // 増減は、大きく表示している数字（平均）と同じ指標で出す。
-  // ここが中央値だと、上の金額と増減の説明が食い違って見える。
-  const todayValue = today?.average_price ?? null;
+  // 増減は、大きく表示している数字（販売中の平均）と同じ指標で出す。
+  // 別の指標で出すと、上の金額と増減の説明が食い違って見える。
+  const todayValue = today?.average_asking_price ?? null;
 
-  const diff = computeDiff(todayValue, prev?.average_price);
+  const diff = computeDiff(todayValue, prev?.average_asking_price);
   if (diff.amount !== null && diff.ratio !== null) {
     const sign = diff.amount >= 0 ? "+" : "";
     item.diff_amount = diff.amount;
@@ -251,11 +253,11 @@ function conditionPrice(
     item.diff_label = `${sign}${diff.amount.toLocaleString("ja-JP")}円 (${sign}${diff.ratio.toFixed(1)}%)`;
   }
 
-  const diff7 = computeDiff(todayValue, at7?.average_price);
+  const diff7 = computeDiff(todayValue, at7?.average_asking_price);
   item.change_7d_amount = diff7.amount;
   item.change_7d_ratio = diff7.ratio;
 
-  const diff30 = computeDiff(todayValue, at30?.average_price);
+  const diff30 = computeDiff(todayValue, at30?.average_asking_price);
   item.change_30d_amount = diff30.amount;
   item.change_30d_ratio = diff30.ratio;
 
@@ -298,6 +300,7 @@ function toSummary(
     // 上位の項目は「すべて」の値
     median_price: overall?.median_price ?? null,
     average_price: overall?.average_price ?? null,
+    average_asking_price: overall?.average_asking_price ?? null,
     sample_count: overall?.sample_count ?? null,
     confidence: overall?.confidence ?? null,
     surugaya_buy_price: todayAll?.surugaya_buy_price ?? null,
@@ -418,7 +421,7 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
 
   if (PRICE_SORTS.has(sort)) {
     const valueOf = (item: CardSummary): number | null => {
-      if (sort === "price_desc" || sort === "price_asc") return item.average_price;
+      if (sort === "price_desc" || sort === "price_asc") return item.average_asking_price;
       if (sort === "buyback_desc") return item.surugaya_buy_price;
       return item.diff_ratio;
     };

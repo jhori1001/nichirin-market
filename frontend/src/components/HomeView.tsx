@@ -8,9 +8,9 @@ import { Marquee } from "@/components/Marquee";
 
 const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: "サポート" };
 
-/** 表に出すのは実際に売れた値段の平均だけ。販売中の希望価格は代わりにしない
+/** 表に出す相場は販売中の平均。出品が3件に満たないカードは値を持たない
  *  （1人が付けた強気な値段が相場に見えてしまうため）。 */
-const priceOf = (c: CardSummary) => c.average_price;
+const priceOf = (c: CardSummary) => c.average_asking_price;
 
 function change7(card: CardSummary): number | null {
   return shownCondition(card)?.change_7d_amount ?? null;
@@ -200,7 +200,7 @@ export function HomeView({
             同じ内容の h1 を字だけ置いて画面からは隠している。 */}
         <h1 className="visually-hidden">
           フリマの実売データでわかる！バトスラ最新相場。
-          値上がり・値下がりと最新の取引価格を、カード別に毎日更新しています。
+          値上がり・値下がりと販売中の平均・最安を、カード別に毎日更新しています。
         </h1>
         <picture>
           <source srcSet="/hero.webp" type="image/webp" />
@@ -267,7 +267,7 @@ export function HomeView({
       <section className="rank-section">
         <div className="section-head accent-price">
           <h2 className="section-head-title">
-            総合カードランキング（バトル） <small>平均取引価格の高い順</small>
+            総合カードランキング（バトル） <small>販売中の平均の高い順</small>
           </h2>
           <Link href="/ranking?type=battle" className="section-more">
             すべて見る
@@ -288,7 +288,7 @@ export function HomeView({
       <section className="rank-section">
         <div className="section-head accent-price">
           <h2 className="section-head-title">
-            総合カードランキング（サポート） <small>平均取引価格の高い順</small>
+            総合カードランキング（サポート） <small>販売中の平均の高い順</small>
           </h2>
           <Link href="/ranking?type=support" className="section-more">
             すべて見る
@@ -313,7 +313,9 @@ export function HomeView({
         moreHref="/cards?sort=change_desc"
         cards={gainers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
+        render={(c) => (
+          <RankPrice label="販売中の平均" price={c.average_asking_price} ratio={c.diff_ratio} />
+        )}
       />
 
       <RankCarousel
@@ -323,14 +325,16 @@ export function HomeView({
         moreHref="/cards?sort=change_asc"
         cards={losers}
         emptyText="前日比を出すには2日分のデータが必要です。"
-        render={(c) => <RankPrice label="現在価格" price={c.average_price} ratio={c.diff_ratio} />}
+        render={(c) => (
+          <RankPrice label="販売中の平均" price={c.average_asking_price} ratio={c.diff_ratio} />
+        )}
       />
 
       {overall.length > 0 ? (
         <section className="rank-section">
           <div className="section-head accent-price">
             <h2 className="section-head-title">
-              総合ランキング <small>平均取引価格の高い順</small>
+              総合ランキング <small>販売中の平均の高い順</small>
             </h2>
             <Link href="/ranking" className="section-more">
               すべて見る

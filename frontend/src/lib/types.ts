@@ -8,6 +8,8 @@ export type ConditionPrice = {
   label: string;
   median_price: number | null;
   average_price: number | null;
+  /** 販売中の出品の平均（外れ値を除いたもの）。画面に出す「相場」はこれ */
+  average_asking_price: number | null;
   lowest_asking_price: number | null;
   sample_count: number;
   asking_count: number;
@@ -47,6 +49,8 @@ export type CardSummary = {
 
   median_price: number | null;
   average_price: number | null;
+  /** 販売中の出品の平均（「すべて」の状態）。画面に出す「相場」はこれ */
+  average_asking_price: number | null;
   sample_count: number | null;
   confidence: string | null;
   surugaya_buy_price: number | null;

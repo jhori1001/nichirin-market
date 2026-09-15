@@ -42,13 +42,13 @@ export async function generateMetadata({
   // 「鬼滅の刃 ○○ 相場」のような打ち方にも引っかかるようにする。
   // 屋号は og:site_name で伝わるので、題名には入れない（長くなるだけ）。
   const title = `${name}（${bits.join(" ")}）の相場・価格推移｜${SITE.game}`;
-  const price = card.average_price;
+  const price = card.average_asking_price;
   const description = price
-    ? `${SITE.game}「${name}」（${bits.join(" ")}）の平均取引価格は`
+    ? `${SITE.game}「${name}」（${bits.join(" ")}）の販売中の平均価格は`
       + `${price.toLocaleString("ja-JP")}円。`
-      + "Yahoo!フリマで実際に売れた価格を毎日記録し、値動きをグラフで見られます。"
+      + "Yahoo!フリマの出品を毎日記録し、値動きをグラフで見られます。"
     : `${SITE.game}「${name}」（${bits.join(" ")}）の相場と値動き。`
-      + "Yahoo!フリマで実際に売れた価格を毎日記録しています。";
+      + "Yahoo!フリマの出品を毎日記録しています。";
 
   return {
     title,
@@ -126,7 +126,10 @@ export default async function CardDetailPage({
   const sales = salesRes.data;
 
   const current = pickCondition(card.conditions, condition);
-  const hasSoldPrice = (current?.average_price ?? null) !== null;
+  // 大きく出すのは販売中の平均。売れた出品の検出が少なく、成約の平均だけでは
+  // 数字が出せないカードが多いため。成約の数字は下の「詳細」に参考として残す
+  const askingAverage = current?.average_asking_price ?? null;
+  const hasAskingAverage = askingAverage !== null;
 
   // 「最安 / 最高」は販売中の出品から出す。成約の最安・最高は外れ値除去のあとの
   // 値で、いま買えるかどうかとは関係がないため。
@@ -243,15 +246,19 @@ export default async function CardDetailPage({
 
           <div className="panel">
             {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
-            <div className="stat-label">
-              {hasSoldPrice ? "平均取引価格" : "販売中の最安値"}
-            </div>
-            <div className="price-hero">
-              {yen(hasSoldPrice ? current?.average_price : current?.lowest_asking_price)}
+            <div className="price-pair">
+              <div>
+                <div className="stat-label">販売中の平均</div>
+                <div className="price-hero">{hasAskingAverage ? yen(askingAverage) : "—"}</div>
+              </div>
+              <div className="price-pair-sub">
+                <div className="stat-label">最安</div>
+                <div className="price-sub">{yen(current?.lowest_asking_price ?? null)}</div>
+              </div>
             </div>
 
             <div style={{ marginTop: 8 }} className="chip-row">
-              {hasSoldPrice && current ? (
+              {hasAskingAverage && current ? (
                 <DiffCell
                   amount={current.diff_amount}
                   ratio={current.diff_ratio}
@@ -260,11 +267,11 @@ export default async function CardDetailPage({
               ) : null}
             </div>
 
-            {hasSoldPrice ? (
+            {hasAskingAverage ? (
               <div className="stat-mini-row">
                 <div className="stat-mini-item">
-                  <span className="stat-mini-label">データ数</span>
-                  <span className="stat-mini-value">{num(current?.sample_count ?? 0)}件</span>
+                  <span className="stat-mini-label">出品数</span>
+                  <span className="stat-mini-value">{num(current?.asking_count ?? 0)}件</span>
                 </div>
                 <div className="stat-mini-item">
                   <span className="stat-mini-label">7日間</span>
@@ -283,13 +290,11 @@ export default async function CardDetailPage({
               </div>
             ) : null}
 
-            {!hasSoldPrice ? (
+            {!hasAskingAverage ? (
               <div className="stat-note" style={{ marginTop: 10 }}>
-                この状態の取引データはまだありません。Yahoo!フリマの出品を毎日追跡していて、
-                売れた時点で取引価格として記録されます。
                 {current?.asking_count
-                  ? `いま ${current.asking_count} 件が出品中です。`
-                  : ""}
+                  ? `いま ${current.asking_count} 件が出品中です。平均は3件以上そろってから出します。`
+                  : "この状態の出品は、いま見つかっていません。"}
               </div>
             ) : null}
 
@@ -312,9 +317,11 @@ export default async function CardDetailPage({
         <div className="detail-cols">
         <div className="panel">
           <dl className="kv">
-            {hasSoldPrice ? (
+            {(current?.average_price ?? null) !== null ? (
               <>
-                <dt>中央値</dt>
+                <dt>取引の平均</dt>
+                <dd>{yen(current?.average_price ?? null)}</dd>
+                <dt>取引の中央値</dt>
                 <dd>{yen(current?.median_price ?? null)}</dd>
                 {/* 集計期間と除外の件数は出さない。何日ぶんを何件落として
                     出した数字かが分かると、集計のやり方を組み立て直せてしまう。

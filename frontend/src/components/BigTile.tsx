@@ -10,7 +10,7 @@ export const cardHref = (card: CardSummary) =>
 /** 相場を出している状態（美品、無ければすべて）の行。 */
 export function shownCondition(card: CardSummary) {
   return (
-    card.conditions.find((x) => x.grade === "mint" && x.average_price !== null) ??
+    card.conditions.find((x) => x.grade === "mint" && x.average_asking_price !== null) ??
     card.conditions.find((x) => x.grade === "all") ??
     null
   );
@@ -49,7 +49,7 @@ export function BigTile({
   dense?: boolean;
 }) {
   const cond = shownCondition(card);
-  const hasSold = card.average_price !== null;
+  const hasAverage = card.average_asking_price !== null;
 
   return (
     <div className="big-tile">
@@ -72,15 +72,18 @@ export function BigTile({
         </div>
 
         <div className="panel big-tile-panel">
-          <div className="stat-label">平均取引価格</div>
-          <div className="price-hero">{hasSold ? yen(card.average_price) : "—"}</div>
+          <div className="stat-label">販売中の平均</div>
+          <div className="price-hero">{hasAverage ? yen(card.average_asking_price) : "—"}</div>
+          <div className="price-min">
+            最安 <strong>{yen(card.lowest_asking_price)}</strong>
+          </div>
           <div className="big-tile-diff">
             <Change amount={card.diff_amount} ratio={card.diff_ratio} />
           </div>
           <div className="stat-mini-row">
             <div className="stat-mini-item">
-              <span className="stat-mini-label">データ数</span>
-              <span className="stat-mini-value">{num(card.sample_count ?? 0)}件</span>
+              <span className="stat-mini-label">出品数</span>
+              <span className="stat-mini-value">{num(card.asking_count ?? 0)}件</span>
             </div>
             <div className="stat-mini-item">
               <span className="stat-mini-label">7日間</span>

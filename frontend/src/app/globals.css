@@ -3329,3 +3329,41 @@ th.num {
     transition: none;
   }
 }
+
+/* 販売中の平均（大）と最安（小）を横に並べる */
+.price-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.price-pair-sub {
+  text-align: right;
+}
+
+.price-sub {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+@media (min-width: 820px) {
+  .detail-hero .price-sub {
+    font-size: 24px;
+  }
+}
+
+/* タイルの中の最安。平均の真下に1行で添える */
+.price-min {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.price-min strong {
+  color: var(--text);
+  font-weight: 800;
+}
