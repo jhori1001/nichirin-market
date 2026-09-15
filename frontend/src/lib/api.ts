@@ -6,6 +6,8 @@
 // 戻り値の形（ApiResult）は変えていない。
 
 import { unstable_cache } from "next/cache";
+import { cache as perRequest } from "react";
+import { query } from "@/lib/db";
 import * as queries from "@/lib/queries";
 import type {
   BatchOut,
@@ -27,15 +29,43 @@ export type ApiResult<T> =
 /**
  * 同じ問い合わせの結果を使い回す時間（秒）。
  *
- * 相場は毎晩1回しか変わらないので、10分のあいだ古い数字が出ても困らない。
  * ページを開くたびにシンガポールのDBへ何往復もしていて、そのぶんだけ
  * 表示が遅れていた。1ページで6〜9本の問い合わせが走る。
+ * データが変わったときの入れ替えは下の「版」が受け持つので、長めでよい。
  */
-const TTL = 600;
+const TTL = 3600;
 
-/** 結果を使い回す。引数もそのまま鍵の一部になる（Next.js が面倒を見る） */
+/**
+ * データの版。daily_prices が最後に書き換わった時刻。
+ *
+ * 使い回す結果の鍵にこれを混ぜる。毎晩の更新や、手で入れ直した直後でも
+ * 版が変わるので、古い結果を返さない。
+ *
+ * 以前は時間だけで入れ替えていた。しかも期限切れの1回目は古い結果を返して
+ * 裏で作り直す仕組みのため、入れ直したあとも2回開くまで古い数字が出ていた。
+ *
+ * 軽い問い合わせ1本だけで、1回の表示につき1回しか引かない。
+ */
+const dataVersion = perRequest(async (): Promise<string> => {
+  try {
+    const rows = await query<{ v: string | null }>(
+      "select max(updated_at)::text as v from daily_prices",
+    );
+    return rows[0]?.v ?? "none";
+  } catch {
+    // 版が取れなくても表示は止めない。そのときは時間だけで入れ替わる
+    return "unknown";
+  }
+});
+
+/** 結果を使い回す。版と引数がそのまま鍵の一部になる（Next.js が面倒を見る） */
 function cache<A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>, ttl = TTL) {
-  return unstable_cache(fn, [name], { revalidate: ttl });
+  const cached = unstable_cache(
+    (_version: string, ...args: A) => fn(...args),
+    [name],
+    { revalidate: ttl },
+  );
+  return async (...args: A): Promise<R> => cached(await dataVersion(), ...args);
 }
 
 const getCards = cache("getCards", queries.getCards);

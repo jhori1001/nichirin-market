@@ -20,7 +20,7 @@ from __future__ import annotations
 import argparse
 import logging
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.db import session_scope
 from app.models import Card, DailyPrice, SaleSource
@@ -74,7 +74,9 @@ def main() -> None:
                 db.execute(
                     update(DailyPrice)
                     .where(DailyPrice.id == row.id)
-                    .values(average_asking_price=value)
+                    # 画面側は updated_at の最大値を「データの版」として見ている。
+                    # 明示して更新し、入れ直した直後から新しい数字が出るようにする
+                    .values(average_asking_price=value, updated_at=func.now())
                 )
 
         logger.info("対象 %d行 / 平均あり %d行 / 件数不足で空 %d行", len(rows), filled, empty)

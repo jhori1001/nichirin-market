@@ -246,16 +246,8 @@ export default async function CardDetailPage({
 
           <div className="panel">
             {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
-            <div className="price-pair">
-              <div>
-                <div className="stat-label">販売中の平均</div>
-                <div className="price-hero">{hasAskingAverage ? yen(askingAverage) : "—"}</div>
-              </div>
-              <div className="price-pair-sub">
-                <div className="stat-label">最安</div>
-                <div className="price-sub">{yen(current?.lowest_asking_price ?? null)}</div>
-              </div>
-            </div>
+            <div className="stat-label">販売中の平均</div>
+            <div className="price-hero">{hasAskingAverage ? yen(askingAverage) : "—"}</div>
 
             <div style={{ marginTop: 8 }} className="chip-row">
               {hasAskingAverage && current ? (

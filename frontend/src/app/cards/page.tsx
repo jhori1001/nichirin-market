@@ -42,11 +42,9 @@ function CardTile({ card }: { card: CardSummary }) {
   const shown =
     mint && (mint.average_asking_price !== null || mint.lowest_asking_price !== null) ? mint : all;
 
-  // 大きく出すのは販売中の平均。最安はその下に小さく添える。
-  // 出品が3件に満たないカードは平均を出さず、最安だけ見せる
+  // 出すのは販売中の平均。出品が3件に満たないカードは平均を出さない
   // （1〜2件の平均は、1人が付けた強気な値段がそのまま出てしまうため）
   const price = shown?.average_asking_price ?? null;
-  const asking = shown?.lowest_asking_price ?? null;
   // 「すべて」は状態を絞っていないので、タイルには何も出さない
   const gradeLabel = shown && shown.grade !== "all" ? (CONDITION_LABEL[shown.grade] ?? "") : "";
 
@@ -61,9 +59,8 @@ function CardTile({ card }: { card: CardSummary }) {
             {yen(price)}
           </div>
         ) : (
-          <div className="card-price none">平均なし</div>
+          <div className="card-price none">—</div>
         )}
-        {asking !== null ? <div className="card-asking">最安 {yen(asking)}</div> : null}
       </div>
     </Link>
   );

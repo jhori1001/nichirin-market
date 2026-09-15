@@ -74,9 +74,6 @@ export function BigTile({
         <div className="panel big-tile-panel">
           <div className="stat-label">販売中の平均</div>
           <div className="price-hero">{hasAverage ? yen(card.average_asking_price) : "—"}</div>
-          <div className="price-min">
-            最安 <strong>{yen(card.lowest_asking_price)}</strong>
-          </div>
           <div className="big-tile-diff">
             <Change amount={card.diff_amount} ratio={card.diff_ratio} />
           </div>
