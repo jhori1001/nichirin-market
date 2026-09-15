@@ -76,9 +76,27 @@ jobs:
             case "$path" in
               /) grep -q "収録カード" /tmp/body.html && echo "   ホームの数字あり" ;;
               /cards) echo "   カードのタイル $(grep -o 'class="card-tile"' /tmp/body.html | wc -l) 個" ;;
-              *) grep -q "平均取引価格\|販売中の最安" /tmp/body.html \
+              *) grep -q "販売中の平均" /tmp/body.html \
                    && echo "   相場の表示あり" || echo "   相場の表示なし" ;;
             esac
+            # 公式の画像URLを画面が直接読んでいないか（見に来た人に公式を叩かせない）
+            if grep -q "eacache.s.konaminet.jp" /tmp/body.html; then
+              echo "   公式の画像URLが画面に残っています"
+              fail=1
+            fi
+          }
+
+          # 自前で配っている画像が本当に返るか
+          image () {
+            path="$1"
+            code=$(curl -s -D /tmp/head.txt -o /tmp/img.bin -w '%{http_code}' "http://127.0.0.1:3000$path")
+            size=$(wc -c < /tmp/img.bin)
+            type=$(grep -i '^content-type:' /tmp/head.txt | tr -d '\r' | cut -d' ' -f2)
+            echo "── $path  HTTP $code  $type  ${size}バイト"
+            if [ "$code" != "200" ] || [ "$type" != "image/webp" ] || [ "$size" -lt 1000 ]; then
+              echo "   画像が返りません"
+              fail=1
+            fi
           }
 
           check "/"
@@ -86,6 +104,16 @@ jobs:
           check "/cards/$CARD_ID"
           check "/cards/$CARD_ID?condition=damaged"
           check "/cards/$CARD_ID?condition=all&range=7d"
+
+          # 詳細ページの中から画像のURLを1つ拾って確かめる
+          key=$(curl -s "http://127.0.0.1:3000/cards/$CARD_ID" | grep -oE '/img/cards/[0-9a-f]{32}' | head -1 | cut -d/ -f4)
+          if [ -z "$key" ]; then
+            echo "── 画像のURLが画面に見つかりません"; fail=1
+          else
+            image "/img/cards/$key/front-thumb.webp"
+            image "/img/cards/$key/front-large.webp"
+            image "/img/cards/$key/back-large.webp"
+          fi
 
           echo
           if [ "$fail" != "0" ]; then
