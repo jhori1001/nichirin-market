@@ -1,0 +1,50 @@
+name: カード画像を置き直す
+
+# カード画像を公式から取り、縮小して自前のDB（card_images）に置く手動ワークフロー。
+# 毎晩の日次更新でも同じ処理が走る。最初の1回と、置き直したいときに使う。
+#
+# 公式へは1枚ずつ間隔を空けて取りに行く。前回から変わっていない画像は
+# 本体を受け取らない（--force を付けたときだけ取り直す）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "変わっていなくても取り直す"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 置く
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            python -m app.jobs.store_card_images --force
+          else
+            python -m app.jobs.store_card_images
+          fi

@@ -22,6 +22,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -381,4 +382,49 @@ class AppSetting(Base):
     description: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ---------------------------------------------------------------- card_images
+
+
+class CardImage(Base):
+    """カード画像を自前で持つためのテーブル（0016）。
+
+    以前は KONAMI 公式の画像URLを画面から直接参照していた。見に来た人の
+    ブラウザが毎回公式のサーバーから元画像（1枚300〜450KB）を取るので、
+    アクセスが増えるほど公式の通信量を使ってしまう。
+    毎日の処理で1回だけ取りに行き、縮小してここに置き、サイトから配る。
+
+    variant は用途ごとの大きさ。
+      thumb: 一覧やタイル用。長い辺 440px
+      large: カード詳細と拡大表示用。元の大きさのまま WebP に詰め直す
+    """
+
+    __tablename__ = "card_images"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    card_pk: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("cards.id", ondelete="CASCADE"), nullable=False
+    )
+    side: Mapped[str] = mapped_column(String(8), nullable=False)  # front / back
+    variant: Mapped[str] = mapped_column(String(8), nullable=False)  # thumb / large
+    content_type: Mapped[str] = mapped_column(String(32), nullable=False, default="image/webp")
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    # 中身が変わったかを画面側で見分ける目印（配信時の ETag にも使う）
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    # 取りに行ったときの公式の Last-Modified。次回は変わっていなければ取り直さない
+    source_url: Mapped[str | None] = mapped_column(Text)
+    source_last_modified: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("card_pk", "side", "variant", name="uq_card_images_card_side_variant"),
+        CheckConstraint("side in ('front', 'back')", name="ck_card_images_side"),
+        CheckConstraint("variant in ('thumb', 'large')", name="ck_card_images_variant"),
     )
