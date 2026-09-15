@@ -579,3 +579,73 @@ jobs:
               for r in missing[:20]:
                   print(f"  {r.card_id} {r.name}")
           PY
+
+      - name: 販売中の平均の突き合わせ
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              print("■ 販売中の出品の鮮度（採用ぶん）")
+              for r in cx.execute(text("""
+                  select listing_status,
+                         count(*) as n,
+                         count(*) filter (where timezone('Asia/Tokyo', last_seen_at)::date
+                                          >= timezone('Asia/Tokyo', now())::date - 1) as recent,
+                         count(*) filter (where timezone('Asia/Tokyo', last_seen_at)::date
+                                          <  timezone('Asia/Tokyo', now())::date - 3) as stale
+                    from sale_listings
+                   where is_adopted and source='yahoo_flea'
+                   group by 1 order by 1
+              """)).all():
+                  print(f"  {r.listing_status:<10} 全{r.n:>5} / 直近2日に見た{r.recent:>5} / 4日以上見ていない{r.stale:>5}")
+
+              print()
+              print("■ 過去を埋めたときに混ざった売却済み（9/14時点で見かけていたもの）")
+              r = cx.execute(text("""
+                  select count(*) filter (where listing_status='sold') as sold,
+                         count(*) filter (where listing_status='open') as open,
+                         count(*) as total
+                    from sale_listings
+                   where is_adopted and source='yahoo_flea'
+                     and timezone('Asia/Tokyo', first_seen_at)::date <= date '2026-09-14'
+                     and timezone('Asia/Tokyo', last_seen_at)::date  >= date '2026-09-14'
+              """)).one()
+              print(f"  全{r.total} / うち販売中{r.open} / うち売却済み{r.sold}")
+
+              print()
+              print("■ カード別: 保存した値と、条件を変えた平均（すべて・今日）")
+              print("  番号    保存値   販売中全部  直近2日に見た販売中  売却済みも混ぜた  件数(全/直近)")
+              for r in cx.execute(text("""
+                  with d as (
+                    select card_pk, average_asking_price as saved
+                      from daily_prices
+                     where source='yahoo_flea' and condition_grade='all'
+                       and date = timezone('Asia/Tokyo', now())::date
+                  ), l as (
+                    select card_pk,
+                           avg(price) filter (where listing_status='open')::int as open_all,
+                           avg(price) filter (where listing_status='open'
+                              and timezone('Asia/Tokyo', last_seen_at)::date
+                                  >= timezone('Asia/Tokyo', now())::date - 1)::int as open_recent,
+                           avg(price) filter (where timezone('Asia/Tokyo', last_seen_at)::date
+                                  >= timezone('Asia/Tokyo', now())::date - 1)::int as seen_recent_any,
+                           count(*) filter (where listing_status='open') as n_all,
+                           count(*) filter (where listing_status='open'
+                              and timezone('Asia/Tokyo', last_seen_at)::date
+                                  >= timezone('Asia/Tokyo', now())::date - 1) as n_recent
+                      from sale_listings
+                     where is_adopted and source='yahoo_flea'
+                     group by card_pk
+                  )
+                  select c.card_id, d.saved, l.open_all, l.open_recent, l.seen_recent_any,
+                         l.n_all, l.n_recent
+                    from cards c join d on d.card_pk=c.id left join l on l.card_pk=c.id
+                   where d.saved is not null
+                   order by c.card_id
+              """)).all():
+                  print(f"  {r.card_id} {r.saved or 0:>8} {r.open_all or 0:>10} {r.open_recent or 0:>18} "
+                        f"{r.seen_recent_any or 0:>16}   {r.n_all}/{r.n_recent}")
+          PY
