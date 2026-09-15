@@ -58,7 +58,9 @@ export async function generateMetadata({
       title,
       description,
       type: "article",
-      images: card.image_front_url ? [{ url: card.image_front_url }] : undefined,
+      images: card.image_front_url
+        ? [{ url: `/img/cards/${card.konami_image_key}/front-large.webp` }]
+        : undefined,
     },
   };
 }

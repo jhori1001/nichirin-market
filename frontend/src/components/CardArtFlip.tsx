@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardSummary } from "@/lib/types";
-import { CardArtLarge, Watermark } from "@/components/CardThumb";
+import { CardArtLarge, Watermark, cardImageUrl } from "@/components/CardThumb";
 
 type FlipCard = Pick<
   CardSummary,
@@ -34,7 +34,7 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
 
   const hasBack = Boolean(card.image_back_url);
   const shown = hasBack ? side : "front";
-  const src = shown === "back" ? card.image_back_url : card.image_front_url;
+  const src = cardImageUrl(card, shown, "large");
   const label =
     (card.name ?? card.card_id ?? "カード") + (shown === "back" ? "の裏面（効果）" : "の画像");
 

@@ -42,29 +42,39 @@ export function isLandscape(card: Pick<CardSummary, "card_type">): boolean {
 }
 
 /**
- * カード画像。
+ * 自前で配っているカード画像のURL。
  *
- * 公式の画像URLをそのまま参照する。以前は FastAPI が縮小して自前配信していたが、
- * 一般公開するにあたり自前配信をやめた（README 9章の方針）。
+ * 公式の画像URLは画面から直接読まない。見に来た人のブラウザが毎回
+ * 公式のサーバーを叩き、アクセスが増えるほど公式の通信量を使ってしまうため。
+ * 画像は毎晩の処理が1回だけ取って card_images に置いている（0016）。
  *
- * 引数の width は受け取るだけで使っていない。公式URLはサイズを指定できないため。
- * 元画像は1枚300〜450KBあるので、一覧では loading="lazy" で読み込みを遅らせている。
+ * 公式に画像が無いカード（URLが空）には null を返し、「画像なし」を出す。
  */
-export function thumbUrl(card: ThumbCard, _width = 400): string | null {
-  return card.image_front_url;
+export function cardImageUrl(
+  card: ThumbCard,
+  side: "front" | "back",
+  variant: "thumb" | "large",
+): string | null {
+  const official = side === "back" ? card.image_back_url : card.image_front_url;
+  if (!official) return null;
+  return `/img/cards/${card.konami_image_key}/${side}-${variant}.webp`;
+}
+
+/** 一覧やタイル用の縮小版（1枚20〜30KB）。 */
+export function thumbUrl(card: ThumbCard): string | null {
+  return cardImageUrl(card, "front", "thumb");
 }
 
 /** 一覧のタイル。画像を主役にして、レアリティだけ角に出す。 */
 export function CardArt({
   card,
-  width,
   showChips = true,
 }: {
   card: ThumbCard;
   width?: number;
   showChips?: boolean;
 }) {
-  const src = thumbUrl(card, width ?? (isLandscape(card) ? 600 : 400));
+  const src = thumbUrl(card);
   const alt = card.name ?? card.card_id ?? "カード画像";
   return (
     <div className={`card-art ${isLandscape(card) ? "landscape" : ""}`}>
@@ -96,7 +106,7 @@ export function CardArtLarge({
   card: ThumbCard;
   side?: "front" | "back";
 }) {
-  const src = side === "back" ? card.image_back_url : thumbUrl(card, 600);
+  const src = cardImageUrl(card, side, "large");
   const alt =
     (card.name ?? card.card_id ?? "カード") + (side === "back" ? "の裏面（効果）" : "の画像");
   return (
@@ -114,7 +124,7 @@ export function CardArtLarge({
 
 /** ランキング行の小さいサムネ。 */
 export function CardArtMini({ card }: { card: ThumbCard }) {
-  const src = thumbUrl(card, 200);
+  const src = thumbUrl(card);
   return (
     <div className={`rank-art ${isLandscape(card) ? "landscape" : ""}`}>
       {src ? (
