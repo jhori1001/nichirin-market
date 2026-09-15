@@ -15,7 +15,7 @@ import datetime as dt
 import logging
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, nulls_last, select
+from sqlalchemy import and_, func, nulls_last, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -263,22 +263,45 @@ def asking_prices_on(
 ) -> list[int]:
     """その日に販売中だったと言える出品の価格。過去の日付を埋めるときに使う。
 
-    「その日に販売中だった」は、最初に見つけた日から最後に見かけた日までの間に
-    その日が入っていること、とする。毎日の走査で見かけるたびに最後に見かけた日を
-    更新しているので、実際に検索結果に並んでいた期間と一致する。
-    後から記録された出品を過去に混ぜることはない（0014 の二の舞を避ける）。
+    「その日に販売中だった」は、次の両方を満たすもの。
+      - 最初に見つけた日から最後に見かけた日までの間に、その日が入っている
+      - その日までに売れても、取り下げられてもいない
+
+    2つめが要る。売れた出品は売り切れのまま検索結果に残り続けるので、
+    「最後に見かけた日」だけで判断すると、売れたあとも毎日販売中として
+    数えてしまう（実際に1,035件混ざり、販売中の平均が成約の平均近くまで
+    下がっていた）。
+    後から記録された出品を過去に混ぜることもない（0014 の二の舞を避ける）。
     """
     # 日付は日本時間で切る。UTCのままだと朝9時前の走査が前の日に数えられる
-    first_day = func.date(func.timezone(settings.tz, SaleListing.first_seen_at))
-    last_day = func.date(func.timezone(settings.tz, SaleListing.last_seen_at))
+    def jst_day(column):
+        return func.date(func.timezone(settings.tz, column))
+
+    still_open_that_day = or_(
+        SaleListing.listing_status == ListingStatus.OPEN,
+        # 売れた出品は、売れた日より前だけ販売中。売れた日が分からなければ使わない
+        and_(
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.sold_at.is_not(None),
+            jst_day(SaleListing.sold_at) > day,
+        ),
+        # 取り下げは、取り下げに気づいた日より前だけ販売中
+        and_(
+            SaleListing.listing_status == ListingStatus.WITHDRAWN,
+            SaleListing.resolved_at.is_not(None),
+            jst_day(SaleListing.resolved_at) > day,
+        ),
+    )
+
     stmt = select(SaleListing.price).where(
         SaleListing.card_pk == card_pk,
         SaleListing.source == source_code,
         SaleListing.is_adopted.is_(True),
         SaleListing.first_seen_at.is_not(None),
         SaleListing.last_seen_at.is_not(None),
-        first_day <= day,
-        last_day >= day,
+        jst_day(SaleListing.first_seen_at) <= day,
+        jst_day(SaleListing.last_seen_at) >= day,
+        still_open_that_day,
     ).order_by(nulls_last(SaleListing.first_seen_at.desc()))
     return list(db.execute(_grade_filter(stmt, grade)).scalars().all())
 
