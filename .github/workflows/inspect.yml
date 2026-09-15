@@ -649,3 +649,45 @@ jobs:
                   print(f"  {r.card_id} {r.saved or 0:>8} {r.open_all or 0:>10} {r.open_recent or 0:>18} "
                         f"{r.seen_recent_any or 0:>16}   {r.n_all}/{r.n_recent}")
           PY
+
+      - name: 販売中で相場から大きく離れた出品
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  with m as (
+                    select card_pk,
+                           percentile_cont(0.5) within group (order by price) as med,
+                           count(*) as n
+                      from sale_listings
+                     where is_adopted and listing_status='open' and source='yahoo_flea'
+                     group by card_pk
+                  )
+                  select c.card_id, c.rarity, c.is_parallel, m.med::int as med, m.n,
+                         l.price, round(l.price / m.med, 1) as ratio,
+                         l.condition_grade, left(l.title, 70) as title
+                    from sale_listings l
+                    join m on m.card_pk = l.card_pk
+                    join cards c on c.id = l.card_pk
+                   where l.is_adopted and l.listing_status='open' and l.source='yahoo_flea'
+                     and m.n >= 3
+                     and (l.price > m.med * 2 or l.price < m.med * 0.5)
+                   order by ratio desc
+              """)).all()
+              print(f"■ 中央値の2倍超 / 半分未満の販売中: {len(rows)}件")
+              for r in rows:
+                  p = "P" if r.is_parallel else " "
+                  print(f"  {r.card_id} {r.rarity or '-':<2}{p} 中央値{r.med:>6} 価格{r.price:>7} ×{r.ratio:<5} "
+                        f"{r.condition_grade:<8} | {r.title}")
+
+              print()
+              print("■ タイトルに出てくる語（離れた出品のうち）")
+              for kw in ("PSA","BGS","ARS","鑑定","極美品","美品","未開封","まとめ","セット","枚","ロケ","プロモ","サイン","傷","ジャンク","即決","限定"):
+                  n = sum(1 for r in rows if kw in (r.title or ""))
+                  if n:
+                      print(f"  {kw}: {n}件")
+          PY
