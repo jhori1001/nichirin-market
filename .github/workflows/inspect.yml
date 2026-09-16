@@ -40,6 +40,8 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: 販売中と成約の突き合わせ
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -136,6 +138,8 @@ jobs:
           PY
 
       - name: 採用したものに怪しいタイトルが混ざっていないか
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -183,6 +187,8 @@ jobs:
           PY
 
       - name: 指定カードの明細
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         if: inputs.card_id != ''
         env:
           CARD_ID: ${{ inputs.card_id }}
@@ -263,6 +269,8 @@ jobs:
           PY
 
       - name: 状態ごとの相場
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -297,6 +305,8 @@ jobs:
           PY
 
       - name: R・C・SRで採用されているものの中身
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -323,6 +333,8 @@ jobs:
           PY
 
       - name: 複数枚売りを落とす案の試算（変更はしない）
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -401,6 +413,8 @@ jobs:
           PY
 
       - name: 相場の履歴と、R・Cの実際の値段
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -457,6 +471,8 @@ jobs:
           PY
 
       - name: レアリティ別に、いま何を表示しているか
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -510,6 +526,8 @@ jobs:
           PY
 
       - name: 除外したものの中身（誤爆さがし）
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -542,6 +560,8 @@ jobs:
           PY
 
       - name: 裏面画像がそろっているか
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -581,6 +601,8 @@ jobs:
           PY
 
       - name: 販売中の平均の突き合わせ
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -651,6 +673,8 @@ jobs:
           PY
 
       - name: 販売中で相場から大きく離れた出品
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -693,6 +717,8 @@ jobs:
           PY
 
       - name: 自前のカード画像
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -716,6 +742,8 @@ jobs:
           PY
 
       - name: カード別の販売中の平均とグラフの点数
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
@@ -753,6 +781,8 @@ jobs:
           PY
 
       - name: カードマスタの入れ替わり確認
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
