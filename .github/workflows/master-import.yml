@@ -1,0 +1,77 @@
+name: カード番号と名前を登録する
+
+# backend/data/card_master_add.csv の内容をカードマスタへ流し込む手動ワークフロー。
+# 新しい弾が出て、カード画像から番号と名前を読み取ったあとに1回だけ流す。
+#
+# 外部サイトへは一切アクセスしない。自前DBを更新するだけ。
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "実際に書き込む（外すと確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 登録する
+        run: |
+          if [ "${{ inputs.apply }}" = "true" ]; then
+            python -m app.jobs.import_card_master_ids --apply
+          else
+            python -m app.jobs.import_card_master_ids
+          fi
+
+      - name: 結果を確かめる
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              for label, sql in [
+                  ("弾ごとの枚数", """
+                      select coalesce(series,'(不明)') as series,
+                             count(*) as "枚数",
+                             count(*) filter (where name is null) as "名前なし",
+                             count(*) filter (where card_id is null) as "番号なし",
+                             count(*) filter (where is_active) as "有効"
+                        from cards group by 1 order by 1
+                  """),
+                  ("パラレル", """
+                      select card_id, name, rarity
+                        from cards where is_parallel order by card_id
+                  """),
+              ]:
+                  print("===", label)
+                  rows = cx.execute(text(sql)).all()
+                  for r in rows:
+                      print("  ", dict(r._mapping))
+          PY

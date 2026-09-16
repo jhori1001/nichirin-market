@@ -11,6 +11,7 @@ node_modules/
 storage/imports/
 !backend/data/card_master_seed.csv
 !backend/data/card_list_reference.csv
+!backend/data/card_master_add.csv
 logs/
 scripts/local.config.ps1
 
