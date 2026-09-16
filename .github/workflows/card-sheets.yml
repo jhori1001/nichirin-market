@@ -1,0 +1,98 @@
+name: カード画像の一覧表を作る
+
+# 名前がまだ入っていないカードの表面画像を、数枚の一覧表（PNG）にまとめて
+# 成果物として置く手動ワークフロー。カード名と番号を手元で読み取るために使う。
+#
+# 画像は自前のDB（card_images）から読む。公式へは一切アクセスしない。
+
+on:
+  workflow_dispatch:
+    inputs:
+      per_sheet:
+        description: "1枚の表に並べる枚数"
+        required: false
+        default: "6"
+
+jobs:
+  sheets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 一覧表を作る
+        env:
+          PER_SHEET: ${{ inputs.per_sheet }}
+        run: |
+          python - <<'PY'
+          import io, os, math
+          from PIL import Image, ImageDraw
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          per = int(os.environ.get("PER_SHEET") or 6)
+          cols = 3
+          cell_w = 520
+          label_h = 26
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select c.konami_image_key key, c.card_type, c.rarity, c.battle_type,
+                         i.data
+                    from cards c
+                    join card_images i
+                      on i.card_pk = c.id and i.side='front' and i.variant='large'
+                   where c.name is null
+                   order by c.card_type, c.rarity nulls last, c.konami_image_key
+              """)).all()
+
+          print(f"対象 {len(rows)} 枚")
+          os.makedirs("sheets", exist_ok=True)
+          for start in range(0, len(rows), per):
+              chunk = rows[start:start + per]
+              sizes = []
+              imgs = []
+              for r in chunk:
+                  im = Image.open(io.BytesIO(r.data)).convert("RGB")
+                  h = round(im.height * cell_w / im.width)
+                  imgs.append(im.resize((cell_w, h), Image.LANCZOS))
+                  sizes.append(h)
+              cell_h = max(sizes) + label_h
+              gridrows = math.ceil(len(chunk) / cols)
+              sheet = Image.new("RGB", (cell_w * cols, cell_h * gridrows), "white")
+              draw = ImageDraw.Draw(sheet)
+              for n, (r, im) in enumerate(zip(chunk, imgs)):
+                  x = (n % cols) * cell_w
+                  y = (n // cols) * cell_h
+                  label = f"#{start + n + 1} {r.key[:8]} {r.card_type} {r.rarity or '?'} {r.battle_type or ''}"
+                  draw.text((x + 6, y + 6), label, fill="black")
+                  sheet.paste(im, (x, y + label_h))
+              name = f"sheets/sheet{start // per + 1:02d}.png"
+              sheet.save(name, "PNG")
+              print("作成", name, sheet.size)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-sheets
+          path: backend/sheets/
+          retention-days: 3
