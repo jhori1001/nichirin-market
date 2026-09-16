@@ -394,6 +394,11 @@ def resolve_stale(
     logger.info("確認対象の出品: %d 件", len(targets))
 
     for listing in targets:
+        # 1件ごとに保存する。ここは商品ページを1件ずつ見に行くので、
+        # まとめて最後に保存すると数分間ずっと処理の途中になり、
+        # Neon に「放置された接続」とみなされて切られる
+        # （実際に idle-in-transaction timeout で日次更新が落ちた）。
+        db.commit()
         result.checked += 1
         try:
             detail = collector.fetch_item(listing.external_id)
@@ -428,7 +433,7 @@ def resolve_stale(
             result.unknown_statuses.append(f"{listing.external_id}:{detail.status}")
             listing.last_seen_at = now
 
-    db.flush()
+    db.commit()
     return result
 
 

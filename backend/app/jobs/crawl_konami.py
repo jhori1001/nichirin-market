@@ -7,7 +7,7 @@
 処理:
   1. 公式カード一覧をファセット総当たりで取得（レアリティ/バトルタイプ/収録弾も復元）
   2. cards を konami_image_key で upsert（新規は first_seen_at、既存は last_seen_at 更新）
-  3. 今回出現しなかった既存カードは is_active=false（掲載終了検知。行は消さない）
+  3. 今回出現しなかった既存カードは、そのまま残す（無効にはしない）
   4. カード画像を Last-Modified 差分でダウンロード
   5. batches / crawl_logs に結果を記録
 """
@@ -129,9 +129,12 @@ def run(*, skip_images: bool = False, skip_facets: bool = False, dry_run: bool =
 
                 for key, card in existing.items():
                     if key not in seen_keys and card.is_active:
-                        card.is_active = False
-                        stats["deactivated"] += 1
-                        logger.info("公式から消えたカードを非アクティブ化: %s", key)
+                        # 公式の一覧から消えても無効にはしない。
+                        # 相場サイトとしては、販売が終わった弾こそ価値がある
+                        # （2弾が出た日に1弾が一覧から消え、60枚すべてを
+                        # 無効にして画面から落としてしまった）。
+                        stats["missing"] = stats.get("missing", 0) + 1
+                        logger.info("公式の一覧に出てこなかったカード（残します）: %s", key)
 
                 db.flush()
 

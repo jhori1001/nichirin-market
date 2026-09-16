@@ -205,12 +205,32 @@ class KonamiCollector:
             facets.battle_types,
         )
 
-        # 2) card_type ごとの全カード
+        # 2) card_type × 収録弾 ごとの全カード
+        #
+        # part を指定しないと、公式は「いま選ばれている弾」だけを返す。
+        # 2弾が出た日に既定が2弾へ変わり、1弾60枚が一度に取れなくなった
+        # （そのまま掲載終了とみなして全部を無効にしてしまった）。
+        # 弾は必ず指定して、1弾から順に集める。
         cards: dict[str, CollectedCard] = {}
+        parts: list[tuple[str, str | None]] = (
+            [(value, label) for value, label in facets.parts]
+            # 弾の選択肢が読めなかったときだけ、今までどおり指定なしで取る
+            or [("", None)]
+        )
         for card_type in self.CARD_TYPES:
-            for entry in self._fetch_all_pages({"card_type": card_type}):
-                cards[entry.konami_image_key] = entry
-            logger.info("card_type=%s まで累計 %d 枚", card_type, len(cards))
+            for value, label in parts:
+                payload = {"card_type": card_type}
+                if value:
+                    payload["part"] = value
+                for entry in self._fetch_all_pages(payload):
+                    cards[entry.konami_image_key] = entry
+                logger.info(
+                    "card_type=%s part=%s(%s) まで累計 %d 枚",
+                    card_type,
+                    value or "(指定なし)",
+                    label or "-",
+                    len(cards),
+                )
 
         if not with_facets:
             return list(cards.values())
