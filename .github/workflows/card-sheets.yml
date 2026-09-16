@@ -12,6 +12,10 @@ on:
         description: "1枚の表に並べる枚数"
         required: false
         default: "6"
+      side:
+        description: "表面(front)か裏面(back)か"
+        required: false
+        default: "front"
 
 jobs:
   sheets:
@@ -41,6 +45,7 @@ jobs:
       - name: 一覧表を作る
         env:
           PER_SHEET: ${{ inputs.per_sheet }}
+          SIDE: ${{ inputs.side }}
         run: |
           python - <<'PY'
           import io, os, math
@@ -49,6 +54,7 @@ jobs:
           from app.config import settings
 
           per = int(os.environ.get("PER_SHEET") or 6)
+          side = os.environ.get("SIDE") or "front"
           cols = 3
           cell_w = 520
           label_h = 26
@@ -60,7 +66,7 @@ jobs:
                          i.data
                     from cards c
                     join card_images i
-                      on i.card_pk = c.id and i.side='front' and i.variant='large'
+                      on i.card_pk = c.id and i.side=:side and i.variant='large'
                    where c.name is null
                    order by c.card_type, c.rarity nulls last, c.konami_image_key
               """)).all()
