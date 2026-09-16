@@ -14,8 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const RANK_SIZE = 8;
-// 値上がり・値下がりは枚数が決まっていなかったので5枚までにする
+// ホームの横並びは、どれも5枚まで。6枚目に「すべて見る」を置くので、
+// 画面に収まる枚数をそろえてある
+const RANK_SIZE = 5;
 const CHANGE_RANK_SIZE = 5;
 
 const BATCH_STATUS_LABEL: Record<string, string> = {

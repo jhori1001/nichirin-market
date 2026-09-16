@@ -103,7 +103,7 @@ function RankCarousel({
           <Link href={moreHref} className="rank-tile rank-more-tile">
             <div className="rank-more-box">
               <span className="rank-more-text">
-                もっと見る
+                すべて見る
                 <span aria-hidden="true"> →</span>
               </span>
             </div>

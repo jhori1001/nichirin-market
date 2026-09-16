@@ -236,6 +236,10 @@ export function PriceChart({
                 narrow ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`
               }
             />
+            {/* 金額の吹き出しは、線の出し分けを出す大きいグラフだけ。
+                ホームやランキングの小さいタイルでは、カードに触れただけで
+                金額が浮き出て邪魔になる */}
+            {showLegend ? (
             <Tooltip
               contentStyle={{
                 background: "var(--surface)",
@@ -251,6 +255,7 @@ export function PriceChart({
                 name,
               ]}
             />
+            ) : null}
             {shown.map((key) => (
               <Area
                 key={key}

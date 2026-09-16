@@ -8,25 +8,38 @@ const SPEED = 42;
 /** 並びの間隔（CSS の .marquee-copy の gap と揃える） */
 const GAP = 12;
 
+/** これ以上動かしたら「スライドさせた」とみなす距離（px） */
+const DRAG_THRESHOLD = 6;
+
 /**
- * 横に途切れずに流れる並び。
+ * 横に途切れずに流れる並び。指やマウスで掴んで動かせる。
  *
- * 中身を必要な数だけ繰り返して、画面幅より確実に長くしてから流す。
- * 短いまま2つ並べただけだと、1周の途中で中身が尽きて空白が横切り、
- * 止まったように見える（パラレルが数枚しか無い日に実際に起きた）。
+ * 以前は CSS のアニメーションで動かしていたので、指で触っても動かせず、
+ * 通り過ぎたカードに戻れなかった。中身をそのまま横スクロールの箱にして、
+ * 自動で少しずつスクロールさせる形に変えた。掴んでいる間は自動を止め、
+ * 離すとまた流れ出す。
  *
- * 1コピーぶん（＋間隔）動いたら先頭に戻すので、継ぎ目は見えない。
- * 押している間だけ止める（そうしないとカードを押せない）。
- * 動きを減らす設定の端末では止めたままにする（CSS側で指定）。
+ * 中身は必要な数だけ繰り返して、画面幅より確実に長くしてある。
+ * 1コピーぶん進んだら位置を戻すので、右にも左にも終わりが無い。
+ * 動きを減らす設定の端末では、自動では流さない（手では動かせる）。
  */
 export function Marquee({ children }: { children: React.ReactNode }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
 
-  // 画面幅を測るまでは最小の2つ。測ったあと必要な数まで増やす
-  const [copies, setCopies] = useState(2);
-  const [distance, setDistance] = useState(0);
+  // 画面幅を測るまでは最小の3つ。測ったあと必要な数まで増やす
+  const [copies, setCopies] = useState(3);
+  // 1コピーぶんの長さ。ここまで進んだら位置を戻す
+  const cycle = useRef(0);
+
+  // 掴んでいる間は自動を止める
+  const pressed = useRef(false);
+  const dragging = useRef(false);
+  const startX = useRef(0);
+  const startScroll = useRef(0);
+  // スライドさせたあとの指離しでカードを開かないようにするための印
+  const moved = useRef(false);
+  const clearTimer = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     function measure() {
@@ -37,11 +50,13 @@ export function Marquee({ children }: { children: React.ReactNode }) {
       const one = copy.scrollWidth;
       if (one <= 0) return;
 
-      // 1コピーぶん動く間、画面が中身で埋まっている必要がある。
-      // 画面を覆うのに要る数 + 動くぶんの1つ、最低でも2つ。
-      const needed = Math.max(2, Math.ceil(wrap.clientWidth / (one + GAP)) + 1);
+      // 画面を覆うのに要る数 + 前後に1つずつ。左へ戻したときも空白が出ない
+      const needed = Math.max(3, Math.ceil(wrap.clientWidth / (one + GAP)) + 2);
       setCopies(needed);
-      setDistance(one + GAP);
+      cycle.current = one + GAP;
+
+      // 左へ戻せるよう、最初は1コピーぶん進んだ位置から始める
+      if (wrap.scrollLeft === 0) wrap.scrollLeft = cycle.current;
     }
 
     measure();
@@ -65,7 +80,7 @@ export function Marquee({ children }: { children: React.ReactNode }) {
       done += 1;
       if (done < pending.length) return;
       const one = copy.scrollWidth;
-      if (one > 0) setDistance(one + GAP);
+      if (one > 0) cycle.current = one + GAP;
     };
     for (const img of pending) {
       img.addEventListener("load", onLoad, { once: true });
@@ -79,24 +94,116 @@ export function Marquee({ children }: { children: React.ReactNode }) {
     };
   }, [children, copies]);
 
-  const hold = () => trackRef.current?.classList.add("paused");
-  const release = () => trackRef.current?.classList.remove("paused");
+  // 自動で少しずつ流す。掴んでいる間は止める
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let frame = 0;
+    let last = performance.now();
+
+    function step(now: number) {
+      const delta = Math.min(now - last, 100) / 1000;
+      last = now;
+      const el = wrapRef.current;
+      if (el && !pressed.current) {
+        el.scrollLeft += SPEED * delta;
+      }
+      wrapAround();
+      frame = window.requestAnimationFrame(step);
+    }
+
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+  }, [copies]);
+
+  /** 端まで行ったら、同じ絵柄の位置へ黙って移す。左右どちらにも終わりが無い */
+  function wrapAround() {
+    const el = wrapRef.current;
+    const one = cycle.current;
+    if (!el || one <= 0) return;
+    if (el.scrollLeft >= one * 2) el.scrollLeft -= one;
+    else if (el.scrollLeft <= 0) el.scrollLeft += one;
+  }
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    // 指はブラウザ標準のスワイプに任せる。横取りすると縦スクロールまで拾う
+    if (e.pointerType !== "mouse") {
+      pressed.current = true;
+      return;
+    }
+    const el = wrapRef.current;
+    if (!el) return;
+    if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+    pressed.current = true;
+    dragging.current = false;
+    moved.current = false;
+    startX.current = e.clientX;
+    startScroll.current = el.scrollLeft;
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const el = wrapRef.current;
+    if (!pressed.current || !el || e.pointerType !== "mouse") return;
+    const dx = e.clientX - startX.current;
+
+    // 実際に動かし始めてから掴む。押した瞬間に掴むと、離したときの
+    // クリックがカードに届かなくなる
+    if (!dragging.current) {
+      if (Math.abs(dx) <= DRAG_THRESHOLD) return;
+      dragging.current = true;
+      moved.current = true;
+      el.setPointerCapture(e.pointerId);
+    }
+    el.scrollLeft = startScroll.current - dx;
+    wrapAround();
+  }
+
+  function endDrag(e: React.PointerEvent<HTMLDivElement>) {
+    pressed.current = false;
+    const el = wrapRef.current;
+    if (!el || !dragging.current) return;
+    dragging.current = false;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+
+    // 指を離した直後の click を1回だけ止める。並びの外で終わると click 自体が
+    // 飛んでこないので、印は必ず自分で消す
+    if (moved.current) {
+      if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+      clearTimer.current = window.setTimeout(() => {
+        moved.current = false;
+        clearTimer.current = null;
+      }, 0);
+    }
+  }
+
+  function onClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    if (!moved.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  useEffect(() => {
+    return () => {
+      if (clearTimer.current !== null) window.clearTimeout(clearTimer.current);
+    };
+  }, []);
 
   return (
-    <div className="marquee" ref={wrapRef} onPointerDown={hold} onPointerUp={release} onPointerCancel={release}>
-      <div
-        className="marquee-track"
-        ref={trackRef}
-        style={
-          distance > 0
-            ? {
-                // 速さを一定に保つため、動く距離に合わせて時間を決める
-                animationDuration: `${distance / SPEED}s`,
-                ["--marquee-distance" as string]: `-${distance}px`,
-              }
-            : undefined
-        }
-      >
+    <div
+      className="marquee"
+      ref={wrapRef}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onPointerLeave={endDrag}
+      onClickCapture={onClickCapture}
+      onDragStart={(e) => e.preventDefault()}
+      onScroll={wrapAround}
+    >
+      <div className="marquee-track">
         {Array.from({ length: copies }).map((_, i) => (
           <div
             key={i}
