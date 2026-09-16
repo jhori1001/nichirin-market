@@ -69,7 +69,7 @@ jobs:
                       on i.card_pk = c.id and i.side=:side and i.variant='large'
                    where c.name is null
                    order by c.card_type, c.rarity nulls last, c.konami_image_key
-              """)).all()
+              """), {"side": side}).all()
 
           print(f"対象 {len(rows)} 枚")
           os.makedirs("sheets", exist_ok=True)
