@@ -835,3 +835,24 @@ jobs:
               """)).one()
               print(f"■ 出品が紐づいている有効カード: {r.active_with_listings}枚")
           PY
+
+      - name: 名前未入力カードの一覧（CSV用）
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select konami_image_key, card_type, rarity, battle_type, series, official_url
+                    from cards
+                   where name is null
+                   order by card_type, rarity, konami_image_key
+              """)).all()
+              print(f"■ 名前が入っていないカード: {len(rows)}枚")
+              for r in rows:
+                  print(f"CSV\t{r.konami_image_key}\t{r.card_type}\t{r.rarity or ''}\t{r.battle_type or ''}\t{r.series or ''}")
+          PY
