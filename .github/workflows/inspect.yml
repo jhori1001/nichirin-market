@@ -751,3 +751,57 @@ jobs:
               """)).all():
                   print(f"  {r.card_id} {r.card_type:<8} {r.n:>4} {str(r.avg or '—'):>10}  {r.all_pts:>6} / {r.mint_pts:<6}        {r.sold_pts}")
           PY
+
+      - name: カードマスタの入れ替わり確認
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              print("■ 有効・無効の内訳")
+              for r in cx.execute(text("""
+                  select is_active, count(*) n,
+                         count(name) named,
+                         count(card_id) with_id,
+                         min(created_at)::date first_seen,
+                         max(created_at)::date last_seen
+                    from cards group by 1 order by 1 desc
+              """)).all():
+                  print(f"  有効={r.is_active} {r.n}枚 / 名前あり{r.named} / 番号あり{r.with_id} / 追加 {r.first_seen}〜{r.last_seen}")
+
+              print()
+              print("■ 弾・レアリティ別")
+              for r in cx.execute(text("""
+                  select is_active, coalesce(series,'(なし)') series, coalesce(rarity,'(なし)') rarity,
+                         count(*) n
+                    from cards group by 1,2,3 order by 1 desc, 2, 3
+              """)).all():
+                  print(f"  有効={r.is_active} {r.series:<6} {r.rarity:<6} {r.n}枚")
+
+              print()
+              print("■ 新しく作られたカード（先頭8件）")
+              for r in cx.execute(text("""
+                  select konami_image_key, card_type, rarity, series, left(official_url,70) url
+                    from cards where created_at::date >= current_date - 1
+                   order by konami_image_key limit 8
+              """)).all():
+                  print(f"  {r.konami_image_key} {r.card_type:<8} {r.rarity or '-':<4} {r.series or '-':<5} {r.url}")
+
+              print()
+              print("■ 無効になったカード（先頭8件・こちらが名前を入れたもの）")
+              for r in cx.execute(text("""
+                  select konami_image_key, card_id, name, series
+                    from cards where not is_active order by card_id nulls last limit 8
+              """)).all():
+                  print(f"  {r.konami_image_key} {r.card_id} {r.name} {r.series}")
+
+              print()
+              r = cx.execute(text("""
+                  select count(*) filter (where c.is_active) active_with_listings
+                    from cards c
+                   where exists (select 1 from sale_listings l where l.card_pk=c.id)
+              """)).one()
+              print(f"■ 出品が紐づいている有効カード: {r.active_with_listings}枚")
+          PY
