@@ -17,6 +17,25 @@ function change7(card: CardSummary): number | null {
   return shownCondition(card)?.change_7d_amount ?? null;
 }
 
+/**
+ * 並びの最後に置く「すべて見る」。
+ *
+ * 5枚で止まるので、続きがあることが分かるように6枚目として置く。
+ * 隣のカードと同じ大きさにして、並びから浮かないようにしている。
+ */
+function MoreTile({ href, variant }: { href: string; variant: "card" | "big" }) {
+  return (
+    <Link href={href} className={variant === "big" ? "big-tile more-tile" : "rank-tile more-tile"}>
+      <div className={variant === "big" ? "more-box big" : "more-box"}>
+        <span className="more-box-text">
+          すべて見る
+          <span aria-hidden="true"> →</span>
+        </span>
+      </div>
+    </Link>
+  );
+}
+
 /** 「現在価格」＋変動率。枠が146pxしかないので、ここは率だけにする。 */
 function RankPrice({
   label,
@@ -98,16 +117,7 @@ function RankCarousel({
             </Link>
           ))}
 
-          {/* 並びの最後に置く「もっと見る」。カードの絵と同じ大きさの箱にして、
-              5枚のあとに自然に続けて見えるようにする */}
-          <Link href={moreHref} className="rank-tile rank-more-tile">
-            <div className="rank-more-box">
-              <span className="rank-more-text">
-                すべて見る
-                <span aria-hidden="true"> →</span>
-              </span>
-            </div>
-          </Link>
+          <MoreTile href={moreHref} variant="card" />
         </Carousel>
       )}
     </section>
@@ -292,6 +302,7 @@ export function HomeView({
             {topBattle.map((card) => (
               <BigTile key={card.id} card={card} points={histories[card.id]} />
             ))}
+            <MoreTile href="/ranking?type=battle" variant="big" />
           </Carousel>
         )}
       </section>
@@ -313,6 +324,7 @@ export function HomeView({
             {topSupport.map((card) => (
               <BigTile key={card.id} card={card} points={histories[card.id]} />
             ))}
+            <MoreTile href="/ranking?type=support" variant="big" />
           </Carousel>
         )}
       </section>
@@ -356,6 +368,11 @@ export function HomeView({
             {overall.map((card, i) => (
               <RankRow key={card.id} card={card} no={i + 1} />
             ))}
+            {/* 6行目は続きへの入口。5枚で止まると、ここで終わりだと思われる */}
+            <Link href="/ranking" className="rank-row-item rank-row-more">
+              もっと見る
+              <span aria-hidden="true"> →</span>
+            </Link>
           </div>
         </section>
       ) : null}

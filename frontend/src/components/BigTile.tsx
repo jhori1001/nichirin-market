@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { basisLabel, num, yen } from "@/lib/format";
+import { basisLabel, dayLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { LazyChart } from "@/components/LazyChart";
@@ -76,6 +76,9 @@ export function BigTile({
         <div className="panel big-tile-panel">
           <div className="stat-label">{basisLabel(card.display_basis)}</div>
           <div className="price-hero">{hasPrice ? yen(card.display_price) : "—"}</div>
+          {card.display_date ? (
+            <div className="price-asof">{dayLabel(card.display_date)}時点</div>
+          ) : null}
           <div className="big-tile-diff">
             <Change amount={card.diff_amount} ratio={card.diff_ratio} />
           </div>

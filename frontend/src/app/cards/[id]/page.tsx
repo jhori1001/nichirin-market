@@ -251,6 +251,12 @@ export default async function CardDetailPage({
             {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
             <div className="stat-label">{basisLabel(current?.display_basis)}</div>
             <div className="price-hero">{hasPrice ? yen(shownPrice) : "—"}</div>
+            {current?.display_date ? (
+              <div className="price-asof">
+                {dayLabel(current.display_date)}時点の相場です。今日は出品も取引も足りず、
+                新しい相場を出せていません。
+              </div>
+            ) : null}
 
             <div style={{ marginTop: 8 }} className="chip-row">
               {hasPrice && current ? (

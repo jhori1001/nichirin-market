@@ -3327,14 +3327,14 @@ th.num {
 }
 
 
-/* 横に並んだカードの最後に置く「もっと見る」。
-   カードの絵と同じ幅・同じ縦横の比の箱にして、並びから浮かないようにする */
-.rank-more-tile {
+/* 並びの最後に置く「すべて見る」。隣のカードと同じ大きさの箱にして、
+   6枚目として自然に続けて見えるようにする */
+.more-tile {
   display: flex;
   align-items: flex-start;
 }
 
-.rank-more-box {
+.more-box {
   width: 100%;
   aspect-ratio: 600 / 870;
   border: 1px dashed var(--border-strong);
@@ -3346,7 +3346,14 @@ th.num {
   text-align: center;
 }
 
-.rank-more-text {
+/* 総合カードランキングのタイルは背が高いので、箱もそれに合わせる */
+.more-box.big {
+  aspect-ratio: auto;
+  min-height: 320px;
+  height: 100%;
+}
+
+.more-box-text {
   font-size: 13px;
   font-weight: 800;
   color: var(--accent);
@@ -3354,8 +3361,26 @@ th.num {
 }
 
 @media (hover: hover) {
-  .rank-more-tile:hover .rank-more-box {
+  .more-tile:hover .more-box {
     border-color: var(--accent);
     background: var(--accent-soft);
   }
+}
+
+/* 縦のランキングの最後の行。カードの行と同じ枠で、中は文字だけ */
+.rank-row-more {
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* 今日の相場が出せなかったカードに添える「◯/◯時点」。
+   古い数字だと分かるよう、金額のすぐ下に小さく置く */
+.price-asof {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-faint);
+  line-height: 1.4;
 }

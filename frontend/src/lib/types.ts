@@ -17,6 +17,8 @@ export type ConditionPrice = {
   display_price: number | null;
   /** display_price が何の数字か。見出しのラベルと増減の計算を合わせるのに使う */
   display_basis: PriceBasis | null;
+  /** その相場を出した日。今日でなければ画面に「◯/◯時点」と添える */
+  display_date: string | null;
   lowest_asking_price: number | null;
   sample_count: number;
   asking_count: number;
@@ -61,6 +63,7 @@ export type CardSummary = {
   /** 画面に出す相場（「すべて」の状態）。販売中の平均、出せなければ売れた価格の平均 */
   display_price: number | null;
   display_basis: PriceBasis | null;
+  display_date: string | null;
   sample_count: number | null;
   confidence: string | null;
   surugaya_buy_price: number | null;

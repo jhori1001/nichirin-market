@@ -144,6 +144,34 @@ async function latestPrices(cardIds: number[]): Promise<PriceMap> {
   return groupByCardAndGrade(rows);
 }
 
+/** 相場が出ていない日に、さかのぼって探す日数 */
+const RECENT_PRICE_DAYS = 14;
+
+/**
+ * 直近で最後に相場が入っていた行（カードごと・状態ごと）。
+ *
+ * 出品も成約も少ないカードは、今日の行はあっても中身が空になる。
+ * それだけで一覧から消えると、サポートカードのように15枚中2枚しか
+ * 出てこなくなる。直近2週間で最後に出た相場を、日付を添えて見せる。
+ * その日に実際に出した数字なので、作り物にはならない。
+ */
+async function recentPrices(cardIds: number[]): Promise<PriceMap> {
+  if (cardIds.length === 0) return new Map();
+
+  const rows = await query<PriceRow>(
+    `
+    select distinct on (card_pk, condition_grade) *
+      from daily_prices
+     where card_pk = any($1::int[])
+       and (average_asking_price is not null or average_price is not null)
+       and date >= (timezone('Asia/Tokyo', now())::date - $2::int)
+     order by card_pk, condition_grade, date desc
+    `,
+    [cardIds, RECENT_PRICE_DAYS],
+  );
+  return groupByCardAndGrade(rows);
+}
+
 /**
  * `daysBack` 日前に一番近い（それより前の）daily_prices。前日比・7日間比・
  * 30日間比の計算に使う。ちょうどその日にバッチが失敗していても、直前の
@@ -221,6 +249,7 @@ function conditionPrice(
   prev: PriceRow | undefined,
   at7: PriceRow | undefined,
   at30: PriceRow | undefined,
+  recent: PriceRow | undefined,
 ): ConditionPrice {
   const item: ConditionPrice = {
     grade,
@@ -230,6 +259,7 @@ function conditionPrice(
     average_asking_price: today?.average_asking_price ?? null,
     display_price: null,
     display_basis: null,
+    display_date: null,
     lowest_asking_price: today?.lowest_asking_price ?? null,
     sample_count: today?.sample_count ?? 0,
     asking_count: today?.asking_count ?? 0,
@@ -247,16 +277,31 @@ function conditionPrice(
   // 画面に出す相場は販売中の平均。出品が3件に満たず平均が出ないカードは、
   // 売れた価格の平均で出す（サポートカードは販売中の出品が少なく、
   // 販売中の平均だけにすると15枚中1枚しか相場が出なかった）。
-  const basis: PriceBasis | null =
-    today?.average_asking_price != null ? "asking" : today?.average_price != null ? "sold" : null;
-  const valueOf = (row: PriceRow | undefined): number | null =>
-    basis === "asking"
+  const basisOf = (row: PriceRow | undefined): PriceBasis | null =>
+    row?.average_asking_price != null ? "asking" : row?.average_price != null ? "sold" : null;
+  const basis = basisOf(today);
+  const valueOf = (row: PriceRow | undefined, use = basis): number | null =>
+    use === "asking"
       ? (row?.average_asking_price ?? null)
-      : basis === "sold"
+      : use === "sold"
         ? (row?.average_price ?? null)
         : null;
+
   item.display_basis = basis;
   item.display_price = valueOf(today);
+
+  // 今日は相場が出せなかったカード。直近2週間で最後に出た相場を、日付つきで見せる。
+  // 増減はそこで止まっているので出さない（古い数字との比較は誤解のもと）。
+  if (item.display_price === null && recent) {
+    const recentBasis = basisOf(recent);
+    const value = valueOf(recent, recentBasis);
+    if (value !== null) {
+      item.display_price = value;
+      item.display_basis = recentBasis;
+      item.display_date = recent.date;
+      return item;
+    }
+  }
 
   // 増減は、大きく表示している数字と同じ指標で出す。
   // 別の指標で出すと、上の金額と増減の説明が食い違って見える。
@@ -287,9 +332,17 @@ function toSummary(
   prev: Map<string, PriceRow> | undefined,
   at7: Map<string, PriceRow> | undefined,
   at30: Map<string, PriceRow> | undefined,
+  recent: Map<string, PriceRow> | undefined,
 ): CardSummary {
   const conditions = PRICED_GRADES.map((grade) =>
-    conditionPrice(grade, latest?.get(grade), prev?.get(grade), at7?.get(grade), at30?.get(grade)),
+    conditionPrice(
+      grade,
+      latest?.get(grade),
+      prev?.get(grade),
+      at7?.get(grade),
+      at30?.get(grade),
+      recent?.get(grade),
+    ),
   );
   const overall = conditions.find((c) => c.grade === GRADE_ALL) ?? null;
   const todayAll = latest?.get(GRADE_ALL);
@@ -327,6 +380,7 @@ function toSummary(
     average_asking_price: overall?.average_asking_price ?? null,
     display_price: overall?.display_price ?? null,
     display_basis: overall?.display_basis ?? null,
+    display_date: overall?.display_date ?? null,
     sample_count: overall?.sample_count ?? null,
     confidence: overall?.confidence ?? null,
     surugaya_buy_price: todayAll?.surugaya_buy_price ?? null,
@@ -352,14 +406,15 @@ async function summarize(
   withLongTermChange = false,
 ): Promise<CardSummary[]> {
   const ids = cards.map((c) => c.id);
-  const [latest, prev, at7, at30] = await Promise.all([
+  const [latest, prev, at7, at30, recent] = await Promise.all([
     latestPrices(ids),
     pricesAtOffset(ids, 1),
     withLongTermChange ? pricesAtOffset(ids, 7) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
     withLongTermChange ? pricesAtOffset(ids, 30) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
+    recentPrices(ids),
   ]);
   return cards.map((c) =>
-    toSummary(c, latest.get(c.id), prev.get(c.id), at7.get(c.id), at30.get(c.id)),
+    toSummary(c, latest.get(c.id), prev.get(c.id), at7.get(c.id), at30.get(c.id), recent.get(c.id)),
   );
 }
 
@@ -714,6 +769,6 @@ export async function getMasterStatus(limit = 100): Promise<MasterStatus> {
   return {
     complete: totals?.complete ?? 0,
     total: totals?.total ?? 0,
-    incomplete_cards: incomplete.map((c) => toSummary(c, undefined, undefined, undefined, undefined)),
+    incomplete_cards: incomplete.map((c) => toSummary(c, undefined, undefined, undefined, undefined, undefined)),
   };
 }
