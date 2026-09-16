@@ -86,7 +86,7 @@ jobs:
               print("card_id  rare par | open_n  最安  中央値   平均 | sold_n 中央値 | 中/成 最/成")
               print("-" * 92)
               for r in rows:
-                  print(f"{r.card_id:<8} {r.rarity or '-':<4} "
+                  print(f"{r.card_id or '(未設定)':<8} {r.rarity or '-':<4} "
                         f"{'P' if r.is_parallel else ' '}   | "
                         f"{r.open_n:>6} {str(r.open_lo or '-'):>6} {str(r.open_med or '-'):>7} "
                         f"{str(r.open_avg or '-'):>6} | "
