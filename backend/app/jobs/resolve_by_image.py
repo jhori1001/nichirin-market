@@ -1,0 +1,215 @@
+"""弾が決められなかった出品を、カードの絵で見分ける。
+
+文字だけでは決まらなかったもの（exclusion_reason が ambiguous_series）
+だけを相手にする。番号や弾が書いてある出品はすでに決まっているので触らない。
+
+やること
+--------
+1. 出品のサムネイルを1枚取る
+2. その写真を、候補カード（自分と、弾ちがいの同じ名前・レアリティ）の
+   公式画像と見くらべる
+3. 1位と2位の差がはっきりしていれば、そちらのカードの出品として採用する
+4. 僅差なら、これまでどおりどちらにも入れない
+
+しきい値の根拠
+--------------
+本番データ157件で答え合わせした結果（measure_image_match）。
+
+    しきい値  決めた  正解  不正解  正解率
+      0.10      69     67     2     97.1%
+      0.12      61     61     0    100.0%
+      0.15      45     45     0    100.0%
+
+0.12 で取り違えが消えるが、いちばん惜しい取り違えが 0.120 だったので
+すぐ隣になる。25%ぶん余裕を取って 0.15 にしてある。
+
+取った画像の特徴は出品の raw に残す。次からは取り直さない
+（決まらなかった出品を毎日取りに行かないため）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import logging
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.collectors.http import PoliteClient
+from app.db import session_scope
+from app.models import Card, CardImage, SaleListing
+from app.services import card_image_hash, normalize
+
+logger = logging.getLogger(__name__)
+
+REASON = "ambiguous_series"
+
+# 答え合わせで取り違えが消えた 0.12 に、余裕を足した値
+MIN_MARGIN = 0.15
+
+# 画像を取りに行く間隔（秒）と、1回の実行で見る上限
+FETCH_INTERVAL = 1.0
+DEFAULT_LIMIT = 600
+
+# 絵で決まった出品に付ける点数。採用の線（70）ちょうど。
+# 文字で決まったものより高くしないのは、番号が書いてある出品に
+# 競り負けないようにするため（あちらは60+20+10+40=130点）
+IMAGE_SCORE = 70
+
+
+def _card_prints(db: Session) -> dict[int, card_image_hash.Fingerprint]:
+    rows = db.execute(
+        select(CardImage.card_pk, CardImage.data).where(
+            CardImage.side == "front", CardImage.variant == "thumb"
+        )
+    ).all()
+    out: dict[int, card_image_hash.Fingerprint] = {}
+    for card_pk, data in rows:
+        try:
+            out[card_pk] = card_image_hash.Fingerprint.of(data)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("カード画像を読めません card_pk=%s: %s", card_pk, exc)
+    return out
+
+
+def _rivals(cards: list[Card]) -> dict[int, list[int]]:
+    """カード → 弾ちがいで紛らわしい相手たち。"""
+    groups: dict[tuple[str, str | None, bool], list[Card]] = collections.defaultdict(list)
+    for card in cards:
+        if card.name:
+            groups[(normalize.compact(card.name), card.rarity, bool(card.is_parallel))].append(card)
+    out: dict[int, list[int]] = {}
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        for card in group:
+            out[card.id] = [o.id for o in group if o.id != card.id]
+    return out
+
+
+def _saved_print(listing: SaleListing) -> card_image_hash.Fingerprint | None:
+    """前に取ってある画像の特徴。無ければ None。"""
+    raw = listing.raw or {}
+    saved = raw.get("image_fp") if isinstance(raw, dict) else None
+    if not isinstance(saved, dict):
+        return None
+    try:
+        return card_image_hash.Fingerprint(
+            dhash=int(saved["dhash"]), color=tuple(float(v) for v in saved["color"])
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, int]:
+    cards = list(db.execute(select(Card).where(Card.is_active.is_(True))).scalars())
+    by_pk = {c.id: c for c in cards}
+    rivals = _rivals(cards)
+    prints = _card_prints(db)
+    logger.info("紛らわしいカード %d枚 / 画像を出せたカード %d枚", len(rivals), len(prints))
+
+    targets = list(
+        db.execute(
+            select(SaleListing)
+            .where(
+                SaleListing.exclusion_reason == REASON,
+                SaleListing.image_url.is_not(None),
+            )
+            .order_by(SaleListing.id.desc())
+            .limit(limit)
+        ).scalars()
+    )
+    logger.info("弾が決められなかった出品: %d件", len(targets))
+
+    stats = collections.Counter()
+    client = PoliteClient(min_interval_sec=FETCH_INTERVAL)
+    try:
+        for listing in targets:
+            card = by_pk.get(listing.card_pk)
+            if card is None or card.id not in rivals:
+                stats["対象外"] += 1
+                continue
+
+            photo = _saved_print(listing)
+            if photo is None:
+                try:
+                    response = client.get(listing.image_url)
+                    photo = card_image_hash.Fingerprint.of(response.content)
+                except Exception as exc:  # noqa: BLE001
+                    stats["画像が取れない"] += 1
+                    logger.debug("画像を取れません %s: %s", listing.external_id, exc)
+                    continue
+                stats["画像を取った"] += 1
+                if apply:
+                    # 次からは取り直さない
+                    listing.raw = {
+                        **(listing.raw or {}),
+                        "image_fp": {"dhash": photo.dhash, "color": list(photo.color)},
+                    }
+            else:
+                stats["保存済みの特徴を使った"] += 1
+
+            candidates = {
+                pk: prints[pk] for pk in [card.id, *rivals[card.id]] if pk in prints
+            }
+            if len(candidates) < 2:
+                stats["候補が足りない"] += 1
+                continue
+
+            verdict = card_image_hash.compare(photo, candidates, min_margin=min_margin)
+            if verdict.winner is None:
+                stats["僅差で決められない"] += 1
+                continue
+
+            winner = by_pk.get(verdict.winner)
+            stats["絵で決まった"] += 1
+            logger.info(
+                "  %s → %s（差 %.3f）%s",
+                card.card_id,
+                winner.card_id if winner else verdict.winner,
+                verdict.margin,
+                (listing.title or "")[:52],
+            )
+            if apply:
+                listing.card_pk = verdict.winner
+                listing.is_adopted = True
+                listing.exclusion_reason = None
+                listing.match_score = IMAGE_SCORE
+                listing.raw = {
+                    **(listing.raw or {}),
+                    "image_match": {
+                        "winner": verdict.winner,
+                        "margin": verdict.margin,
+                        **verdict.detail,
+                    },
+                }
+    finally:
+        client.close()
+
+    for key, value in stats.most_common():
+        logger.info("  %s: %d件", key, value)
+    if not apply:
+        logger.info("確認だけで終わります。反映するには --apply を付けてください")
+    return dict(stats)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="弾が決められない出品を絵で見分ける")
+    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="1回に見る上限")
+    parser.add_argument("--apply", action="store_true", help="実際に反映する")
+    parser.add_argument("--min-margin", type=float, default=MIN_MARGIN, help="決めるのに要る差")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=settings.log_level, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
+    )
+    with session_scope() as db:
+        run(db, limit=args.limit, apply=args.apply, min_margin=args.min_margin)
+        if not args.apply:
+            db.rollback()
+
+
+if __name__ == "__main__":
+    main()

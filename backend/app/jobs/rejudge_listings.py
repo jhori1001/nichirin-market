@@ -60,6 +60,7 @@ def main() -> None:
                 cutoff.date() if cutoff else "（いつでも決められない）",
             )
         ambiguous_listings = 0
+        by_image = 0
 
         listings = db.scalars(select(SaleListing)).all()
         changed = 0
@@ -72,6 +73,13 @@ def main() -> None:
         for listing in listings:
             card = cards.get(listing.card_pk)
             if card is None:
+                continue
+
+            # 絵で見分けた出品は触らない。文字のルールで付け直すと、
+            # また「弾が決められない」に戻してしまい、毎晩ひっくり返る
+            raw = listing.raw if isinstance(listing.raw, dict) else {}
+            if "image_match" in raw:
+                by_image += 1
                 continue
 
             # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、
@@ -140,6 +148,7 @@ def main() -> None:
             "  うち、弾を決められない出品: %d件（番号も弾も書いていないもの）",
             ambiguous_listings,
         )
+        logger.info("  絵で見分けたので触らなかった出品: %d件", by_image)
         for reason, count in sorted(reasons.items(), key=lambda x: -x[1]):
             logger.info("  採用→除外の内訳: %s %d件", reason, count)
         for line in flipped_in:

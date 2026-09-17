@@ -31,7 +31,7 @@ jobs:
     # 実測: 60件のときで合計18分16秒（うち埋め直し4分12秒）。
     # 250件に増やすと埋め直しだけで16分（実測、エラー0）かかり、
     # 合計は約31分になる。50分なら約19分の余裕がある。
-    timeout-minutes: 50
+    timeout-minutes: 75
 
     defaults:
       run:
@@ -101,8 +101,17 @@ jobs:
       - name: 保存済みの出品の判定を付け直す
         run: python -m app.jobs.rejudge_listings
 
-      - name: Yahoo!フリマの出品を追跡して相場を計算
-        run: python -m app.jobs.track_yahoo_flea
+      - name: Yahoo!フリマの出品を追跡（相場の計算はあとで）
+        run: python -m app.jobs.track_yahoo_flea --no-compute
+
+      # 文字だけでは弾を決められなかった出品を、カードの絵で見分ける。
+      # ここで持ち主が決まるので、相場の計算より先に済ませる。
+      - name: 弾が決められない出品を絵で見分ける
+        continue-on-error: true
+        run: python -m app.jobs.resolve_by_image --apply
+
+      - name: 相場を計算する
+        run: python -m app.jobs.recompute_prices
 
       - name: 結果を表示
         if: always()
