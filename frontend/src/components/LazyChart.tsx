@@ -42,6 +42,21 @@ export function LazyChart({
       return;
     }
 
+    // 横に流れる並び（ホームの総合カードランキング）の中では、右にはみ出した
+    // タイルは親に切り取られるため、いつまでも「画面の外」と判定される。
+    // rootMargin を広げても届かない（切り取りは親が先に効く）。
+    // スマホでは1枚しか入らないので、9枚中4枚しかグラフが描かれていなかった。
+    // そういう並びでは、タイルではなく並びそのものを見張って、行ごとまとめて描く。
+    // 縦の出し惜しみ（下にある行はまだ描かない）はこのままで効く。
+    let target: Element = el;
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const overflowX = getComputedStyle(p).overflowX;
+      if (overflowX === "auto" || overflowX === "scroll") {
+        target = p;
+        break;
+      }
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
@@ -51,7 +66,7 @@ export function LazyChart({
       // 画面の少し外にいるうちから用意を始める
       { rootMargin: "240px" },
     );
-    observer.observe(el);
+    observer.observe(target);
     return () => observer.disconnect();
   }, [visible]);
 
