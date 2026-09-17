@@ -34,6 +34,20 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_KEYWORD_SUFFIX = "日輪バトルスラッシュ"
 
+JST = dt.timezone(dt.timedelta(hours=9))
+
+# 収録弾の発売日（その日の0時から、その弾のカードが世に出る）。
+#
+# 弾をまたいで同じ名前・同じレアリティのカードが並ぶようになったので、
+# 「この日より前の出品なら、まだその弾は存在しなかった」という線引きに使う。
+# ここに無い弾は、公式一覧でそのカードを初めて見た日で代用する
+# （クローラーが気づくのは発売の前日のこともあり、代用だと少し早まる）。
+#
+# 新しい弾が出たら1行足す。
+SERIES_RELEASED_ON: dict[str, dt.date] = {
+    "2弾": dt.date(2026, 9, 17),
+}
+
 
 @dataclasses.dataclass
 class ScanResult:
@@ -75,19 +89,26 @@ def ambiguity_cutoffs(db: Session) -> dict[int, dt.datetime | None]:
     120枚中64枚がこれに当たる）。番号も弾も書いていない出品は、
     どちらのカードなのか決めようがない。
 
-    ただし、ぶつかる相手の弾がまだ存在しなかった頃の出品なら、
+    ただし、ぶつかる相手の弾がまだ発売されていなかった頃の出品なら、
     このカードで確定できる。返す値はその境目で、
-    「相手の弾のカードを公式一覧で初めて見た日時」のうちいちばん早いもの。
+    「相手の弾が発売された日時」のうちいちばん早いもの。
     None は「いつの出品でも決められない」。
 
     ここに出てこないカードは、名前とレアリティだけで1枚に決まる（従来どおり）。
     """
     cards = list(db.execute(select(Card).where(Card.is_active.is_(True))).scalars())
 
-    # 弾ごとに、その弾のカードを初めて見た日時
+    # 弾ごとの出発点。発売日が分かっていればその日の0時（JST）。
+    # 分からない弾は、公式一覧でそのカードを初めて見た日時で代用する。
     series_start: dict[str, dt.datetime] = {}
     for card in cards:
-        if card.series and card.first_seen_at:
+        if not card.series:
+            continue
+        released = SERIES_RELEASED_ON.get(card.series)
+        if released is not None:
+            series_start[card.series] = dt.datetime.combine(released, dt.time.min, tzinfo=JST)
+            continue
+        if card.first_seen_at:
             current = series_start.get(card.series)
             if current is None or card.first_seen_at < current:
                 series_start[card.series] = card.first_seen_at

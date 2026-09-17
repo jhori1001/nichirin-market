@@ -7,19 +7,26 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pytest
 
-from app.services import matching, normalize
+from app.services import listing_tracker, matching, normalize
 
 
 class FakeCard:
-    def __init__(self, card_id, name, rarity, series, is_parallel=False):
+    _next_id = 1
+
+    def __init__(self, card_id, name, rarity, series, is_parallel=False, first_seen_at=None):
+        self.id = FakeCard._next_id
+        FakeCard._next_id += 1
         self.card_id = card_id
         self.name = name
         self.rarity = rarity
         self.series = series
         self.is_parallel = is_parallel
         self.search_keywords = None
+        self.first_seen_at = first_seen_at
 
 
 TANJIRO_1 = FakeCard("A01-001", "竈門炭治郎", "UR", "1弾")
@@ -138,3 +145,82 @@ def test_弾が複数書いてあるときは落とさない():
     """
     verdict = judge(TANJIRO_1, "鬼滅の刃 1弾2弾 竈門炭治郎 UR", ambiguous=True)
     assert verdict.exclusion_reason != "other_series"
+
+
+# ---------------------------------------------------------------- 発売日の線引き
+
+
+class _FakeResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def scalars(self):
+        return self._rows
+
+
+class FakeSession:
+    """ambiguity_cutoffs はカードを一覧で読むだけなので、それだけ返す。"""
+
+    def __init__(self, cards):
+        self._cards = cards
+
+    def execute(self, _stmt):
+        return _FakeResult(self._cards)
+
+
+JST = listing_tracker.JST
+BEFORE_RELEASE = dt.datetime(2026, 9, 16, 23, 0, tzinfo=JST)
+AFTER_RELEASE = dt.datetime(2026, 9, 17, 0, 30, tzinfo=JST)
+
+
+def _cutoffs():
+    cards = [
+        # 1弾と2弾に同じ「竈門炭治郎 UR」がいる
+        FakeCard("A01-001", "竈門炭治郎", "UR", "1弾", first_seen_at=dt.datetime(2026, 8, 28, tzinfo=JST)),
+        FakeCard("A02-001", "竈門炭治郎", "UR", "2弾", first_seen_at=dt.datetime(2026, 9, 16, tzinfo=JST)),
+        # 2弾にしかいない
+        FakeCard("A02-009", "煉獄杏寿郎", "UR", "2弾", is_parallel=True,
+                 first_seen_at=dt.datetime(2026, 9, 16, tzinfo=JST)),
+    ]
+    return cards, listing_tracker.ambiguity_cutoffs(FakeSession(cards))
+
+
+def test_紛らわしいカードだけが境目を持つ():
+    cards, cutoffs = _cutoffs()
+    tanjiro_1, tanjiro_2, rengoku = cards
+    assert tanjiro_1.id in cutoffs
+    assert tanjiro_2.id in cutoffs
+    # 他の弾に同じ名前・レアリティがいないカードは対象外
+    assert rengoku.id not in cutoffs
+
+
+def test_境目は発売日の0時になる():
+    """公式一覧で初めて見た日（9/16）ではなく、発売日（9/17）の0時。
+
+    クローラーが気づくのは発売の前日のこともあるので、そのままだと
+    発売前日の1弾の出品まで「決められない」に倒れてしまう。
+    """
+    cards, cutoffs = _cutoffs()
+    tanjiro_1 = cards[0]
+    assert cutoffs[tanjiro_1.id] == dt.datetime(2026, 9, 17, 0, 0, tzinfo=JST)
+
+
+def test_発売前の出品は1弾で確定できる():
+    cards, cutoffs = _cutoffs()
+    tanjiro_1 = cards[0]
+    assert not listing_tracker.is_ambiguous(cutoffs, tanjiro_1.id, BEFORE_RELEASE)
+    assert listing_tracker.is_ambiguous(cutoffs, tanjiro_1.id, AFTER_RELEASE)
+
+
+def test_2弾側は発売日より前の出品が無いので常に紛らわしい():
+    cards, cutoffs = _cutoffs()
+    tanjiro_2 = cards[1]
+    # 相手（1弾）はずっと前からあるので、いつの出品でも決められない
+    assert listing_tracker.is_ambiguous(cutoffs, tanjiro_2.id, BEFORE_RELEASE)
+    assert listing_tracker.is_ambiguous(cutoffs, tanjiro_2.id, AFTER_RELEASE)
+
+
+def test_対象外のカードは紛らわしくない():
+    cards, cutoffs = _cutoffs()
+    rengoku = cards[2]
+    assert not listing_tracker.is_ambiguous(cutoffs, rengoku.id, AFTER_RELEASE)
