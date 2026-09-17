@@ -482,10 +482,19 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
   );
   const total = totalRows[0]?.total ?? 0;
 
+  // カード番号順は「新しい弾が先、その中は番号順」。
+  //
+  // ただ番号順に並べると A01-001〜060 で1ページが埋まりきり、2弾が丸ごと
+  // 2ページ目に隠れる（1弾がちょうど60枚、1ページも60枚のため）。
+  // 新しい弾を見に来た人が「2弾が無い」と受け取ってしまう。
+  //
+  // 弾は番号の頭3文字（A01 / A02）で見る。series は "10弾" が来ると
+  // 文字の並びで "2弾" より前に出てしまうが、番号は桁がそろっているので
+  // そのまま逆順にできる。
   const orderSql =
     sort === "recent"
       ? "order by first_seen_at desc"
-      : "order by (card_id is null), card_id, konami_image_key";
+      : "order by (card_id is null), substring(card_id from 1 for 3) desc, card_id, konami_image_key";
 
   // 相場に依存しない並びはSQLで、相場に依存する並びは取得後に組み立ててから行う
   let cards: CardRow[];

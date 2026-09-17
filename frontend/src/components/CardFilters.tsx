@@ -7,7 +7,8 @@ import { SortSheet, type SortOption } from "@/components/SortSheet";
 /** 並び順。使うものだけに絞ってある。
  *  期間ちがいの値動きや件数順は、選択肢が増えるわりに使われないので出さない。 */
 const SORTS: SortOption[] = [
-  { value: "card_id", label: "カード番号順" },
+  // 新しい弾が先、その中は番号順
+  { value: "card_id", label: "新しい弾＋番号順" },
   { value: "price_desc", label: "価格が高い順" },
   { value: "price_asc", label: "価格が安い順" },
   { value: "change_desc", label: "値上がり順" },
