@@ -74,7 +74,12 @@ jobs:
             fi
             # 中身が入っているかの目印
             case "$path" in
-              /) grep -q "収録カード" /tmp/body.html && echo "   ホームの数字あり" ;;
+              /) grep -q "収録カード" /tmp/body.html && echo "   ホームの数字あり"
+                 # ホームの総合カードランキングにも、タイルと同じ数だけ
+                 # グラフの枠が出ていること
+                 echo "   大きいタイル $(grep -o 'class="big-tile"' /tmp/body.html | wc -l) 枚" \
+                   "／ グラフの枠 $(grep -o 'class="big-tile-chart' /tmp/body.html | wc -l) 枚" \
+                   "（うち記録待ち $(grep -o 'class="chart-box chart-empty' /tmp/body.html | wc -l) 枚）" ;;
               /cards) echo "   カードのタイル $(grep -o 'class="card-tile"' /tmp/body.html | wc -l) 個" ;;
               /ranking*) echo "   ランキングのタイル $(grep -o 'class="big-grid-item"' /tmp/body.html | wc -l) 枚" \
                            "（うち売れた価格の平均で出しているもの $(grep -o '取引の平均' /tmp/body.html | wc -l) 枚）"

@@ -3359,11 +3359,21 @@ th.num {
   text-align: center;
 }
 
-/* 総合カードランキングのタイルは背が高いので、箱もそれに合わせる */
+/* 総合カードランキングの並びでは、隣のタイルにグラフが入って背が高い。
+   「すべて見る」だけ決まった高さで止まると、そこだけ丈が足りずに浮いて見える。
+   並び（.rank-carousel は align-items: flex-start）の中で自分だけ伸ばす。 */
+.more-tile.big-tile {
+  align-self: stretch;
+  align-items: stretch;
+  /* 隣のタイルと同じ内側の余白。ここだけ枠が外にはみ出して見えていた */
+  padding: 2px;
+}
+
 .more-box.big {
   aspect-ratio: auto;
   min-height: 320px;
-  height: 100%;
+  height: auto;
+  flex: 1;
 }
 
 .more-box-text {
