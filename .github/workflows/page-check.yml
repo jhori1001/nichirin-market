@@ -80,8 +80,10 @@ jobs:
                            "（うち売れた価格の平均で出しているもの $(grep -o '取引の平均' /tmp/body.html | wc -l) 枚）"
                          # グラフの枠はタイルと同じ数だけ出ていること。
                          # 枠ごと消えると、そこだけ背が低くなって並びが崩れる
-                         echo "   グラフの枠 $(grep -o 'big-tile-chart' /tmp/body.html | wc -l) 枚" \
-                           "（うち記録待ち $(grep -o 'chart-empty' /tmp/body.html | wc -l) 枚）"
+                         # class="..." に絞る。同じ名前が画面の組み立てデータ側にも
+                         # 出てくるので、絞らないと枚数が倍に見える
+                         echo "   グラフの枠 $(grep -o 'class="big-tile-chart' /tmp/body.html | wc -l) 枚" \
+                           "（うち記録待ち $(grep -o 'class="chart-box chart-empty' /tmp/body.html | wc -l) 枚）"
                          grep -oE 'class="badge mono">A0[0-9]-[0-9]{3}|class="stat-label">[^<]+</div><div class="price-hero">[^<]+' /tmp/body.html \
                            | sed -E 's|.*mono">||; s|class="stat-label">||; s|</div><div class="price-hero">| |' \
                            | paste - - | sed 's|^|     |' ;;
