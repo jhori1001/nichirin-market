@@ -856,3 +856,66 @@ jobs:
               for r in rows:
                   print(f"CSV\t{r.konami_image_key}\t{r.card_type}\t{r.rarity or ''}\t{r.battle_type or ''}\t{r.series or ''}")
           PY
+
+      - name: ホームの値上がり・値下がりに何枚出るか
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          # 画面と同じ数え方をする。
+          #   ・表に出す金額は「販売中の平均」。無ければ「売れた価格の平均」
+          #   ・前日比は、いちばん新しい日の1日以上前で、いちばん近い日と比べる
+          #   ・両方に値があるカードだけが、値上がり・値下がりに並ぶ
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  with newest as (
+                    select max(date) d from daily_prices
+                  ), today as (
+                    select card_pk,
+                           coalesce(average_asking_price, average_price) v
+                      from daily_prices
+                     where source='yahoo_flea' and condition_grade='all'
+                       and date = (select d from newest)
+                  ), prev as (
+                    select distinct on (card_pk) card_pk,
+                           coalesce(average_asking_price, average_price) v
+                      from daily_prices
+                     where source='yahoo_flea' and condition_grade='all'
+                       and date <= (select d from newest) - 1
+                     order by card_pk, date desc
+                  )
+                  select c.card_id, c.name, t.v now, p.v before
+                    from cards c
+                    join today t on t.card_pk=c.id
+                    left join prev p on p.card_pk=c.id
+                   where c.is_active and t.v is not null
+                   order by c.card_id
+              """)).all()
+
+          up, down, flat, nocompare = [], [], [], []
+          for r in rows:
+              if r.before is None:
+                  nocompare.append(r)
+              elif r.now > r.before:
+                  up.append(r)
+              elif r.now < r.before:
+                  down.append(r)
+              else:
+                  flat.append(r)
+
+          print(f"  今日の相場が出たカード: {len(rows)}枚")
+          print(f"    値上がり {len(up)}枚 / 値下がり {len(down)}枚 / 動かず {len(flat)}枚")
+          print(f"    前日の数字が無くて比べられない: {len(nocompare)}枚")
+          for label, group in (("値上がり", up), ("値下がり", down)):
+              print(f"  ── {label}")
+              for r in group:
+                  diff = r.now - r.before
+                  print(f"     {r.card_id} {r.name}: {r.before} → {r.now} ({diff:+})")
+          print("  ── 比べられない（今日が初日、または前に相場が出ていない）")
+          for r in nocompare:
+              print(f"     {r.card_id} {r.name}: {r.now}")
+          PY
