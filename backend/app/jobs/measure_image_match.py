@@ -130,7 +130,9 @@ def main() -> None:
             return
 
         client = PoliteClient(min_interval_sec=FETCH_INTERVAL)
-        correct = wrong = undecided = failed = 0
+        failed = 0
+        # (差, 正解だったか) を全件ぶん貯める
+        results: list[tuple[float, bool]] = []
         margins_right: list[float] = []
         margins_wrong: list[float] = []
         wrong_examples: list[str] = []
@@ -154,16 +156,14 @@ def main() -> None:
                     failed += 1
                     continue
 
-                verdict = card_image_hash.compare(
-                    photo, candidates, min_margin=args.min_margin
-                )
-                if verdict.winner is None:
-                    undecided += 1
-                elif verdict.winner == card.id:
-                    correct += 1
+                # しきい値0で判定させて、差と正誤だけ覚えておく。
+                # あとから何段階でも評価できる（画像を取り直さずに済む）
+                verdict = card_image_hash.compare(photo, candidates, min_margin=0.0)
+                hit = verdict.winner == card.id
+                results.append((verdict.margin, hit))
+                if hit:
                     margins_right.append(verdict.margin)
                 else:
-                    wrong += 1
                     margins_wrong.append(verdict.margin)
                     if len(wrong_examples) < 12:
                         picked = by_pk.get(verdict.winner)
@@ -174,18 +174,8 @@ def main() -> None:
         finally:
             client.close()
 
-        decided = correct + wrong
-        tried = decided + undecided
-        logger.info("─" * 60)
-        logger.info("試した出品 %d件 / 画像を取れなかった %d件", tried, failed)
-        logger.info(
-            "  決められた %d件（正解 %d / 不正解 %d）", decided, correct, wrong
-        )
-        logger.info("  差が小さくて決めなかった %d件", undecided)
-        if decided:
-            logger.info("  決めたときの正解率: %.1f%%", 100 * correct / decided)
-        if tried:
-            logger.info("  全体で正解を出せた割合: %.1f%%", 100 * correct / tried)
+        logger.info("─" * 64)
+        logger.info("答え合わせした出品 %d件 / 画像を取れなかった %d件", len(results), failed)
         if margins_right:
             logger.info(
                 "  正解のときの差: 最小 %.3f / 平均 %.3f",
@@ -198,14 +188,44 @@ def main() -> None:
                 max(margins_wrong),
                 sum(margins_wrong) / len(margins_wrong),
             )
+
+        # しきい値ごとの成績。厳しくするほど、決める件数は減るが正解率は上がる
+        logger.info("")
+        logger.info("  しきい値   決めた   正解   不正解   正解率   拾えた割合")
+        best_line = None
+        for threshold in [0.00, 0.05, 0.10, 0.12, 0.15, 0.18, 0.20, 0.25, 0.30]:
+            decided = [hit for margin, hit in results if margin >= threshold]
+            if not decided:
+                continue
+            right = sum(1 for hit in decided if hit)
+            wrong_n = len(decided) - right
+            accuracy = right / len(decided)
+            coverage = right / len(results) if results else 0.0
+            logger.info(
+                "  %8.2f %7d %6d %8d %7.1f%% %10.1f%%",
+                threshold,
+                len(decided),
+                right,
+                wrong_n,
+                100 * accuracy,
+                100 * coverage,
+            )
+            # 1件も間違えないうちで、いちばん多く拾えるところ
+            if wrong_n == 0 and (best_line is None or coverage > best_line[1]):
+                best_line = (threshold, coverage)
+
         for line in wrong_examples:
             logger.info("  取り違えの例: %s", line)
 
-        # 使う価値があるかの目安
-        if decided and correct / decided >= 0.95:
-            logger.info("→ 決めたときの正解率が95%%以上。判定に使う価値があります")
-        elif decided:
-            logger.info("→ 正解率が足りません。いまのまま文字だけで判定するほうが安全です")
+        logger.info("")
+        if best_line:
+            logger.info(
+                "→ しきい値 %.2f なら1件も間違えずに、紛らわしい出品の %.0f%% を拾えます",
+                best_line[0],
+                100 * best_line[1],
+            )
+        else:
+            logger.info("→ どのしきい値でも取り違えが残ります。組み込みは見送るべきです")
 
 
 if __name__ == "__main__":
