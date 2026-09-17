@@ -224,3 +224,36 @@ def test_対象外のカードは紛らわしくない():
     cards, cutoffs = _cutoffs()
     rengoku = cards[2]
     assert not listing_tracker.is_ambiguous(cutoffs, rengoku.id, AFTER_RELEASE)
+
+
+# ---------------------------------------------------------------- カード以外の商品
+
+
+def test_フィギュアはカードの相場に入れない():
+    """実データで、フィギュアが R カードとして 1,199円 で採用されていた。
+
+    「国内正規品 パルバース 鬼滅の刃 禰豆子 PalVerse 竈門禰豆子
+     バトルスラッシュ R」。同じカードの他の出品は 300〜550円。
+    """
+    nezuko = FakeCard("A01-021", "竈門禰豆子", "R", "1弾")
+    verdict = judge(
+        nezuko,
+        "国内正規品 パルバース 鬼滅の刃 禰豆子　PalVerse 竈門禰豆子 バトルスラッシュ R",
+    )
+    assert not verdict.is_adopted
+    assert verdict.exclusion_reason == "goods"
+
+
+def test_ふつうのカードは落とさない():
+    nezuko = FakeCard("A01-021", "竈門禰豆子", "R", "1弾")
+    verdict = judge(nezuko, "鬼滅の刃 日輪バトルスラッシュ 竈門禰豆子 R レアカード")
+    assert verdict.is_adopted
+
+
+def test_フィギュアではないと書いてあれば落とさない():
+    nezuko = FakeCard("A01-021", "竈門禰豆子", "R", "1弾")
+    verdict = judge(
+        nezuko,
+        "鬼滅の刃 日輪バトルスラッシュ 竈門禰豆子 R カード（フィギュアではありません）",
+    )
+    assert verdict.is_adopted
