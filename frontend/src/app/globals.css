@@ -2623,6 +2623,16 @@ th.num {
   height: 190px;
 }
 
+/* 凡例を出さない小さいグラフに添える、線の名前。
+   「販売中の平均」なのか「取引の平均」なのかが見た目では分からないため */
+.chart-caption {
+  margin-top: 2px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-faint);
+}
+
 /* 詳細ページへ渡す導線。タイルの一番下に幅いっぱいで置く。
    白いままだと背景に溶けて押せると気づかれないので、色を塗る */
 .big-tile-more {
@@ -3357,23 +3367,6 @@ th.num {
   align-items: center;
   justify-content: center;
   text-align: center;
-}
-
-/* 総合カードランキングの並びでは、隣のタイルにグラフが入って背が高い。
-   「すべて見る」だけ決まった高さで止まると、そこだけ丈が足りずに浮いて見える。
-   並び（.rank-carousel は align-items: flex-start）の中で自分だけ伸ばす。 */
-.more-tile.big-tile {
-  align-self: stretch;
-  align-items: stretch;
-  /* 隣のタイルと同じ内側の余白。ここだけ枠が外にはみ出して見えていた */
-  padding: 2px;
-}
-
-.more-box.big {
-  aspect-ratio: auto;
-  min-height: 320px;
-  height: auto;
-  flex: 1;
 }
 
 .more-box-text {

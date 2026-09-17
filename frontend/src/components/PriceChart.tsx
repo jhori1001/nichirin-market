@@ -266,7 +266,12 @@ export function PriceChart({
                 strokeWidth={narrow ? 2 : 2.5}
                 // 主役の線はレアリティで色が変わるので、
                 // 補助の線は色ではなく破線で区別する（灰色同士でも紛れないように）
-                strokeDasharray={key === PRIMARY ? undefined : "5 4"}
+                // 破線は「主役ではない線」を見分けるための印なので、
+                // 線が1本しかないときは実線にする。1本きりの破線は
+                // 「仮の数字」「まだ出来ていない」ように見えてしまう
+                // （サポートカードは販売中の出品が少なく、取引の平均しか
+                // 引けないカードが多いので、そこが全部そう見えていた）。
+                strokeDasharray={shown.length === 1 || key === PRIMARY ? undefined : "5 4"}
                 fill={`url(#${fillId(key)})`}
                 dot={
                   // 狭い枠に30日ぶんの丸を並べると、線が丸で埋まって形が見えない。
@@ -288,6 +293,13 @@ export function PriceChart({
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+
+      {/* 凡例を出さない小さいグラフでは、何の線なのかを一言だけ添える。
+          販売中の出品が少ないカードは「取引の平均」で線を引いているのに、
+          見た目からはそれが分からなかった。 */}
+      {!showLegend && shown.length >= 1 ? (
+        <div className="chart-caption">{shown.map((key) => LABELS[key]).join(" / ")}</div>
+      ) : null}
 
       {showLegend && available.length > 1 ? (
         <div className="chart-legend">

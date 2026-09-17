@@ -22,11 +22,15 @@ function change7(card: CardSummary): number | null {
  *
  * 5枚で止まるので、続きがあることが分かるように6枚目として置く。
  * 隣のカードと同じ大きさにして、並びから浮かないようにしている。
+ *
+ * 総合カードランキングの並びには置かない。タイルにグラフが入っていて背が高く、
+ * 文字だけの箱が1枚ぶんの場所を取ってしまうため。見出しの右の
+ * 「すべて見る」だけで足りる。
  */
-function MoreTile({ href, variant }: { href: string; variant: "card" | "big" }) {
+function MoreTile({ href }: { href: string }) {
   return (
-    <Link href={href} className={variant === "big" ? "big-tile more-tile" : "rank-tile more-tile"}>
-      <div className={variant === "big" ? "more-box big" : "more-box"}>
+    <Link href={href} className="rank-tile more-tile">
+      <div className="more-box">
         <span className="more-box-text">
           すべて見る
           <span aria-hidden="true"> →</span>
@@ -117,7 +121,7 @@ function RankCarousel({
             </Link>
           ))}
 
-          <MoreTile href={moreHref} variant="card" />
+          <MoreTile href={moreHref} />
         </Carousel>
       )}
     </section>
@@ -302,7 +306,6 @@ export function HomeView({
             {topBattle.map((card) => (
               <BigTile key={card.id} card={card} points={histories[card.id]} />
             ))}
-            <MoreTile href="/ranking?type=battle" variant="big" />
           </Carousel>
         )}
       </section>
@@ -324,7 +327,6 @@ export function HomeView({
             {topSupport.map((card) => (
               <BigTile key={card.id} card={card} points={histories[card.id]} />
             ))}
-            <MoreTile href="/ranking?type=support" variant="big" />
           </Carousel>
         )}
       </section>
