@@ -40,7 +40,8 @@ from app.config import settings
 from app.collectors.http import PoliteClient
 from app.db import session_scope
 from app.models import Card, CardImage, SaleListing
-from app.services import card_image_hash, normalize
+from app.services import card_image_hash, matching, normalize, sibling_price
+from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
 
@@ -53,10 +54,6 @@ MIN_MARGIN = 0.15
 FETCH_INTERVAL = 1.0
 DEFAULT_LIMIT = 600
 
-# 絵で決まった出品に付ける点数。採用の線（70）ちょうど。
-# 文字で決まったものより高くしないのは、番号が書いてある出品に
-# 競り負けないようにするため（あちらは60+20+10+40=130点）
-IMAGE_SCORE = 70
 
 
 def _card_prints(db: Session) -> dict[int, card_image_hash.Fingerprint]:
@@ -104,8 +101,11 @@ def _saved_print(listing: SaleListing) -> card_image_hash.Fingerprint | None:
 
 
 def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, int]:
+    config = MatchingConfig.from_db(db)
     cards = list(db.execute(select(Card).where(Card.is_active.is_(True))).scalars())
     by_pk = {c.id: c for c in cards}
+    all_names = tuple({c.name for c in cards if c.name})
+    parallel_refs = sibling_price.parallel_references(db, "yahoo_flea")
     rivals = _rivals(cards)
     prints = _card_prints(db)
     logger.info("紛らわしいカード %d枚 / 画像を出せたカード %d枚", len(rivals), len(prints))
@@ -164,23 +164,61 @@ def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, in
                 continue
 
             winner = by_pk.get(verdict.winner)
+            if winner is None:
+                stats["候補が足りない"] += 1
+                continue
+
+            # 弾が分かったことにして、文字のルールをもう一度通す。
+            # 絵で分かるのは「どちらの弾か」だけで、セットかどうか・まとめ売りか
+            # どうかは別の話。ここを飛ばすと「不死川玄弥 R C 2枚セット」のような
+            # 出品が、絵で決まったというだけで相場に入ってしまう
+            # （除外理由の優先順位では、弾の不明がセットより先に出るため）。
+            judged = matching.evaluate(
+                matching.CardCriteria.from_card(
+                    winner, other_names=all_names, ambiguous=False
+                ),
+                title=listing.title,
+                description=listing.description_excerpt,
+                weights=config.weights,
+                threshold=config.threshold,
+                rarity_mismatch_excludes=config.rarity_mismatch_excludes,
+            )
+            judged = sibling_price.apply(
+                judged,
+                listing.price,
+                parallel_refs.get(winner.id),
+                sold=listing.listing_status == "sold",
+            )
+
+            if not judged.is_adopted:
+                stats[f"弾は決まったが採らない（{judged.exclusion_reason}）"] += 1
+                logger.info(
+                    "  %s → %s だが採らない（%s）%s",
+                    card.card_id,
+                    winner.card_id,
+                    judged.exclusion_reason,
+                    (listing.title or "")[:46],
+                )
+                continue
+
             stats["絵で決まった"] += 1
             logger.info(
-                "  %s → %s（差 %.3f）%s",
+                "  %s → %s（差 %.3f / %d点）%s",
                 card.card_id,
-                winner.card_id if winner else verdict.winner,
+                winner.card_id,
                 verdict.margin,
-                (listing.title or "")[:52],
+                judged.score,
+                (listing.title or "")[:46],
             )
             if apply:
-                listing.card_pk = verdict.winner
+                listing.card_pk = winner.id
                 listing.is_adopted = True
                 listing.exclusion_reason = None
-                listing.match_score = IMAGE_SCORE
+                listing.match_score = judged.score
                 listing.raw = {
                     **(listing.raw or {}),
                     "image_match": {
-                        "winner": verdict.winner,
+                        "winner": winner.id,
                         "margin": verdict.margin,
                         **verdict.detail,
                     },
