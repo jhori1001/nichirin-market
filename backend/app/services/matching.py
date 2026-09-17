@@ -28,11 +28,12 @@ DEFAULT_WEIGHTS: dict[str, int] = {
     # 一意に決まらないカードでは、弾が分かるまでこの加点を出さない（ambiguous）。
     # 出品者の7割はカード番号を書かないので、これが無いと大半を取りこぼす。
     "identified_without_id": 40,
-    # 収録弾が書いてある。番号の代わりに弾を見分ける手がかりになる。
-    # 20 なのは、これ単体で採用の線を越えさせないため。
-    # 「1弾 炭治郎 UR デッキ」のようなおまけ付きが、加点で線を越えてしまう。
-    "series": 20,
-    # 別の弾だと書いてある。別カードの番号が書いてあるのと同じ扱いで落とす
+    # 別の弾だと書いてある。別カードの番号が書いてあるのと同じ扱いで落とす。
+    #
+    # 合っている側には点を足さない。足すと、これまで意図して落としていた
+    # 「【おまけ付】… 1弾 A01-007 UR 冨岡義勇」のような出品が、
+    # おまけの減点(-30)を上回って相場に入ってしまう（実データで5件）。
+    # 弾は点ではなく、下の identified_without_id を出してよいかの条件に使う。
     "other_series": -100,
     "name": 20,
     "rarity": 10,
@@ -247,9 +248,7 @@ def evaluate(
     series_match = bool(criteria.series and criteria.series in found_series)
     details["series_match"] = series_match
 
-    if series_match:
-        score += weight["series"]
-    elif criteria.series and len(found_series) == 1:
+    if not series_match and criteria.series and len(found_series) == 1:
         # 弾が1つだけ書いてあって、それがこのカードの弾ではない。
         # 「1弾2弾セット」のように複数書いてあるときは、どれのことか
         # 決められないので落とさない（セットの減点は別に効く）。
