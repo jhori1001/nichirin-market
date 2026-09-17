@@ -576,16 +576,23 @@ export async function getMiniHistories(
   const mint = byGrade.get(GRADE_MINT) ?? new Map<number, PricePoint[]>();
   const all = byGrade.get(GRADE_ALL) ?? new Map<number, PricePoint[]>();
   const out: Record<number, PricePoint[]> = {};
+  // 線に載る点（販売中の平均か、売れた価格の平均）がいくつあるか。
+  // 値が入っていない日は線の材料にならないので、行数ではなくこちらで数える。
+  const plottable = (list: PricePoint[]) =>
+    Math.max(
+      list.filter((x) => x.average_asking_price !== null).length,
+      list.filter((x) => x.average_price !== null).length,
+    );
+
   for (const id of cardIds) {
     const m = mint.get(id) ?? [];
-    // 2点以上ないと線が引けないので、その場合は「すべて」に落とす
-    // 美品の線が引けるなら美品、引けなければ「すべて」。販売中と売れた価格のどちらかで
-    // 2点以上あれば線は引ける
-    const drawable = (list: PricePoint[]) =>
-      list.filter((x) => x.average_asking_price !== null).length >= 2 ||
-      list.filter((x) => x.average_price !== null).length >= 2;
-    const series = drawable(m) ? m : (all.get(id) ?? []);
-    if (series.length >= 2) out[id] = series;
+    const a = all.get(id) ?? [];
+    // 美品と「すべて」の、点が多いほうを使う（同数なら美品）。
+    // 1日ぶんしか無いカードも返す。以前は2点以上ないと返さず、
+    // 追跡を始めたばかりのカードだけグラフが丸ごと消えて、
+    // 並べたときに1枚だけ背が低くなっていた。点1つなら丸を1つ描く。
+    const series = plottable(m) >= plottable(a) && plottable(m) >= 1 ? m : a;
+    if (plottable(series) >= 1) out[id] = series;
   }
   return out;
 }

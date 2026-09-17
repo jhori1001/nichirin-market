@@ -370,8 +370,8 @@ export function HomeView({
             ))}
             {/* 6行目は続きへの入口。5枚で止まると、ここで終わりだと思われる */}
             <Link href="/ranking" className="rank-row-item rank-row-more">
-              もっと見る
-              <span aria-hidden="true"> →</span>
+              すべて見る
+              <span aria-hidden="true">→</span>
             </Link>
           </div>
         </section>

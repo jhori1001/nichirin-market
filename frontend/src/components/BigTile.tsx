@@ -108,14 +108,20 @@ export function BigTile({
       </div>
       </div>
 
-      {points && points.length >= 2 ? (
-        // 期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
-        // 細かく見たい人は詳細ページへ（タイル自体がリンクなので、
-        // どこを押しても開く）。
-        <div className="big-tile-chart panel">
+      {/* グラフの枠は必ず置く。記録が少ないカードだけ枠ごと消えると、
+          横に並べたとき1枚だけ背が低くなって崩れて見える。
+          期間の切り替えと線の出し分けは出さない。30日ぶんを固定で見せる。
+          細かく見たい人は詳細ページへ（タイル自体がリンクなので、
+          どこを押しても開く）。 */}
+      <div className="big-tile-chart panel">
+        {points && points.length > 0 ? (
           <LazyChart points={points} dense={dense} />
-        </div>
-      ) : null}
+        ) : (
+          <div className="chart-box chart-empty">
+            <span>記録がたまるとグラフが出ます</span>
+          </div>
+        )}
+      </div>
 
       {/* タイル全体が <Link> になったので、入れ子の <a> にならないよう
           ただの見た目（span）にしてある。押せるのはタイル全体。 */}

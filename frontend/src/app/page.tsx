@@ -76,7 +76,7 @@ export default async function DashboardPage() {
   // 横に流すパラレル。値段の付いているものだけ（「—」が流れても意味がない）
   const parallels = priced.filter((c) => c.is_parallel).sort(byPrice).slice(0, 14);
   // 縦の総合ランキング。バトルとサポートを混ぜた通しの順位。
-  // ここも5枚で止めて、6行目を「もっと見る」にする
+  // ここも5枚で止めて、6行目を「すべて見る」にする
   const overall = [...priced].sort(byPrice).slice(0, RANK_SIZE);
 
   // グラフを出すのは高額カード（バトル・サポート）だけなので、その分だけまとめて取る

@@ -85,14 +85,17 @@ export default async function CardsPage({
       series: first(sp.series),
       card_type: first(sp.card_type),
       is_parallel: isParallel,
-      // 値段が付いていないカードは出さない。
-      // Yahoo!フリマに単品出品が無いものは「データなし」が並ぶだけになるため。
-      has_price: true,
+      // 値段が付いていないカードも出す。ここは相場表ではなくカードの目録で、
+      // 「このセットに何が入っているか」を見に来る人がいる。
+      // 出品が無いカードを隠すと、収録カードの一覧として穴が空いてしまう
+      // （相場の順位は /ranking のほうで、値の付いたものだけを並べている）。
       sort: first(sp.sort) || "card_id",
       page,
       per_page: PER_PAGE,
     }),
-    fetchCards({ has_price: true, per_page: 200 }),
+    // 絞り込みの選択肢も全カードから作る。そうしないと、出品がまだ無い弾が
+    // 「弾」の選択肢に出てこない
+    fetchCards({ per_page: 200 }),
   ]);
 
   if (!listRes.ok) {
