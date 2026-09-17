@@ -19,3 +19,6 @@ scripts/local.config.ps1
 frontend/src/app/preview-tmp/
 frontend/src/app/preview-home/
 frontend/public/demo/
+
+# 取扱説明書は作り直せるので履歴に入れない（docs/manual/build.js で作る）
+カドソバ_取扱説明書.docx
