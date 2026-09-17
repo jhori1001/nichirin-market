@@ -26,6 +26,26 @@ QUANTITY_RE = re.compile(r"([0-9]{1,3})\s*枚")
 PARALLEL_MARKERS = ("パラレル", "PARALLEL")
 PARALLEL_STAR_RE = re.compile(r"(?<![0-9A-Z])(UR|SR|R|C)\*")
 
+# 収録弾の表記。「第2弾」「2弾」「二弾」を拾う。
+# 「弾」の直前に数があるものだけを見るので、「弾丸」「装弾」には当たらない。
+SERIES_RE = re.compile(r"(?:第)?\s*([0-9]{1,2}|[一二三四五六七八九])\s*弾")
+
+# 番号の頭だけを書いた「A02」。カード番号（A02-009）は CARD_ID_RE が拾うので、
+# ここは3桁が続かないものだけを見る。
+SERIES_PREFIX_RE = re.compile(r"(?<![0-9A-Z])A0([1-9])(?![0-9])")
+
+_KANJI_NUMBERS = {
+    "一": 1,
+    "二": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+}
+
 # 全角・半角ゆれを吸収したあとに落とす記号
 _SEPARATORS = "・／/｜|,、.。 \t\u3000-_~〜＝=＋+*※◆◇■□●○★☆【】[]（）()「」『』"
 
@@ -66,6 +86,29 @@ def extract_card_ids(text: str | None) -> set[str]:
     """
     normalized = normalize_for_search(text)
     return {f"{m.group(1)}-{m.group(2)}" for m in CARD_ID_RE.finditer(normalized)}
+
+
+def extract_series(text: str | None) -> set[str]:
+    """本文から収録弾の表記を拾い、cards.series と同じ「2弾」の形で返す。
+
+    2弾から、同じ名前・同じレアリティ・同じパラレル区分のカードが
+    1弾にも2弾にも存在するようになった（120枚中64枚）。
+    カード番号が書かれていない出品でも、弾さえ書いてあれば見分けられる。
+    """
+    normalized = normalize_for_search(text)
+    found: set[str] = set()
+
+    for match in SERIES_RE.finditer(normalized):
+        raw = match.group(1)
+        number = _KANJI_NUMBERS.get(raw) or (int(raw) if raw.isdigit() else 0)
+        # 桁数だけで弾を名乗るものは信用しない（「20弾」などは今のところ無い）
+        if 1 <= number <= 20:
+            found.add(f"{number}弾")
+
+    for match in SERIES_PREFIX_RE.finditer(normalized):
+        found.add(f"{int(match.group(1))}弾")
+
+    return found
 
 
 def extract_rarities(text: str | None) -> set[str]:

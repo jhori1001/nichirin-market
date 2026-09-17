@@ -7,6 +7,9 @@
   - 「別カードIDが混ざっている」検出が、キーワード除外より誤判定に強い
   - 「セット」「まとめ」は否定文脈（〜ではありません／〜不可）を除いてから減点する
   - パラレル区分とレアリティの取り違えは減点ではなく即除外にする
+  - 2弾からは、名前とレアリティだけでは1枚に決まらない（同じ名前・同じ
+    レアリティのカードが1弾にも2弾にもある）。決められない出品は、
+    どちらか一方に入れるのではなく、どちらにも入れない
 """
 
 from __future__ import annotations
@@ -20,9 +23,17 @@ from app.services import normalize
 DEFAULT_WEIGHTS: dict[str, int] = {
     "card_id": 60,
     # カード番号が無くても、名前とレアリティが一致し、パラレル区分も合っていれば
-    # このセットではカードが一意に決まる（60枚すべてで重複なしを確認済み）。
+    # 1弾だけの頃はカードが一意に決まった。2弾からはそうではない
+    # （竈門炭治郎 UR が A01-001 と A02-001 の両方にある。120枚中64枚が該当）。
+    # 一意に決まらないカードでは、弾が分かるまでこの加点を出さない（ambiguous）。
     # 出品者の7割はカード番号を書かないので、これが無いと大半を取りこぼす。
     "identified_without_id": 40,
+    # 収録弾が書いてある。番号の代わりに弾を見分ける手がかりになる。
+    # 20 なのは、これ単体で採用の線を越えさせないため。
+    # 「1弾 炭治郎 UR デッキ」のようなおまけ付きが、加点で線を越えてしまう。
+    "series": 20,
+    # 別の弾だと書いてある。別カードの番号が書いてあるのと同じ扱いで落とす
+    "other_series": -100,
     "name": 20,
     "rarity": 10,
     "image": 20,
@@ -80,7 +91,11 @@ HIGH_CONFIDENCE_RARITIES = frozenset({"UR", "SR"})
 # 除外理由の優先順位（強い順）。複数該当したときにどれを記録するか。
 REASON_PRIORITY = (
     "other_card",
+    "other_series",
     "other_names",
+    # 同じ名前・レアリティ・パラレル区分のカードが他の弾にもあり、
+    # 出品のどこにも弾の手がかりが無いので、どちらか決められない
+    "ambiguous_series",
     "parallel_mismatch",
     "rarity_mismatch",
     "promo",
@@ -104,9 +119,19 @@ class CardCriteria:
     # このカード以外のキャラ名。複数まとめ売りの検出に使う。
     # 渡さなければ検出しない（従来どおりの判定になる）。
     other_names: tuple[str, ...] = ()
+    # 収録弾（"1弾" など）
+    series: str | None = None
+    # 同じ名前・レアリティ・パラレル区分のカードが、他の弾にもあるか。
+    # True のときは、名前とレアリティが揃っただけでは1枚に決められない。
+    ambiguous: bool = False
 
     @classmethod
-    def from_card(cls, card: Any, other_names: Iterable[str] = ()) -> "CardCriteria":
+    def from_card(
+        cls,
+        card: Any,
+        other_names: Iterable[str] = (),
+        ambiguous: bool = False,
+    ) -> "CardCriteria":
         own = normalize.compact(card.name or "")
         return cls(
             card_id=normalize.canonical_card_id(card.card_id),
@@ -117,6 +142,8 @@ class CardCriteria:
             other_names=tuple(
                 n for n in other_names if n and normalize.compact(n) != own
             ),
+            series=getattr(card, "series", None),
+            ambiguous=ambiguous,
         )
 
 
@@ -210,6 +237,25 @@ def evaluate(
         reasons.append("other_card")
         details["other_card_ids"] = sorted(other_ids)
 
+    # --- 収録弾 ---------------------------------------------------------
+    #
+    # 2弾から、同じ名前・同じレアリティ・同じパラレル区分のカードが
+    # 1弾にも2弾にも存在するようになった（竈門炭治郎 UR は A01-001 と A02-001）。
+    # カード番号が書いていない出品でも、弾さえ書いてあれば見分けられる。
+    found_series = normalize.extract_series(haystack)
+    details["found_series"] = sorted(found_series)
+    series_match = bool(criteria.series and criteria.series in found_series)
+    details["series_match"] = series_match
+
+    if series_match:
+        score += weight["series"]
+    elif criteria.series and len(found_series) == 1:
+        # 弾が1つだけ書いてあって、それがこのカードの弾ではない。
+        # 「1弾2弾セット」のように複数書いてあるときは、どれのことか
+        # 決められないので落とさない（セットの減点は別に効く）。
+        score += weight["other_series"]
+        reasons.append("other_series")
+
     # --- 減点: 他のカード名が入っている ---------------------------------
     #
     # 「C 矢琶羽 朱紗丸」「UR 竈門炭治郎 嘴平伊之助」のように、セットとも
@@ -267,15 +313,30 @@ def evaluate(
     # ここまで来た時点で、パラレル区分とレアリティの取り違えは既に除外済み。
     # 別カードの番号が書かれていれば other_card_id で大きく減点される。
     # そのうえで名前とレアリティが揃っているなら、このセットでは一意に決まる。
-    identified = (
+    #
+    # ただし2弾からは「一意に決まる」が成り立たなくなった。同じ名前・
+    # 同じレアリティ・同じパラレル区分のカードが1弾にも2弾にもある
+    # （120枚中64枚）。そういうカード（ambiguous）では、弾が分かるまで
+    # この加点を出さない。出さなければ 名前20＋レアリティ10 の30点止まりで、
+    # 採用の線（70）に届かず、どちらの弾にも入らない。
+    #
+    # 加点を出したままにすると、番号も弾も書いていない出品が、カード番号順に
+    # 先へ進む都合で必ず1弾側へ吸い込まれる（＝2弾の取引が1弾の相場に混ざる）。
+    could_identify = (
         not details["card_id_match"]
         and not other_ids
         and details["name_match"]
         and rarity_match
     )
+    identified = could_identify and (not criteria.ambiguous or series_match)
     details["identified_without_id"] = identified
     if identified:
         score += weight["identified_without_id"]
+    elif could_identify and criteria.ambiguous:
+        # 「名前もレアリティも合っているのに、弾が分からないので決められない」
+        # を、点が足りなかっただけの出品と区別して記録する
+        reasons.append("ambiguous_series")
+        details["ambiguous_series"] = True
 
     # --- 加点: 画像（Phase 7）------------------------------------------
     if image_hamming_distance is not None:

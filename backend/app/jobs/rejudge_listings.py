@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from app.db import session_scope
 from app.models import Card, SaleListing
-from app.services import matching, sibling_price
+from app.services import listing_tracker, matching, sibling_price
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,17 @@ def main() -> None:
                 ref.sold,
             )
 
+        # 弾の取り違えが起きるカードと、その境目
+        cutoffs = listing_tracker.ambiguity_cutoffs(db)
+        for pk, cutoff in sorted(cutoffs.items()):
+            logger.info(
+                "  弾が紛らわしい %s（%s）: %s より前の出品なら確定できる",
+                cards[pk].card_id if pk in cards else pk,
+                cards[pk].name if pk in cards else "?",
+                cutoff.date() if cutoff else "（いつでも決められない）",
+            )
+        ambiguous_listings = 0
+
         listings = db.scalars(select(SaleListing)).all()
         changed = 0
         to_excluded = 0
@@ -63,7 +74,16 @@ def main() -> None:
             if card is None:
                 continue
 
-            criteria = matching.CardCriteria.from_card(card, other_names=all_names)
+            # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、
+            # このカードで確定できるので、これまでどおり採用したままにする。
+            ambiguous = listing_tracker.is_ambiguous(
+                cutoffs, listing.card_pk, listing.first_seen_at
+            )
+            if ambiguous:
+                ambiguous_listings += 1
+            criteria = matching.CardCriteria.from_card(
+                card, other_names=all_names, ambiguous=ambiguous
+            )
             verdict = matching.evaluate(
                 criteria,
                 title=listing.title,
@@ -115,6 +135,10 @@ def main() -> None:
             changed,
             to_excluded,
             to_adopted,
+        )
+        logger.info(
+            "  うち、弾を決められない出品: %d件（番号も弾も書いていないもの）",
+            ambiguous_listings,
         )
         for reason, count in sorted(reasons.items(), key=lambda x: -x[1]):
             logger.info("  採用→除外の内訳: %s %d件", reason, count)

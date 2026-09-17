@@ -18,6 +18,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import logging
+from collections import defaultdict
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -26,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.collectors.http import CrawlError
 from app.collectors.yahoo_flea import FleaListing, YahooFleaCollector, YahooFleaError
 from app.models import Card, ListingStatus, SaleListing, SaleSource
-from app.services import conditions, matching, settings_store, sibling_price
+from app.services import conditions, matching, normalize, settings_store, sibling_price
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,71 @@ class ResolveResult:
     unknown_statuses: list[str] = dataclasses.field(default_factory=list)
 
 
+def ambiguity_cutoffs(db: Session) -> dict[int, dt.datetime | None]:
+    """弾の取り違えが起きるカードと、その「いつより前なら安全か」の境目。
+
+    2弾から、同じ名前・同じレアリティ・同じパラレル区分のカードが
+    1弾にも2弾にもあるようになった（竈門炭治郎 UR は A01-001 と A02-001。
+    120枚中64枚がこれに当たる）。番号も弾も書いていない出品は、
+    どちらのカードなのか決めようがない。
+
+    ただし、ぶつかる相手の弾がまだ存在しなかった頃の出品なら、
+    このカードで確定できる。返す値はその境目で、
+    「相手の弾のカードを公式一覧で初めて見た日時」のうちいちばん早いもの。
+    None は「いつの出品でも決められない」。
+
+    ここに出てこないカードは、名前とレアリティだけで1枚に決まる（従来どおり）。
+    """
+    cards = list(db.execute(select(Card).where(Card.is_active.is_(True))).scalars())
+
+    # 弾ごとに、その弾のカードを初めて見た日時
+    series_start: dict[str, dt.datetime] = {}
+    for card in cards:
+        if card.series and card.first_seen_at:
+            current = series_start.get(card.series)
+            if current is None or card.first_seen_at < current:
+                series_start[card.series] = card.first_seen_at
+
+    groups: dict[tuple[str, str | None, bool], list[Card]] = defaultdict(list)
+    for card in cards:
+        if not card.name:
+            continue
+        groups[(normalize.compact(card.name), card.rarity, bool(card.is_parallel))].append(card)
+
+    cutoffs: dict[int, dt.datetime | None] = {}
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        for card in group:
+            rivals = [other for other in group if other.id != card.id]
+            # 同じ弾の中で重複しているなら、日付では分けられない
+            if any(other.series == card.series for other in rivals):
+                cutoffs[card.id] = None
+                continue
+            starts = [
+                series_start[other.series]
+                for other in rivals
+                if other.series and other.series in series_start
+            ]
+            cutoffs[card.id] = min(starts) if starts else None
+    return cutoffs
+
+
+def is_ambiguous(
+    cutoffs: dict[int, dt.datetime | None],
+    card_pk: int,
+    seen_at: dt.datetime | None,
+) -> bool:
+    """この出品について、弾を決められないかどうか。"""
+    if card_pk not in cutoffs:
+        return False
+    cutoff = cutoffs[card_pk]
+    if cutoff is None or seen_at is None:
+        return True
+    # 相手の弾がまだ無かった頃に出ていた出品なら、このカードで確定できる
+    return seen_at >= cutoff
+
+
 def search_keyword_for(card: Card) -> str:
     """カードごとの検索キーワード。cards.search_keywords があればそれを優先する。
 
@@ -73,8 +139,9 @@ def search_keyword_for(card: Card) -> str:
     出ないのに対し、番号を外すと100件出てくる。出品者の7割は番号を書かないため、
     番号を条件にすると取引の大半が見えなくなる。
 
-    番号を外しても取り違えない。名前・レアリティ・パラレル区分の組み合わせは
-    このセットの60枚すべてで重複しないことを確認済み。
+    弾は入れない。2弾から名前・レアリティ・パラレル区分だけでは1枚に
+    決まらなくなったが、そこは検索ではなく判定側（matching）で見分ける。
+    検索語に弾を足すと、弾を書いていない出品（大多数）が丸ごと見えなくなる。
     """
     if card.search_keywords:
         return card.search_keywords
@@ -238,6 +305,7 @@ def scan_card(
     mint_grades: tuple[str, ...] | None = None,
     other_names: tuple[str, ...] | None = None,
     parallel_reference: sibling_price.Reference | None = None,
+    ambiguous: bool = False,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
     keyword = search_keyword_for(card)
@@ -255,8 +323,13 @@ def scan_card(
         result.cards_without_hits.append(card.card_id or "")
         return result
 
-    # 他カードのキャラ名を渡して、複数まとめ売りを見分けられるようにする
-    criteria = matching.CardCriteria.from_card(card, other_names=other_names or ())
+    # 他カードのキャラ名を渡して、複数まとめ売りを見分けられるようにする。
+    # ambiguous は「同じ名前・レアリティのカードが他の弾にもある」。
+    # いま見つけた出品はどれも今日の出品なので、日付では弾を決められない
+    # （日付で助かるのは、相手の弾が出る前から保存してある出品だけ）。
+    criteria = matching.CardCriteria.from_card(
+        card, other_names=other_names or (), ambiguous=ambiguous
+    )
     entries: list[tuple[FleaListing, matching.MatchResult]] = []
     for listing in listings:
         verdict = matching.evaluate(
@@ -319,6 +392,16 @@ def scan_all(
     # 通常版カード → 対になるパラレルの相場。走査の最初に1回だけ出す
     parallel_refs = sibling_price.parallel_references(db, source_code, now)
 
+    # 弾の取り違えが起きるカード。今日の出品は日付で助けられないので、
+    # ここに載っているカードは「番号か弾が書いてある出品」だけを採る
+    cutoffs = ambiguity_cutoffs(db)
+    if cutoffs:
+        logger.info(
+            "同じ名前・レアリティのカードが他の弾にもある: %d枚"
+            "（番号か弾が書いていない出品は、どちらにも入れません）",
+            len(cutoffs),
+        )
+
     total = ScanResult()
     for card in trackable_cards(db, card_ids):
         card_result = scan_card(
@@ -332,6 +415,7 @@ def scan_all(
             mint_grades=mint_grades,
             other_names=all_names,
             parallel_reference=parallel_refs.get(card.id),
+            ambiguous=is_ambiguous(cutoffs, card.id, now),
         )
         total.merge(card_result)
         # 途中で失敗しても、ここまでの取得結果を失わないようカード単位で確定させる
