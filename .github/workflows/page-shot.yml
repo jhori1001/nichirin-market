@@ -1,0 +1,141 @@
+name: 画面の写真を撮る
+
+# 本番と同じDBにつないでサイトを立ち上げ、実際のブラウザで開いて
+# 写真を撮る手動ワークフロー。
+#
+# 疎通確認（page-check）はHTMLの文字を数えるだけなので、
+# 「枠はあるのに中のグラフが描かれていない」「並びの高さが揃っていない」
+# といった、開いてみないと分からない崩れを見つけられない。
+# 会社のネットワークからは本番DBにつなげず、本番サイトにはBasic認証が
+# かかっているため、ここで代わりに開いて写真を残す。
+#
+# 読むだけで、DBには一切書き込まない。
+
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: "撮るページ（カンマ区切り）"
+        required: false
+        default: "/,/ranking?type=battle"
+      width:
+        description: "画面の幅（390でスマホ相当）"
+        required: false
+        default: "1280"
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: ブラウザを用意する
+        run: npx --yes playwright@1.49.1 install --with-deps chromium
+
+      - name: サーバーを起動
+        run: |
+          npm run start -- --port 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/ -o /dev/null 2>/dev/null; then
+              echo "起動しました"; exit 0
+            fi
+            sleep 2
+          done
+          echo "起動できませんでした"; cat /tmp/next.log; exit 1
+
+      - name: 開いて撮る
+        env:
+          PATHS: ${{ inputs.paths }}
+          WIDTH: ${{ inputs.width }}
+        run: |
+          npm i --no-save playwright@1.49.1
+          node - <<'JS'
+          const { chromium } = require("playwright");
+          const fs = require("fs");
+
+          const paths = (process.env.PATHS || "/").split(",").map((s) => s.trim()).filter(Boolean);
+          const width = Number(process.env.WIDTH || 1280);
+
+          (async () => {
+            fs.mkdirSync("shots", { recursive: true });
+            const browser = await chromium.launch();
+            const page = await browser.newPage({ viewport: { width, height: 1000 } });
+
+            const errors = [];
+            page.on("pageerror", (e) => errors.push(String(e)));
+            page.on("console", (m) => {
+              if (m.type() === "error") errors.push(m.text());
+            });
+
+            for (const [i, path] of paths.entries()) {
+              await page.goto("http://127.0.0.1:3000" + path, { waitUntil: "networkidle" });
+              // グラフは画面に入ってから描かれるので、いったん下まで送って戻す
+              await page.evaluate(async () => {
+                for (let y = 0; y < document.body.scrollHeight; y += 400) {
+                  window.scrollTo(0, y);
+                  await new Promise((r) => setTimeout(r, 60));
+                }
+                window.scrollTo(0, 0);
+              });
+              await page.waitForTimeout(2500);
+
+              const counts = await page.evaluate(() => {
+                const n = (sel) => document.querySelectorAll(sel).length;
+                // 並びの高さが揃っているか（横スクロールの中の各タイル）
+                const heights = [...document.querySelectorAll(".rank-carousel.snap-one")].map((row) =>
+                  [...row.children].map((c) => Math.round(c.getBoundingClientRect().height)),
+                );
+                return {
+                  大きいタイル: n(".big-tile:not(.more-tile)"),
+                  グラフの枠: n(".big-tile-chart"),
+                  描かれたグラフ: n(".big-tile-chart svg.recharts-surface"),
+                  記録待ち: n(".chart-empty"),
+                  すべて見る: n(".more-tile"),
+                  並びの高さ: heights,
+                };
+              });
+              console.log("===", path);
+              for (const [k, v] of Object.entries(counts)) {
+                console.log("   " + k + ":", JSON.stringify(v));
+              }
+
+              const name = `shots/${String(i + 1).padStart(2, "0")}${path.replace(/[^a-z0-9]+/gi, "_")}.png`;
+              await page.screenshot({ path: name, fullPage: true });
+              console.log("   写真:", name);
+            }
+
+            await browser.close();
+            if (errors.length) {
+              console.log("=== 画面で出た不具合");
+              for (const e of [...new Set(errors)].slice(0, 20)) console.log("   " + e);
+            } else {
+              console.log("=== 画面で出た不具合: なし");
+            }
+          })();
+          JS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: page-shots
+          path: frontend/shots/
+          retention-days: 3
