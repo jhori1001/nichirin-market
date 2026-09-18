@@ -339,6 +339,28 @@ def scan_card(
         result.failed_cards.append(card.card_id or "")
         return result
 
+    # 弾が紛らわしいカードは、弾を付けた検索も足す。
+    #
+    # 検索は1カード300件で打ち切っている。「竈門炭治郎 SR」のような検索では
+    # 1弾の出品が先に大量に並び、「2弾」と書いた出品が300件の外に押し出されて
+    # そもそも見えていなかった（A02-012〜017 は 300件ヒットして採用0件）。
+    # 弾を付けて検索すれば、弾が書いてある出品に直接たどり着ける。
+    # 見つけた出品は通常どおり文字で判定するので、弾の取り違えは起きない。
+    if ambiguous and card.series:
+        extra_keyword = f"{keyword} {card.series}"
+        try:
+            extra = collector.search_all(extra_keyword, max_pages=max_pages)
+        except (YahooFleaError, CrawlError) as exc:
+            # 弾を書いた出品がまだ1件も無いと、検索は404を返す。
+            # 本来の検索の結果は失わないように、ここだけ飛ばす
+            logger.info("弾つきの検索で見つからず card=%s: %s", card.card_id, exc)
+            extra = []
+        known = {x.item_id for x in listings}
+        added = [x for x in extra if x.item_id not in known]
+        if added:
+            logger.info("弾つきの検索で %d件を追加 card=%s", len(added), card.card_id)
+        listings = [*listings, *added]
+
     result.listings_found = len(listings)
     if not listings:
         result.cards_without_hits.append(card.card_id or "")
