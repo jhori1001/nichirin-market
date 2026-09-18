@@ -919,3 +919,69 @@ jobs:
           for r in nocompare:
               print(f"     {r.card_id} {r.name}: {r.now}")
           PY
+
+      - name: 指定カードの採用中の出品と、決め手
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        if: inputs.card_id != ''
+        env:
+          CARD_ID: ${{ inputs.card_id }}
+        run: |
+          python - <<'PY'
+          import os
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          from app.services import normalize, listing_tracker
+
+          card_id = os.environ["CARD_ID"].strip()
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              card = cx.execute(text(
+                  "select id, card_id, name, rarity, is_parallel, series from cards where card_id=:c"
+              ), {"c": card_id}).first()
+              if not card:
+                  print(f"{card_id} は見つかりません"); raise SystemExit(0)
+
+              rows = cx.execute(text("""
+                  select external_id, listing_status st, price, first_seen_at, sold_at,
+                         match_score, title, raw
+                    from sale_listings
+                   where card_pk = :pk and is_adopted
+                   order by first_seen_at desc
+              """), {"pk": card.id}).all()
+
+          from sqlalchemy.orm import Session
+          eng2 = create_engine(settings.database_url)
+          with Session(eng2) as db:
+              cutoffs = listing_tracker.ambiguity_cutoffs(db)
+          cutoff = cutoffs.get(card.id, "対象外")
+
+          print(f"{card.card_id} {card.name} {card.rarity}{' パラレル' if card.is_parallel else ''} ({card.series})")
+          print(f"弾の境目: {cutoff}")
+          print(f"採用中 {len(rows)}件")
+          print()
+          own = normalize.canonical_card_id(card.card_id)
+          counts = {}
+          for r in rows:
+              title = r.title or ""
+              raw = r.raw if isinstance(r.raw, dict) else {}
+              ids = normalize.extract_card_ids(title)
+              series = normalize.extract_series(title)
+              if "image_match" in raw:
+                  how = f"絵(差{raw['image_match'].get('margin', 0):.3f})"
+              elif own in ids:
+                  how = "番号"
+              elif card.series in series:
+                  how = "弾"
+              elif cutoff not in (None, "対象外") and r.first_seen_at < cutoff:
+                  how = "発売前"
+              elif cutoff == "対象外":
+                  how = "名前とレア"
+              else:
+                  how = "★不明"
+              counts[how.split("(")[0]] = counts.get(how.split("(")[0], 0) + 1
+              seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M")
+              print(f"  {how:<14} {r.st:<5} {r.price:>7}円 {seen}  {title[:58]}")
+          print()
+          print("決め手の内訳:", counts)
+          PY
