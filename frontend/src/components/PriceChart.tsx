@@ -186,6 +186,15 @@ export function PriceChart({
   // 1日ぶんしか無いと線が引けないので、点だけでも見えるようにする
   // 描く系列がどれも1点しか持っていないなら、線にならないので丸を大きく出す
   const singlePoint = shown.every((key) => pointsOf(key) <= 1);
+
+  // 横軸は、描く線に値が入っている最初の日から最後の日までにする。
+  // 「販売中の平均」は 9/7 ごろから記録し始めたので、それより前の日は
+  // 行はあっても値が空。行をそのまま並べると、線の無い日が左に
+  // 空白として残っていた。途中の抜けはそのまま（線はつないで引く）。
+  const hasValue = (r: Row) => shown.some((key) => r[key] !== null);
+  const firstIndex = rows.findIndex(hasValue);
+  const lastIndex = rows.length - 1 - [...rows].reverse().findIndex(hasValue);
+  const plotted = firstIndex < 0 ? rows : rows.slice(firstIndex, lastIndex + 1);
   const values = shown.flatMap((key) =>
     rows.map((r) => r[key]).filter((v): v is number => v !== null),
   );
@@ -205,7 +214,7 @@ export function PriceChart({
       <div className="chart-box">
         <ResponsiveContainer>
           <ComposedChart
-            data={rows}
+            data={plotted}
             // 狭いときは余白を削って、線を引く場所をできるだけ広く取る
             margin={
               narrow
