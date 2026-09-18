@@ -102,13 +102,23 @@ export function Marquee({ children }: { children: React.ReactNode }) {
 
     let frame = 0;
     let last = performance.now();
+    // 1フレームで進む量は 42px/秒 × 1/60秒 ≒ 0.7px しかない。
+    // ブラウザは scrollLeft を整数に丸めることがあり、0.7px ずつ足すと
+    // 毎回0に戻されて、いつまでも動かなかった（パラレルの横流れが止まっていた）。
+    // 端数はここに貯めて、1px以上たまったぶんだけ動かす。
+    let carry = 0;
 
     function step(now: number) {
       const delta = Math.min(now - last, 100) / 1000;
       last = now;
       const el = wrapRef.current;
       if (el && !pressed.current) {
-        el.scrollLeft += SPEED * delta;
+        carry += SPEED * delta;
+        const whole = Math.floor(carry);
+        if (whole >= 1) {
+          el.scrollLeft += whole;
+          carry -= whole;
+        }
       }
       wrapAround();
       frame = window.requestAnimationFrame(step);

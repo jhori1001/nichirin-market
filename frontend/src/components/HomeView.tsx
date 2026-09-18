@@ -225,8 +225,8 @@ export function HomeView({
         {/* 見出しは画像。中の文字は検索にも読み上げにも渡らないので、
             同じ内容の h1 を字だけ置いて画面からは隠している。 */}
         <h1 className="visually-hidden">
-          フリマの実売データでわかる！バトスラ最新相場。
-          値上がり・値下がりと販売中の平均・最安を、カード別に毎日更新しています。
+          フリマの実売データでわかる バトスラ最新相場。売れた値段で見る、リアルなカード相場。
+          値上がり・値下がりと販売中の平均を、カード別に毎日更新しています。
         </h1>
         <picture>
           <source srcSet="/hero.webp" type="image/webp" />
@@ -235,8 +235,8 @@ export function HomeView({
             className="hero-banner"
             src="/hero.jpg"
             alt=""
-            width={1600}
-            height={900}
+            width={1536}
+            height={1024}
             fetchPriority="high"
           />
         </picture>
