@@ -228,7 +228,9 @@ export function HomeView({
           フリマの実売データでわかる バトスラ最新相場。売れた値段で見る、リアルなカード相場。
           値上がり・値下がりと販売中の平均を、カード別に毎日更新しています。
         </h1>
-        <picture>
+        {/* 横長の帯として上に置く。下にあった特長の行（アイコン3つ）は
+            切り落としてあり、元の1枚はSNS共有用（og.jpg）に残している */}
+        <picture className="hero-banner-wrap">
           <source srcSet="/hero.webp" type="image/webp" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -236,7 +238,7 @@ export function HomeView({
             src="/hero.jpg"
             alt=""
             width={1536}
-            height={1024}
+            height={575}
             fetchPriority="high"
           />
         </picture>

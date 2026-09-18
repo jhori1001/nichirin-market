@@ -1031,10 +1031,37 @@ th.num {
 }
 
 /* 見出しの画像。枠いっぱいに敷く */
+/* 見出し画像の帯。画像の地の色（うすい灰）と同じ色を敷いておき、
+   広い画面で左右に余った部分が浮かないようにする */
+.hero-banner-wrap {
+  display: block;
+  background: #f3f4f4;
+}
+
 .hero-banner {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* 広い画面では全幅にすると背が高くなりすぎる（1200px幅で450px超）。
+   高さを抑えて中央に置き、左右の端はぼかして地の色に溶かす。
+   ほかの相場サイトと同じく「上に少しある帯」くらいの存在感にする */
+@media (min-width: 720px) {
+  .hero-banner {
+    width: auto;
+    max-width: 100%;
+    max-height: 280px;
+    margin: 0 auto;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 6%,
+      #000 94%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  }
 }
 
 /* 画面に出さずに中身だけ伝える（検索と読み上げのため） */
