@@ -27,7 +27,14 @@ from sqlalchemy.orm import Session
 from app.collectors.http import CrawlError
 from app.collectors.yahoo_flea import FleaListing, YahooFleaCollector, YahooFleaError
 from app.models import Card, ListingStatus, SaleListing, SaleSource
-from app.services import conditions, matching, normalize, settings_store, sibling_price
+from app.services import (
+    conditions,
+    image_match,
+    matching,
+    normalize,
+    settings_store,
+    sibling_price,
+)
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -138,6 +145,87 @@ def ambiguity_cutoffs(db: Session) -> dict[int, dt.datetime | None]:
     return cutoffs
 
 
+def ambiguous_siblings(db: Session) -> dict[int, list[int]]:
+    """弾を決められないカードと、見た目で見分ける相手（同じ名前・レアリティ・
+    パラレル区分を持つ、他の弾のカード）のID一覧。
+
+    ambiguity_cutoffs と同じグループ分けを使う。番号も「◯弾」の記載も無い
+    出品を、出品写真とここで返した相手カードの公式画像を見比べて
+    見分けるために使う（image_match）。
+    """
+    cards = list(db.execute(select(Card).where(Card.is_active.is_(True))).scalars())
+    groups: dict[tuple[str, str | None, bool], list[Card]] = defaultdict(list)
+    for card in cards:
+        if not card.name:
+            continue
+        groups[(normalize.compact(card.name), card.rarity, bool(card.is_parallel))].append(card)
+
+    siblings: dict[int, list[int]] = {}
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        for card in group:
+            siblings[card.id] = [other.id for other in group if other.id != card.id]
+    return siblings
+
+
+# 出品写真とカードの公式画像の距離（0〜64、小さいほど近い）。
+# 実測（A01-001 と A02-001、どちらも竈門炭治郎 UR）で 22 離れている。
+# 実物の写真には角度・光の当たり方などのノイズが乗るので、絶対値だけでなく
+# 「もう一方の候補よりどれだけ近いか」の差も見て、際どい判定を避ける。
+IMAGE_MAX_DISTANCE = 24
+IMAGE_MARGIN = 8
+
+
+def image_series_match(
+    listing_phash: int,
+    own_phash: int,
+    sibling_phashes: list[int],
+) -> bool:
+    """出品写真の指紋が、相手の候補よりはっきりこのカードに近いか。
+
+    純粋な計算だけの関数（ネットワークもDBも触らない）。走査中は
+    _resolve_by_image が取ってきた写真から呼び、rejudge_listings.py は
+    保存済みの sale_listings.image_phash から（写真を取り直さずに）呼ぶ。
+    """
+    own_distance = image_match.hamming_distance(listing_phash, own_phash)
+    if own_distance > IMAGE_MAX_DISTANCE:
+        return False
+    best_sibling = min(
+        (image_match.hamming_distance(listing_phash, p) for p in sibling_phashes),
+        default=None,
+    )
+    if best_sibling is not None and own_distance + IMAGE_MARGIN > best_sibling:
+        # 相手の候補とはっきり差が付かない。誤って確定させるより保留のままにする
+        return False
+    return True
+
+
+def _resolve_by_image(
+    collector: YahooFleaCollector,
+    listing: FleaListing,
+    *,
+    own_phash: int,
+    sibling_phashes: list[int],
+) -> tuple[bool, int | None]:
+    """出品写真を取って、このカードの画像かどうかを見た目で判定する。
+
+    戻り値は (このカードだと判定できたか, 出品写真の指紋)。
+    写真が無い・取得や読み込みに失敗したときは (False, None)。
+    指紋は判定できなくても呼び出し側で保存し、次回以降に取り直さない。
+    """
+    if not listing.thumbnail_url:
+        return False, None
+    try:
+        raw = collector.fetch_image_bytes(listing.thumbnail_url)
+        listing_phash = image_match.compute_phash(raw)
+    except Exception as exc:  # noqa: BLE001  1件の失敗で走査全体を止めない
+        logger.warning("出品写真の指紋を計算できません item=%s: %s", listing.item_id, exc)
+        return False, None
+
+    return image_series_match(listing_phash, own_phash, sibling_phashes), listing_phash
+
+
 def is_ambiguous(
     cutoffs: dict[int, dt.datetime | None],
     card_pk: int,
@@ -192,7 +280,7 @@ def _bulk_upsert_open_listings(
     db: Session,
     *,
     card: Card,
-    entries: list[tuple[FleaListing, matching.MatchResult]],
+    entries: list[tuple[FleaListing, matching.MatchResult, int | None]],
     now: dt.datetime,
     source_code: str,
     mint_grades: tuple[str, ...] | None = None,
@@ -211,7 +299,7 @@ def _bulk_upsert_open_listings(
     # 1つのINSERT文の中で同じ行を2回更新できずPostgresがエラーになる。
     # 念のため商品IDで一意化してから渡す（後に見つかったほうを採用）。
     rows: dict[str, dict] = {}
-    for listing, verdict in entries:
+    for listing, verdict, listing_phash in entries:
         # 検索結果が最初から SOLD を返してくることがある。これを OPEN で保存すると
         # 販売中として表示され続けるうえ、相場計算（sold のみ対象）からも漏れる。
         # 消えるのを待たずに、ここで売却済みとして確定させる。
@@ -224,6 +312,9 @@ def _bulk_upsert_open_listings(
             "title": listing.title,
             "description_excerpt": None,
             "price": listing.price,
+            # 弾を決められない出品でだけ計算する（image_match）。次回以降
+            # 取り直さなくて済むよう、判定できた・できなかったに関わらず残す。
+            "image_phash": listing_phash,
             "sold_at": now if is_sold else None,
             # 初めて見た時点で既に売却済みなら、実際に売れた日は分からない。
             # sold_at には発見日時が入るので「未確定」として印を付ける
@@ -263,6 +354,8 @@ def _bulk_upsert_open_listings(
             "title": stmt.excluded.title,
             "price": stmt.excluded.price,  # 値下げがあるので毎回反映
             "image_url": stmt.excluded.image_url,
+            # 一度計算できていれば残す。毎日 None で上書きしない
+            "image_phash": func.coalesce(SaleListing.image_phash, stmt.excluded.image_phash),
             "item_condition": stmt.excluded.item_condition,
             "condition_grade": stmt.excluded.condition_grade,
             "raw_status": stmt.excluded.raw_status,
@@ -327,6 +420,8 @@ def scan_card(
     other_names: tuple[str, ...] | None = None,
     parallel_reference: sibling_price.Reference | None = None,
     ambiguous: bool = False,
+    sibling_ids: list[int] | None = None,
+    phash_by_id: dict[int, int | None] | None = None,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
     keyword = search_keyword_for(card)
@@ -344,6 +439,17 @@ def scan_card(
         result.cards_without_hits.append(card.card_id or "")
         return result
 
+    # 弾の見分けに写真を使えるカードだけ、比べる相手の指紋を用意しておく。
+    # 自分やどの相手も指紋が無ければ（画像未取得）、この先は毎回 None のまま
+    # スキップされるだけなので、事前に無効化して余計な処理をしない。
+    own_phash = (phash_by_id or {}).get(card.id) if ambiguous else None
+    sibling_phashes: list[int] = []
+    if own_phash is not None and sibling_ids and phash_by_id:
+        sibling_phashes = [
+            phash_by_id[sid] for sid in sibling_ids if phash_by_id.get(sid) is not None
+        ]
+    can_use_image = own_phash is not None and bool(sibling_phashes)
+
     # 他カードのキャラ名を渡して、複数まとめ売りを見分けられるようにする。
     # ambiguous は「同じ名前・レアリティのカードが他の弾にもある」。
     # いま見つけた出品はどれも今日の出品なので、日付では弾を決められない
@@ -351,7 +457,7 @@ def scan_card(
     criteria = matching.CardCriteria.from_card(
         card, other_names=other_names or (), ambiguous=ambiguous
     )
-    entries: list[tuple[FleaListing, matching.MatchResult]] = []
+    entries: list[tuple[FleaListing, matching.MatchResult, int | None]] = []
     for listing in listings:
         verdict = matching.evaluate(
             criteria,
@@ -364,7 +470,32 @@ def scan_card(
         verdict = sibling_price.apply(
             verdict, listing.price, parallel_reference, sold=listing.is_sold
         )
-        entries.append((listing, verdict))
+
+        listing_phash: int | None = None
+        if can_use_image and verdict.exclusion_reason == "ambiguous_series":
+            # 番号も「◯弾」の記載も無く、名前とレアリティだけでは決められない
+            # 出品。写真だけが最後の手がかりなので、ここで初めて取りに行く
+            # （ambiguous_series 以外の出品では取らない＝通信を増やさない）。
+            resolved, listing_phash = _resolve_by_image(
+                collector,
+                listing,
+                own_phash=own_phash,
+                sibling_phashes=sibling_phashes,
+            )
+            if resolved:
+                verdict = matching.evaluate(
+                    criteria,
+                    title=listing.title,
+                    weights=config.weights,
+                    threshold=config.threshold,
+                    rarity_mismatch_excludes=config.rarity_mismatch_excludes,
+                    image_series_match=True,
+                )
+                verdict = sibling_price.apply(
+                    verdict, listing.price, parallel_reference, sold=listing.is_sold
+                )
+
+        entries.append((listing, verdict, listing_phash))
         if verdict.is_adopted:
             result.adopted += 1
         else:
@@ -414,12 +545,18 @@ def scan_all(
     parallel_refs = sibling_price.parallel_references(db, source_code, now)
 
     # 弾の取り違えが起きるカード。今日の出品は日付で助けられないので、
-    # ここに載っているカードは「番号か弾が書いてある出品」だけを採る
+    # ここに載っているカードは「番号か弾が書いてある出品」か、
+    # 写真で見分けが付いた出品だけを採る
     cutoffs = ambiguity_cutoffs(db)
+    siblings = ambiguous_siblings(db) if cutoffs else {}
+    # 比べる相手の指紋を引けるように、全カードぶんまとめて読んでおく
+    # （紛らわしいカードだけでなく、その「相手」の分も要る）
+    phash_by_id = {c.id: c.image_phash for c in trackable_cards(db)} if cutoffs else {}
     if cutoffs:
         logger.info(
             "同じ名前・レアリティのカードが他の弾にもある: %d枚"
-            "（番号か弾が書いていない出品は、どちらにも入れません）",
+            "（番号・弾の記載・写真のどれでも見分けが付かない出品は、"
+            "どちらにも入れません）",
             len(cutoffs),
         )
 
@@ -437,6 +574,8 @@ def scan_all(
             other_names=all_names,
             parallel_reference=parallel_refs.get(card.id),
             ambiguous=is_ambiguous(cutoffs, card.id, now),
+            sibling_ids=siblings.get(card.id),
+            phash_by_id=phash_by_id,
         )
         total.merge(card_result)
         # 途中で失敗しても、ここまでの取得結果を失わないようカード単位で確定させる

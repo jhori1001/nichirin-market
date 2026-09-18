@@ -147,6 +147,43 @@ def test_弾が複数書いてあるときは落とさない():
     assert verdict.exclusion_reason != "other_series"
 
 
+# ---------------------------------------------------------------- 画像による見分け
+
+
+def test_写真がこのカードに近ければ_弾の記載が無くても採用される():
+    """image_series_match は「◯弾」の記載と同格に扱う。"""
+    verdict = matching.evaluate(
+        matching.CardCriteria.from_card(TANJIRO_1, ambiguous=True),
+        title="鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR",
+        image_series_match=True,
+    )
+    assert verdict.is_adopted
+    assert verdict.details["series_match_via_image"] is True
+
+
+def test_写真で決められなければ_今までどおり保留():
+    """image_series_match=False や None では、除外の判断を変えない。"""
+    for image_series_match in (False, None):
+        verdict = matching.evaluate(
+            matching.CardCriteria.from_card(TANJIRO_1, ambiguous=True),
+            title="鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR",
+            image_series_match=image_series_match,
+        )
+        assert not verdict.is_adopted
+        assert verdict.exclusion_reason == "ambiguous_series"
+
+
+def test_弾の文字と写真が両方あっても二重に加点しない():
+    """文字だけで既に確定できるカードに画像判定を足しても、結果は変わらない。"""
+    verdict = matching.evaluate(
+        matching.CardCriteria.from_card(TANJIRO_2, ambiguous=True),
+        title="鬼滅の刃 日輪バトルスラッシュ 2弾 竈門炭治郎 UR",
+        image_series_match=True,
+    )
+    assert verdict.is_adopted
+    assert verdict.details["series_match"] is True
+
+
 # ---------------------------------------------------------------- 発売日の線引き
 
 

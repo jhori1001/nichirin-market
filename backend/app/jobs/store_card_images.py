@@ -30,6 +30,7 @@ from app.collectors.http import CrawlError, PoliteClient
 from app.config import settings
 from app.db import session_scope
 from app.models import Card, CardImage
+from app.services import image_match
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +161,16 @@ def main() -> None:
 
                 for variant, blob in variants.items():
                     _upsert(db, card, side, variant, blob, url, last_modified)
+
+                # 弾の見分け（image_match）に使う指紋。表面だけでよい
+                # （裏面は番号・カード名の文字が主体で、絵柄の判別には使わない）。
+                # 壊れていても保存自体は止めない。
+                if side == "front":
+                    try:
+                        card.image_phash = image_match.compute_phash(response.content)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("指紋を計算できません %s: %s", card.card_id, exc)
+
                 db.commit()
                 stats["stored"] += 1
                 logger.info(

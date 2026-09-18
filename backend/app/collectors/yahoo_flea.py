@@ -236,6 +236,16 @@ class YahooFleaCollector:
         self._owns_client = client is None
         self.request_count = 0
 
+    def fetch_image_bytes(self, url: str) -> bytes:
+        """出品のサムネイル画像を取る（弾の見分け・image_match 用）。
+
+        画像CDNへのアクセスだが、他のリクエストと同じ PoliteClient を
+        使うので、間隔（既定3秒）は共通で守られる。
+        """
+        response = self._client.get(url)
+        self.request_count += 1
+        return response.content
+
     def _get(self, url: str, params: dict[str, str] | None = None) -> str:
         if params:
             forbidden = set(params) - ALLOWED_SEARCH_PARAMS

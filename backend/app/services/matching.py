@@ -204,11 +204,20 @@ def evaluate(
     image_hamming_distance: int | None = None,
     image_max_distance: int = 8,
     rarity_mismatch_excludes: bool = True,
+    image_series_match: bool | None = None,
 ) -> MatchResult:
     """1商品を判定する。
 
-    image_hamming_distance を渡すと画像判定（Phase 7）の加点が入る。
+    image_hamming_distance を渡すと画像判定（Phase 7、汎用の加点）が入る。
     None のときは画像判定なしとして扱う。
+
+    image_series_match は弾の見分け専用（app/services/image_match.py）。
+    番号も「◯弾」の記載も無い出品で、出品写真がこのカードの公式画像に
+    もう一方の弾の候補より明確に近ければ True を渡す。text の
+    「◯弾」記載（series_match）と同格に扱い、弾が分からず保留に
+    なっていたカード（ambiguous）を、写真の証拠だけで採用できるようにする。
+    False や None（写真が無い・判定できない）では何も変えない
+    （保留のままにする。誤って除外する方向には使わない）。
     """
     weight = dict(DEFAULT_WEIGHTS)
     if weights:
@@ -271,6 +280,9 @@ def evaluate(
     found_series = normalize.extract_series(haystack)
     details["found_series"] = sorted(found_series)
     series_match = bool(criteria.series and criteria.series in found_series)
+    if image_series_match:
+        series_match = True
+        details["series_match_via_image"] = True
     details["series_match"] = series_match
 
     if not series_match and criteria.series and len(found_series) == 1:
