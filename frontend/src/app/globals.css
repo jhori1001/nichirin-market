@@ -1238,12 +1238,13 @@ th.num {
 }
 
 /* 数字は縦線で区切ると狭い画面で折り返しが崩れるので、
-   小さな枠を並べる形にした。スマホ2列・PC4列。 */
+   小さな枠を並べる形にした。スマホでもPCでも横1列（4つ並び）。
+   スマホで2列×2段にすると、見出し画像の下がそれだけで場所を取るため */
 .hero-stats {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
   margin: 14px -14px 0;
   padding: 9px 12px;
   border-top: 1px solid var(--border);
@@ -1261,11 +1262,11 @@ th.num {
 
 .hero-stat {
   text-align: center;
-  padding: 3px 2px;
+  padding: 3px 1px;
 }
 
 .hero-stat-value {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -1273,15 +1274,19 @@ th.num {
 
 /* 更新結果は数字ではなく「成功」などの文字が入るので、少し小さくする */
 .hero-stat-value.small {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
 .hero-stat-label {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--text-faint);
   font-weight: 700;
   margin-top: 2px;
+  /* 4つ並びだと1枠が85px前後しかない。「相場が付いた枚数」や日時が
+     はみ出さないよう、入りきらなければ枠の中で折り返す */
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 /* ---------------- ホームの各ランキングの見出し ---------------- */
