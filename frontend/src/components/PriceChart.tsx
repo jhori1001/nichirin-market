@@ -170,7 +170,12 @@ export function PriceChart({
   // なっていた（サポートカードは売れた価格なら12日ぶんあるのに描かれなかった）。
   // 選んでいる線が引けなければ、引ける線のうち先頭の1本を出す
   const pointsOf = (key: SeriesKey) => rows.filter((r) => r[key] !== null).length;
-  const drawable = available.filter((key) => pointsOf(key) >= (rows.length === 1 ? 1 : 2));
+  // 線が引ける（2点以上ある）系列を優先する。どれも1点しか無いときは、
+  // 1点でも丸として出す。以前は「行が2日ぶん以上あるのに、値が1日にしか
+  // 入っていない」系列を捨てていたので、出たばかりの2弾のカードなどで
+  // 「データがまだありません」になり、グラフが空になっていた。
+  const lines = available.filter((key) => pointsOf(key) >= 2);
+  const drawable = lines.length > 0 ? lines : available.filter((key) => pointsOf(key) >= 1);
   const picked = drawable.filter((key) => !off[key]);
   const shown = picked.length > 0 ? picked : drawable.slice(0, 1);
 
@@ -179,7 +184,8 @@ export function PriceChart({
   }
 
   // 1日ぶんしか無いと線が引けないので、点だけでも見えるようにする
-  const singlePoint = rows.length === 1;
+  // 描く系列がどれも1点しか持っていないなら、線にならないので丸を大きく出す
+  const singlePoint = shown.every((key) => pointsOf(key) <= 1);
   const values = shown.flatMap((key) =>
     rows.map((r) => r[key]).filter((v): v is number => v !== null),
   );
