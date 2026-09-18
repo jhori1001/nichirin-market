@@ -119,6 +119,29 @@ jobs:
                 console.log("   " + k + ":", JSON.stringify(v));
               }
 
+              // アニメーションが実際に動いているか。止まった写真では分からないので、
+              // 名前が付いているか・時間を置いて位置が変わるかを見る
+              const motion = await page.evaluate(async () => {
+                const after = (sel) => {
+                  const el = document.querySelector(sel);
+                  return el ? getComputedStyle(el, "::after").animationName : "（無し）";
+                };
+                const marquee = document.querySelector(".marquee");
+                const before = marquee ? marquee.scrollLeft : null;
+                await new Promise((r) => setTimeout(r, 2000));
+                const afterPos = marquee ? marquee.scrollLeft : null;
+                return {
+                  動きを減らす設定: matchMedia("(prefers-reduced-motion: reduce)").matches,
+                  "詳細を見るの光": after(".big-tile-more"),
+                  "メルカリボタンの光": after(".buy-btn"),
+                  "パラレルの横流れ(2秒で動いた距離)":
+                    before === null ? "（無し）" : afterPos - before,
+                };
+              });
+              for (const [k, v] of Object.entries(motion)) {
+                console.log("   " + k + ":", JSON.stringify(v));
+              }
+
               const name = `shots/${String(i + 1).padStart(2, "0")}${path.replace(/[^a-z0-9]+/gi, "_")}.png`;
               await page.screenshot({ path: name, fullPage: true });
               console.log("   写真:", name);
