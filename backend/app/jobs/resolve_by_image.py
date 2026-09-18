@@ -131,6 +131,11 @@ def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, in
             if card is None or card.id not in rivals:
                 stats["対象外"] += 1
                 continue
+            # 一度取り消した出品は、同じ理由で間違えるので二度と拾わない
+            raw_now = listing.raw if isinstance(listing.raw, dict) else {}
+            if "image_match_reverted" in raw_now:
+                stats["取り消し済み"] += 1
+                continue
 
             photo = _saved_print(listing)
             if photo is None:
@@ -233,18 +238,66 @@ def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, in
     return dict(stats)
 
 
+def revert(db: Session, apply: bool) -> int:
+    """絵で決めた出品を、すべて「弾が決められない」に戻す。
+
+    2026-09-18、1弾パラレル（A01-002）の相場に 13,999円の出品が2件、
+    絵の判定で入っていた。1弾パラレルの取引はそれまで 4,800〜12,000円で、
+    13,999円は2弾パラレルの値段。しきい値（0.15）を超えた差 0.164・0.174 で
+    取り違えていた。
+
+    パラレルは箔が光の当たり方で大きく見え方を変えるので、色と明暗で
+    比べる方式が効かない。答え合わせの157件にこの組がほとんど無く、
+    測定が足りていなかった。相場は正しさが先なので、全部取り消す。
+
+    どのカードを指していたか（card_pk）は動かさない。除外に戻せば
+    相場には効かないし、次の走査で点数の高いほうへ付け直される。
+    記録は raw に image_match_reverted として残す（何をしたか追えるように、
+    そして同じ出品を二度と絵で決めないように）。
+    """
+    rows = list(
+        db.execute(select(SaleListing).where(SaleListing.raw["image_match"].is_not(None))).scalars()
+    )
+    reverted = 0
+    for listing in rows:
+        raw = dict(listing.raw or {})
+        match = raw.pop("image_match", None)
+        if match is None:
+            continue
+        reverted += 1
+        logger.info(
+            "  取り消し %s %s円 %s",
+            listing.listing_status,
+            listing.price,
+            (listing.title or "")[:52],
+        )
+        if apply:
+            raw["image_match_reverted"] = match
+            listing.raw = raw
+            listing.is_adopted = False
+            listing.exclusion_reason = REASON
+            # 名前20＋レアリティ10。弾が分からないときの点数
+            listing.match_score = 30
+    logger.info("絵で決めていた出品: %d件%s", reverted, "を取り消しました" if apply else "（確認だけ）")
+    return reverted
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="弾が決められない出品を絵で見分ける")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="1回に見る上限")
     parser.add_argument("--apply", action="store_true", help="実際に反映する")
     parser.add_argument("--min-margin", type=float, default=MIN_MARGIN, help="決めるのに要る差")
+    parser.add_argument("--revert", action="store_true", help="絵で決めた出品をすべて取り消す")
     args = parser.parse_args()
 
     logging.basicConfig(
         level=settings.log_level, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
     )
     with session_scope() as db:
-        run(db, limit=args.limit, apply=args.apply, min_margin=args.min_margin)
+        if args.revert:
+            revert(db, apply=args.apply)
+        else:
+            run(db, limit=args.limit, apply=args.apply, min_margin=args.min_margin)
         if not args.apply:
             db.rollback()
 

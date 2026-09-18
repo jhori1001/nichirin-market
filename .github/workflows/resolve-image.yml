@@ -22,6 +22,11 @@ on:
         description: "決めるのに要る差（0〜1）"
         required: false
         default: "0.15"
+      revert:
+        description: "絵で決めた出品をすべて取り消す"
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   resolve:
@@ -54,11 +59,10 @@ jobs:
           LIMIT: ${{ inputs.limit }}
           MIN_MARGIN: ${{ inputs.min_margin }}
         run: |
-          if [ "${{ inputs.apply }}" = "true" ]; then
-            python -m app.jobs.resolve_by_image --limit "$LIMIT" --min-margin "$MIN_MARGIN" --apply
-          else
-            python -m app.jobs.resolve_by_image --limit "$LIMIT" --min-margin "$MIN_MARGIN"
-          fi
+          args="--limit $LIMIT --min-margin $MIN_MARGIN"
+          if [ "${{ inputs.revert }}" = "true" ]; then args="$args --revert"; fi
+          if [ "${{ inputs.apply }}" = "true" ]; then args="$args --apply"; fi
+          python -m app.jobs.resolve_by_image $args
 
       - name: 相場を計算し直す
         if: ${{ inputs.apply }}

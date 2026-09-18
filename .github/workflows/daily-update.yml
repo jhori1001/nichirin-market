@@ -104,11 +104,10 @@ jobs:
       - name: Yahoo!フリマの出品を追跡（相場の計算はあとで）
         run: python -m app.jobs.track_yahoo_flea --no-compute
 
-      # 文字だけでは弾を決められなかった出品を、カードの絵で見分ける。
-      # ここで持ち主が決まるので、相場の計算より先に済ませる。
-      - name: 弾が決められない出品を絵で見分ける
-        continue-on-error: true
-        run: python -m app.jobs.resolve_by_image --apply
+      # 絵で弾を見分ける処理（resolve_by_image）は止めている。
+      # 2026-09-18、1弾パラレルに2弾の出品を2件入れていた。パラレルは箔の
+      # 見え方が光で大きく変わり、色と明暗で比べる方式が効かない。
+      # 組ごとに十分な数で答え合わせをし直すまで、ここには戻さない。
 
       - name: 相場を計算する
         run: python -m app.jobs.recompute_prices
