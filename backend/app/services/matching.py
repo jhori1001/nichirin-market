@@ -250,11 +250,7 @@ def evaluate(
     # --- 加点: カードID -------------------------------------------------
     found_ids = normalize.extract_card_ids(haystack)
     details["found_card_ids"] = sorted(found_ids)
-    if criteria.card_id and criteria.card_id in found_ids:
-        score += weight["card_id"]
-        details["card_id_match"] = True
-    else:
-        details["card_id_match"] = False
+    raw_card_id_match = bool(criteria.card_id and criteria.card_id in found_ids)
 
     # --- 減点: 別カードIDの混入（最も誤判定に強いシグナル）--------------
     other_ids = {cid for cid in found_ids if cid != criteria.card_id}
@@ -273,12 +269,32 @@ def evaluate(
     series_match = bool(criteria.series and criteria.series in found_series)
     details["series_match"] = series_match
 
+    # 番号の頭からではなく「n弾」と文字で明記されているかだけを見る、
+    # 番号と独立した裏付け（下の card_id_match 確定に使う）。
+    explicit_series = normalize.extract_explicit_series(haystack)
+    details["explicit_series"] = sorted(explicit_series)
+    explicit_series_match = bool(criteria.series and criteria.series in explicit_series)
+
     if not series_match and criteria.series and len(found_series) == 1:
         # 弾が1つだけ書いてあって、それがこのカードの弾ではない。
         # 「1弾2弾セット」のように複数書いてあるときは、どれのことか
         # 決められないので落とさない（セットの減点は別に効く）。
         score += weight["other_series"]
         reasons.append("other_series")
+
+    # ambiguousカード（同名・同レア・同パラレル区分が他の弾にもある64枚）では、
+    # 番号の一致だけで弾を確定させない。番号の頭（A01/A02）は番号自体と同じ
+    # 数字が根拠なので、番号の書き間違いを見抜けない。実際に、1弾パラレル
+    # 竈門炭治郎（A01-002）に、番号だけ誤って書かれた2弾の出品が混入した
+    # （2026-09-19）。「n弾」と文字で別に書いてあるときだけ番号を信用する。
+    card_id_match = raw_card_id_match and (not criteria.ambiguous or explicit_series_match)
+    details["card_id_match"] = card_id_match
+    details["card_id_seen"] = raw_card_id_match
+    if card_id_match:
+        score += weight["card_id"]
+    elif raw_card_id_match and criteria.ambiguous and "ambiguous_series" not in reasons:
+        reasons.append("ambiguous_series")
+        details["ambiguous_series"] = True
 
     # --- 減点: 他のカード名が入っている ---------------------------------
     #
@@ -346,13 +362,17 @@ def evaluate(
     #
     # 加点を出したままにすると、番号も弾も書いていない出品が、カード番号順に
     # 先へ進む都合で必ず1弾側へ吸い込まれる（＝2弾の取引が1弾の相場に混ざる）。
+    #
+    # ここでの弾の裏付けも series_match（番号の頭からの割り出しを含む）ではなく
+    # explicit_series_match（「n弾」の文字だけ）を見る。番号を書き間違えた出品は
+    # 頭の数字も一緒に間違っているので、番号由来の裏付けでは見抜けない。
     could_identify = (
         not details["card_id_match"]
         and not other_ids
         and details["name_match"]
         and rarity_match
     )
-    identified = could_identify and (not criteria.ambiguous or series_match)
+    identified = could_identify and (not criteria.ambiguous or explicit_series_match)
     details["identified_without_id"] = identified
     if identified:
         score += weight["identified_without_id"]

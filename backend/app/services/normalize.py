@@ -88,12 +88,13 @@ def extract_card_ids(text: str | None) -> set[str]:
     return {f"{m.group(1)}-{m.group(2)}" for m in CARD_ID_RE.finditer(normalized)}
 
 
-def extract_series(text: str | None) -> set[str]:
-    """本文から収録弾の表記を拾い、cards.series と同じ「2弾」の形で返す。
+def extract_explicit_series(text: str | None) -> set[str]:
+    """本文中の「n弾」という文字だけを拾う（番号からの割り出しを含まない）。
 
-    2弾から、同じ名前・同じレアリティ・同じパラレル区分のカードが
-    1弾にも2弾にも存在するようになった（120枚中64枚）。
-    カード番号が書かれていない出品でも、弾さえ書いてあれば見分けられる。
+    カード番号（A01-002 など）の頭からも弾は割り出せるが、それは番号の
+    数字そのものが根拠なので、番号の書き間違いを裏付けるのに使えない
+    （番号を1弾のものと書き間違えれば、頭も一緒に1弾を指してしまう）。
+    番号と独立した裏付けが要る場面では、この「弾」の文字だけを見る。
     """
     normalized = normalize_for_search(text)
     found: set[str] = set()
@@ -104,6 +105,19 @@ def extract_series(text: str | None) -> set[str]:
         # 桁数だけで弾を名乗るものは信用しない（「20弾」などは今のところ無い）
         if 1 <= number <= 20:
             found.add(f"{number}弾")
+
+    return found
+
+
+def extract_series(text: str | None) -> set[str]:
+    """本文から収録弾の表記を拾い、cards.series と同じ「2弾」の形で返す。
+
+    2弾から、同じ名前・同じレアリティ・同じパラレル区分のカードが
+    1弾にも2弾にも存在するようになった（120枚中64枚）。
+    カード番号が書かれていない出品でも、弾さえ書いてあれば見分けられる。
+    """
+    normalized = normalize_for_search(text)
+    found = set(extract_explicit_series(text))
 
     for match in SERIES_PREFIX_RE.finditer(normalized):
         found.add(f"{int(match.group(1))}弾")

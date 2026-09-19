@@ -89,9 +89,39 @@ def test_弾がどこにも書いていなければ_どちらにも入れない(
         assert verdict.exclusion_reason == "ambiguous_series"
 
 
-def test_番号が書いてあれば弾が無くても採用される():
+def test_番号だけでは弾が無ければ確定しない():
+    """ambiguousカードでは、番号の一致だけでは弾を確定させない。
+
+    番号の書き間違いを見抜けないため（下の実例テスト参照）。番号の頭
+    （A02など）から弾を割り出すのも、番号自体と同じ数字が根拠なので同様。
+    「n弾」の文字が別に書いてあるときだけ確定する。
+    """
     verdict = judge(TANJIRO_2, "鬼滅の刃 日輪バトルスラッシュ A02-001 竈門炭治郎 UR", ambiguous=True)
+    assert not verdict.is_adopted
+    assert verdict.exclusion_reason == "ambiguous_series"
+
+
+def test_番号と弾の両方が書いてあれば確定する():
+    verdict = judge(
+        TANJIRO_2, "鬼滅の刃 日輪バトルスラッシュ 2弾 A02-001 竈門炭治郎 UR", ambiguous=True
+    )
     assert verdict.is_adopted
+    assert verdict.details["card_id_match"] is True
+
+
+def test_番号を弾違いで書き間違えた出品は確定しない():
+    """1弾パラレル竈門炭治郎（A01-002）に、番号を書き間違えた2弾の出品が
+    混入した実例（2026-09-19）。出品者の書いた番号自体が信用できないため、
+    番号だけが一致していても、その弾だと確定してはいけない。
+    """
+    tanjiro_parallel_1 = FakeCard("A01-002", "竈門炭治郎", "UR", "1弾", is_parallel=True)
+    verdict = judge(
+        tanjiro_parallel_1,
+        "鬼滅の刃 日輪バトルスラッシュ A01-002 竈門炭治郎 UR パラレル",
+        ambiguous=True,
+    )
+    assert not verdict.is_adopted
+    assert verdict.exclusion_reason == "ambiguous_series"
 
 
 def test_紛らわしくないカードは今までどおり():
