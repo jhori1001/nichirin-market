@@ -287,3 +287,57 @@ def test_フィギュアではないと書いてあれば落とさない():
         "鬼滅の刃 日輪バトルスラッシュ 竈門禰豆子 R カード（フィギュアではありません）",
     )
     assert verdict.is_adopted
+
+
+# ---------------------------------------------------------------- 技名で弾を見分ける
+#
+# 2弾の炭治郎パラレルは「ヒノカミ神楽 碧羅の天」、1弾は「水の呼吸 拾ノ型 生生流転」。
+# 実際に出ているタイトルをそのまま使う。
+
+PAR1 = FakeCard("A01-002", "竈門炭治郎", "UR", "1弾", is_parallel=True)
+PAR2 = FakeCard("A02-002", "竈門炭治郎", "UR", "2弾", is_parallel=True)
+
+
+def test_技名だけ書いてある2弾の出品は_2弾のパラレルに入る():
+    title = "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル ヒノカミ神楽 碧羅の天"
+    verdict = judge(PAR2, title, ambiguous=True)
+    assert verdict.is_adopted, verdict.details
+    assert verdict.details["signature"] == "own"
+
+
+def test_同じ出品は_1弾のパラレルには入らない():
+    title = "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル ヒノカミ神楽 碧羅の天"
+    verdict = judge(PAR1, title, ambiguous=True)
+    assert not verdict.is_adopted
+    assert verdict.exclusion_reason == "other_series"
+
+
+def test_技名が碧羅の天だけでも同じ():
+    title = "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル 碧羅の天"
+    assert judge(PAR2, title, ambiguous=True).is_adopted
+    assert not judge(PAR1, title, ambiguous=True).is_adopted
+
+
+def test_1弾の技名が書いてあれば_1弾のパラレルに入る():
+    title = "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル 水の呼吸 拾ノ型 生生流転"
+    assert judge(PAR1, title, ambiguous=True).is_adopted
+    assert not judge(PAR2, title, ambiguous=True).is_adopted
+
+
+def test_技名も弾も書いていなければ_どちらにも入れない():
+    title = "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル"
+    for card in (PAR1, PAR2):
+        assert not judge(card, title, ambiguous=True).is_adopted
+
+
+def test_番号を書き間違えていても_技名が2弾なら1弾には入らない():
+    """A01-002 と書いてあるが、技名は2弾（番号の書き間違い）。"""
+    title = "鬼滅の刃 日輪バトルスラッシュ A01-002 竈門炭治郎 UR パラレル ヒノカミ神楽 碧羅の天"
+    assert not judge(PAR1, title, ambiguous=True).is_adopted
+
+
+def test_技名の手がかりが無いカードは今までどおり():
+    """RENGOKU_2 は組に入っていない。技名が書いてあっても何も変わらない。"""
+    title = "鬼滅の刃 日輪バトルスラッシュ 煉獄杏寿郎 UR パラレル 碧羅の天"
+    verdict = judge(RENGOKU_2, title)
+    assert verdict.details["signature"] is None

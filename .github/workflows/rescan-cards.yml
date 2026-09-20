@@ -1,0 +1,54 @@
+name: 指定カードだけ再走査
+
+# 指定したカードだけ Yahoo!フリマを検索し直し、相場を計算し直す手動ワークフロー。
+# 判定ルールを変えたあと、影響するカードだけ新しいルールで拾い直したいときに使う。
+# 日次更新（約40分）を丸ごと流さずに済むので、GitHub の無料枠を節約できる。
+#
+# 検索は指定したカードぶんだけ（1枚あたり数秒〜十数秒）。
+# 相場の計算は全カードぶんなので、10分ほどかかる。
+
+on:
+  workflow_dispatch:
+    inputs:
+      cards:
+        description: "カード番号（カンマ区切り 例: A01-002,A02-002）"
+        required: true
+        default: "A01-002,A02-002"
+
+jobs:
+  rescan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+      CRAWLER_USER_AGENT: ${{ secrets.CRAWLER_UA }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 指定カードを検索し直す
+        env:
+          CARDS: ${{ inputs.cards }}
+        run: |
+          args=""
+          for c in $(echo "$CARDS" | tr ',' ' '); do args="$args --card $c"; done
+          python -m app.jobs.track_yahoo_flea --scan-only --no-compute $args
+
+      - name: 相場を計算し直す
+        run: python -m app.jobs.recompute_prices

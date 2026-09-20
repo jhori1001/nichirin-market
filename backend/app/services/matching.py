@@ -18,7 +18,7 @@ import dataclasses
 from collections.abc import Iterable
 from typing import Any
 
-from app.services import normalize
+from app.services import card_signatures, normalize
 
 DEFAULT_WEIGHTS: dict[str, int] = {
     "card_id": 60,
@@ -150,6 +150,10 @@ class CardCriteria:
     # 同じ名前・レアリティ・パラレル区分のカードが、他の弾にもあるか。
     # True のときは、名前とレアリティが揃っただけでは1枚に決められない。
     ambiguous: bool = False
+    # このカードに刷られた必殺技の名前と、弾ちがいの同じカードの技名
+    # （card_signatures 参照）。タイトルに書いてあれば弾の裏付けになる
+    signatures: tuple[str, ...] = ()
+    other_signatures: tuple[str, ...] = ()
 
     @classmethod
     def from_card(
@@ -159,6 +163,9 @@ class CardCriteria:
         ambiguous: bool = False,
     ) -> "CardCriteria":
         own = normalize.compact(card.name or "")
+        own_signatures, other_signatures = card_signatures.for_card(
+            normalize.canonical_card_id(card.card_id)
+        )
         return cls(
             card_id=normalize.canonical_card_id(card.card_id),
             name=card.name,
@@ -170,6 +177,8 @@ class CardCriteria:
             ),
             series=getattr(card, "series", None),
             ambiguous=ambiguous,
+            signatures=own_signatures,
+            other_signatures=other_signatures,
         )
 
 
@@ -274,6 +283,24 @@ def evaluate(
     explicit_series = normalize.extract_explicit_series(haystack)
     details["explicit_series"] = sorted(explicit_series)
     explicit_series_match = bool(criteria.series and criteria.series in explicit_series)
+
+    # 必殺技の名前。弾ごとに別物なので、「n弾」と書いていなくても弾を決められる。
+    # 出品者は絵柄を説明するつもりで技名を入れることが多い。
+    # このカードの技名だけが書いてあれば「n弾」と書いてあるのと同じに扱い、
+    # 弾ちがいの同じカードの技名が書いてあれば、このカードではない。
+    own_move = any(p in haystack for p in criteria.signatures)
+    other_move = any(p in haystack for p in criteria.other_signatures)
+    details["signature"] = "own" if own_move and not other_move else (
+        "other" if other_move and not own_move else None
+    )
+    if own_move and not other_move:
+        explicit_series_match = True
+    wrong_move = other_move and not own_move
+
+    if wrong_move and not (not series_match and criteria.series and len(found_series) == 1):
+        # 別の弾の技名が書いてある（弾の文字では判定できていない場合）
+        score += weight["other_series"]
+        reasons.append("other_series")
 
     if not series_match and criteria.series and len(found_series) == 1:
         # 弾が1つだけ書いてあって、それがこのカードの弾ではない。
