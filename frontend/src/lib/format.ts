@@ -43,12 +43,16 @@ export const EXCLUSION_LABEL: Record<string, string> = {
   complete: "コンプリート",
   deck: "デッキ・おまけ",
   promo: "ロケテスト・プロモ",
+  goods: "カード以外の商品",
   other_card: "別カード混在",
+  other_series: "別の弾",
   other_names: "複数キャラまとめ",
+  ambiguous_series: "弾が決められない",
   parallel_mismatch: "パラレル区分ちがい",
   rarity_mismatch: "レアリティちがい",
   low_score: "スコア不足",
   parallel_suspect: "パラレルの疑い",
+  normal_suspect: "通常版の疑い",
 };
 
 export function exclusionLabel(reason: string | null): string {

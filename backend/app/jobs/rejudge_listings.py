@@ -40,11 +40,13 @@ def main() -> None:
         # 他のカード名は全カードぶんを渡す（複数枚売りの判定に使う）
         all_names = tuple({c.name for c in cards.values() if c.name})
 
-        # パラレルの相場は、付け直しで変わる前の採用状況から出す（途中で揺れないように）
-        parallel_refs = sibling_price.parallel_references(db, "yahoo_flea")
-        for pk, ref in sorted(parallel_refs.items()):
+        # 対になるカードの相場は、付け直しで変わる前の採用状況から出す
+        # （途中で揺れないように）
+        sibling_refs = sibling_price.sibling_references(db, "yahoo_flea")
+        for pk, ref in sorted(sibling_refs.items()):
             logger.info(
-                "  パラレルの相場 %s: 販売中 %s円 / 売れた %s円",
+                "  対になる%sの相場 %s: 販売中 %s円 / 売れた %s円",
+                "パラレル" if ref.sibling_is_parallel else "通常版",
                 cards[pk].card_id if pk in cards else pk,
                 ref.asking,
                 ref.sold,
@@ -103,7 +105,7 @@ def main() -> None:
             verdict = sibling_price.apply(
                 verdict,
                 listing.price,
-                parallel_refs.get(listing.card_pk),
+                sibling_refs.get(listing.card_pk),
                 sold=listing.listing_status == "sold",
             )
             if (
@@ -118,10 +120,14 @@ def main() -> None:
                 to_excluded += 1
                 key = verdict.exclusion_reason or "low_score"
                 reasons[key] = reasons.get(key, 0) + 1
-                if key == sibling_price.REASON and len(flipped_out) < 60:
+                if (
+                    key in (sibling_price.REASON, sibling_price.NORMAL_REASON)
+                    and len(flipped_out) < 60
+                ):
+                    side = "パラレル" if key == sibling_price.REASON else "通常版"
                     flipped_out.append(
                         f"{card.card_id} {listing.listing_status} {listing.price}円 "
-                        f"(パラレル相場 {verdict.details.get('parallel_reference')}円) "
+                        f"({side}相場 {verdict.details.get('sibling_reference')}円) "
                         f"{(listing.title or '')[:60]}"
                     )
             elif not listing.is_adopted and verdict.is_adopted:

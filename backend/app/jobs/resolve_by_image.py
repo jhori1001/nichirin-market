@@ -105,7 +105,7 @@ def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, in
     cards = list(db.execute(select(Card).where(Card.is_active.is_(True))).scalars())
     by_pk = {c.id: c for c in cards}
     all_names = tuple({c.name for c in cards if c.name})
-    parallel_refs = sibling_price.parallel_references(db, "yahoo_flea")
+    sibling_refs = sibling_price.sibling_references(db, "yahoo_flea")
     rivals = _rivals(cards)
     prints = _card_prints(db)
     logger.info("紛らわしいカード %d枚 / 画像を出せたカード %d枚", len(rivals), len(prints))
@@ -191,7 +191,7 @@ def run(db: Session, limit: int, apply: bool, min_margin: float) -> dict[str, in
             judged = sibling_price.apply(
                 judged,
                 listing.price,
-                parallel_refs.get(winner.id),
+                sibling_refs.get(winner.id),
                 sold=listing.listing_status == "sold",
             )
 

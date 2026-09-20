@@ -325,7 +325,7 @@ def scan_card(
     source_code: str = SaleSource.YAHOO_FLEA,
     mint_grades: tuple[str, ...] | None = None,
     other_names: tuple[str, ...] | None = None,
-    parallel_reference: sibling_price.Reference | None = None,
+    sibling_reference: sibling_price.Reference | None = None,
     ambiguous: bool = False,
 ) -> ScanResult:
     result = ScanResult(cards_processed=1)
@@ -384,7 +384,7 @@ def scan_card(
         )
         # パラレルなのに「パラレル」と書いていない出品を、値段で見分ける
         verdict = sibling_price.apply(
-            verdict, listing.price, parallel_reference, sold=listing.is_sold
+            verdict, listing.price, sibling_reference, sold=listing.is_sold
         )
         entries.append((listing, verdict))
         if verdict.is_adopted:
@@ -432,8 +432,8 @@ def scan_all(
     all_names = tuple(
         {c.name for c in trackable_cards(db) if c.name}
     )
-    # 通常版カード → 対になるパラレルの相場。走査の最初に1回だけ出す
-    parallel_refs = sibling_price.parallel_references(db, source_code, now)
+    # カード → 対になるもう一方（通常版⇄パラレル）の相場。走査の最初に1回だけ出す
+    sibling_refs = sibling_price.sibling_references(db, source_code, now)
 
     # 弾の取り違えが起きるカード。今日の出品は日付で助けられないので、
     # ここに載っているカードは「番号か弾が書いてある出品」だけを採る
@@ -457,7 +457,7 @@ def scan_all(
             source_code=source_code,
             mint_grades=mint_grades,
             other_names=all_names,
-            parallel_reference=parallel_refs.get(card.id),
+            sibling_reference=sibling_refs.get(card.id),
             ambiguous=is_ambiguous(cutoffs, card.id, now),
         )
         total.merge(card_result)
