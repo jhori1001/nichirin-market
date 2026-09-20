@@ -985,3 +985,36 @@ jobs:
           print()
           print("決め手の内訳:", counts)
           PY
+
+      - name: 技名「碧羅の天」が書いてある出品の振り分け
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          from app.services import normalize
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select c.card_id, c.rarity, c.is_parallel par, l.is_adopted,
+                         l.exclusion_reason why, l.listing_status st, l.price, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where l.title like '%碧羅%' or l.title like '%ヒノカミ%'
+                   order by c.card_id, l.price
+              """)).all()
+          print(f"技名が書いてある出品: {len(rows)}件")
+          by = {}
+          for r in rows:
+              t = normalize.normalize_for_search(r.title)
+              ids = sorted(normalize.extract_card_ids(t))
+              ser = sorted(normalize.extract_explicit_series(t))
+              key = (r.card_id, "採用" if r.is_adopted else f"除外({r.why})")
+              by.setdefault(key, []).append((r, ids, ser))
+          for (cid, state), items in sorted(by.items()):
+              prices = sorted(i[0].price for i in items)
+              print(f"\n■ {cid} {state}  {len(items)}件  {prices[0]}〜{prices[-1]}円")
+              for r, ids, ser in items[:6]:
+                  print(f"   {r.rarity}{'★' if r.par else ''} {r.st:<9}{r.price:>7}円 番号{ids} 弾{ser} {r.title[:50]}")
+          PY
