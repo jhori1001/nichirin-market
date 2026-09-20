@@ -160,7 +160,7 @@ def main() -> None:
         for line in flipped_in:
             logger.info("  除外→採用の例: %s", line)
         for line in flipped_out:
-            logger.info("  パラレルの疑いで除外: %s", line)
+            logger.info("  対になるカードの値段で除外: %s", line)
 
         if args.dry_run:
             db.rollback()
