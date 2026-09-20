@@ -4,6 +4,7 @@
 
 設計の全文とリスク分析は **[docs/00_design.md](docs/00_design.md)** を参照してください。
 まだ手を付けていないことは **[docs/03_todo.md](docs/03_todo.md)** にまとめてあります。
+いつ何を変えたかは **[docs/04_changelog.md](docs/04_changelog.md)** に残しています（変更したら必ず追記する）。
 
 現在の実装状況: **Phase 4（Web画面）まで完了 ／ Yahoo!フリマの自動追跡が稼働中**
 
