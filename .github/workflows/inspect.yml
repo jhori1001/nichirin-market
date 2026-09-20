@@ -1018,3 +1018,33 @@ jobs:
               for r, ids, ser in items[:6]:
                   print(f"   {r.rarity}{'★' if r.par else ''} {r.st:<9}{r.price:>7}円 番号{ids} 弾{ser} {r.title[:50]}")
           PY
+
+      - name: 技名「碧羅の天」の出品が、いつ出たか
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select to_char(l.first_seen_at at time zone 'Asia/Tokyo','MM/DD') d,
+                         c.card_id, l.listing_status st, l.price,
+                         (l.title like '%第二弾%' or l.title like '%第2弾%' or l.title like '%2弾%') as says2
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where (l.title like '%碧羅%')
+                     and c.is_parallel and c.name like '%炭治郎%'
+                   order by l.first_seen_at
+              """)).all()
+          print("出た日 / 今の持ち主 / 状態 / 値段 / 「2弾」と書いてある")
+          for r in rows:
+              print(f"  {r.d} {r.card_id} {r.st:<9}{r.price:>7}円  2弾表記={'あり' if r.says2 else 'なし'}")
+          # 2弾の発売(09/17)より前に出ていたものがあるか
+          before = [r for r in rows if r.d < "09/17"]
+          print(f"\n発売前(09/17より前)に出ていた: {len(before)}件 / 全{len(rows)}件")
+          if before:
+              prices = sorted(r.price for r in before)
+              print(f"  その値段: {prices[0]}〜{prices[-1]}円")
+          PY
