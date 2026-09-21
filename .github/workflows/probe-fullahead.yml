@@ -1,0 +1,38 @@
+name: フルアヘッドの価格を読んで数える（試験）
+
+# フルアヘッド（pt-fullahead.com）の日輪バトルスラッシュの販売一覧を、4ページだけ
+# 5秒あけて読み、「相場の無いカードを何枚埋められるか」と、
+# 「フリマ相場と比べて妥当な値段か」を数える手動ワークフロー。
+#
+# 読み取りだけ。DBには何も書かない。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 読んで数える
+        run: python -m app.jobs.probe_fullahead
