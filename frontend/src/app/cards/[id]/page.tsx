@@ -253,8 +253,7 @@ export default async function CardDetailPage({
             <div className={`price-hero ${hasPrice ? "" : "no-data"}`}>{hasPrice ? yen(shownPrice) : "データ無"}</div>
             {current?.display_date ? (
               <div className="price-asof">
-                {dayLabel(current.display_date)}時点の相場です。今日は出品も取引も足りず、
-                新しい相場を出せていません。
+                {dayLabel(current.display_date)}時点の相場（本日は出品・取引が不足）
               </div>
             ) : null}
 
@@ -317,14 +316,14 @@ export default async function CardDetailPage({
 
             {bySold ? (
               <div className="stat-note" style={{ marginTop: 10 }}>
-                販売中の出品が3件に満たないため、売れた価格の平均を出しています。
+                販売中の出品が3件未満のため、売れた価格の平均を表示
               </div>
             ) : null}
             {!hasPrice ? (
               <div className="stat-note" style={{ marginTop: 10 }}>
                 {current?.asking_count
-                  ? `いま ${current.asking_count} 件が出品中です。相場は3件以上そろってから出します。`
-                  : "この状態の出品は、いま見つかっていません。"}
+                  ? `出品中 ${current.asking_count}件（相場の表示は3件以上から）`
+                  : "この状態の出品、現在なし"}
               </div>
             ) : null}
 
