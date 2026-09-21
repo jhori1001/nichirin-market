@@ -1111,3 +1111,41 @@ jobs:
               now = cx.execute(text("select (now() at time zone 'Asia/Tokyo')::timestamp t, (timezone('Asia/Tokyo', now())::date) d")).first()
               print(f"\n  いま(JST) {now.t}  / 画面が見る下限の日付: {now.d - __import__('datetime').timedelta(days=1)} 以降")
           PY
+
+      - name: 出品日（openTime）が取れているかと、古い出品の割合
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          from app.collectors.yahoo_flea import YahooFleaCollector
+
+          # 1) 検索結果に出品日時が入っているか（検索1回だけ）
+          c = YahooFleaCollector()
+          try:
+              res = c.search("竈門炭治郎 日輪バトルスラッシュ UR")
+              got = [x for x in res.listings if x.open_date]
+              print(f"検索結果 {len(res.listings)}件のうち、出品日時が取れた {len(got)}件")
+              for x in res.listings[:6]:
+                  print(f"   {x.status:<8} {x.price:>6}円 出品 {x.open_date} {x.title[:36]}")
+          finally:
+              c.close()
+
+          # 2) 採用中の「販売中」の出品が、初めて見た日から何日経っているか
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select case when first_seen_at >= now() - interval '7 days' then '1_7日以内に初めて見た'
+                              when first_seen_at >= now() - interval '14 days' then '2_8〜14日前に初めて見た'
+                              else '3_15日以上前に初めて見た' end as age,
+                         count(*) n, round(avg(price)) avg_price, min(price) lo, max(price) hi
+                    from sale_listings
+                   where is_adopted and listing_status='open'
+                   group by 1 order by 1
+              """)).all()
+              print("\n採用中の販売中の出品（初めて見た日で見る。追跡開始は 09/07）")
+              for r in rows:
+                  print(f"   {r.age:<22} {r.n:>4}件  平均{r.avg_price}円  {r.lo}〜{r.hi}円")
+          PY
