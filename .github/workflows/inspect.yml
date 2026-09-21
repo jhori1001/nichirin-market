@@ -39,6 +39,43 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: 無料枠の使用状況（Neonの容量）
+        # Neon Free プランの上限は 0.5GB（ストレージ）。読むだけで書き込みはしない。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          FREE_LIMIT_GB = 0.5
+
+          with eng.connect() as cx:
+              total_bytes = cx.execute(
+                  text("select pg_database_size(current_database())")
+              ).scalar_one()
+              total_gb = total_bytes / (1024**3)
+
+              print(f"DB全体: {total_bytes:,} bytes （{total_gb:.3f} GB）")
+              print(f"Neon無料枠（0.5GB）に対して: {total_gb / FREE_LIMIT_GB * 100:.1f}%")
+              print()
+
+              rows = cx.execute(text("""
+                  select relname,
+                         pg_total_relation_size(c.oid) as bytes
+                    from pg_class c
+                    join pg_namespace n on n.oid = c.relnamespace
+                   where n.nspname = 'public' and c.relkind = 'r'
+                   order by bytes desc
+                   limit 15
+              """)).all()
+
+              print("テーブルごとの内訳（インデックス込み、大きい順）")
+              for r in rows:
+                  mb = r.bytes / (1024**2)
+                  print(f"  {r.relname:<24} {mb:>10.2f} MB")
+          PY
+
       - name: 販売中と成約の突き合わせ
         # 1つ落ちても、残りの調査は続ける
         continue-on-error: true
