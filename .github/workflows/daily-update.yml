@@ -112,6 +112,13 @@ jobs:
       - name: 相場を計算する
         run: python -m app.jobs.recompute_prices
 
+      # カードショップの販売価格（フルアヘッド）。相場が出せないカードに
+      # 「ショップ参考価格」として出すための別の表（shop_prices）に入れる。
+      # ここが失敗しても、フリマの相場には関係しないので全体は止めない。
+      - name: ショップの販売価格を取る
+        continue-on-error: true
+        run: python -m app.jobs.fetch_shop_prices
+
       - name: 結果を表示
         if: always()
         run: |

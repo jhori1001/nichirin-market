@@ -1,0 +1,37 @@
+name: ショップの販売価格を取る
+
+# フルアヘッドの販売一覧を4ページ読んで、shop_prices に保存する手動ワークフロー。
+# 毎晩の日次更新にも同じ処理が入っている。試すとき・入れ直したいときに使う。
+#
+# 4ページだけ・5秒間隔。相手サイトの一覧を読むだけで、フリマの相場には触らない。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 取る
+        run: python -m app.jobs.fetch_shop_prices

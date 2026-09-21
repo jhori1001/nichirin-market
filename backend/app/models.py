@@ -428,3 +428,32 @@ class CardImage(Base):
         CheckConstraint("side in ('front', 'back')", name="ck_card_images_side"),
         CheckConstraint("variant in ('thumb', 'large')", name="ck_card_images_variant"),
     )
+
+
+class ShopPrice(Base):
+    """カードショップの販売価格（0017）。
+
+    フリマの相場が出せないカードに「ショップ参考価格」として出す。
+    フリマ相場とは別の物差し（店の定価）なので、daily_prices には混ぜない。
+    在庫が無い日は行を作らない。画面は最新の日付の行だけを見る。
+    """
+
+    __tablename__ = "shop_prices"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    card_pk: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("cards.id", ondelete="CASCADE"), nullable=False
+    )
+    shop: Mapped[str] = mapped_column(String(32), nullable=False)
+    date: Mapped[dt.date] = mapped_column(Date, nullable=False)
+    price: Mapped[int] = mapped_column(Integer, nullable=False)
+    stock: Mapped[int | None] = mapped_column(Integer)
+    url: Mapped[str | None] = mapped_column(Text)
+    fetched_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("card_pk", "shop", "date", name="uq_shop_prices_card_shop_date"),
+        Index("ix_shop_prices_date", "date"),
+    )
