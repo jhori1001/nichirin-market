@@ -1089,3 +1089,25 @@ jobs:
                   for x in rows:
                       print(f"   {x.st:<9}{x.price:>7}円 {x.sc:>3}点 {x.title[:56]}")
           PY
+
+      - name: ショップ価格（shop_prices）の中身
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select shop, date, count(*) n, min(price) lo, max(price) hi,
+                         max(fetched_at at time zone 'Asia/Tokyo') fetched
+                    from shop_prices group by shop, date order by date desc limit 8
+              """)).all()
+              print("店 / 日付 / 件数 / 最安 / 最高 / 取得時刻(JST)")
+              for r in rows:
+                  print(f"  {r.shop} {r.date} {r.n:>4}件 {r.lo:>6}〜{r.hi:<6} {r.fetched}")
+              now = cx.execute(text("select (now() at time zone 'Asia/Tokyo')::timestamp t, (timezone('Asia/Tokyo', now())::date) d")).first()
+              print(f"\n  いま(JST) {now.t}  / 画面が見る下限の日付: {now.d - __import__('datetime').timedelta(days=1)} 以降")
+          PY
