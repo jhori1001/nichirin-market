@@ -457,3 +457,29 @@ class ShopPrice(Base):
         UniqueConstraint("card_pk", "shop", "date", name="uq_shop_prices_card_shop_date"),
         Index("ix_shop_prices_date", "date"),
     )
+
+
+class ShopFetchLog(Base):
+    """ショップの価格を取った日ごとの記録（0018）。
+
+    shop_prices は在庫のあるカードの行だけなので、行が無い日が
+    「在庫が無かった」のか「取得に失敗した」のかを、これで区別する。
+    complete が true の日に行が無ければ、その日は在庫が無かった。
+    将来ショップ価格をグラフにするとき、線を途切れさせる理由を決めるために使う。
+    """
+
+    __tablename__ = "shop_fetch_logs"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    shop: Mapped[str] = mapped_column(String(32), nullable=False)
+    date: Mapped[dt.date] = mapped_column(Date, nullable=False)
+    complete: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    in_stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    fetched_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("shop", "date", name="uq_shop_fetch_logs_shop_date"),
+    )
