@@ -205,6 +205,23 @@ def _excluded_count(
     return db.execute(_grade_filter(stmt, grade)).scalar_one()
 
 
+# 販売中の平均・最安値・出品数に数える、出品からの日数の上限。
+#
+# 売れ残りの出品は、強気の値付けのまま1〜2か月放置されがちで、
+# いまの相場より高い（実例: 通常UR 竈門炭治郎で、2か月前からの 6,500円・5,990円 が
+# 平均を持ち上げていた。同じカードの最近の出品は 900〜1,500円）。
+# 売れた・取り下げた出品には当てない（実際の取引だから）。
+# 出品日が取れない出品は外さない（日付が無いだけで消えないように）。
+MAX_LISTING_AGE_DAYS = 30
+
+
+def _fresh(now: dt.datetime | None = None):
+    """「出品から30日以内、または出品日が不明」の条件。"""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    cutoff = now - dt.timedelta(days=MAX_LISTING_AGE_DAYS)
+    return or_(SaleListing.listed_at.is_(None), SaleListing.listed_at >= cutoff)
+
+
 def _asking_stats(
     db: Session, card_pk: int, source_code: str, grade: str = conditions.GRADE_ALL
 ) -> tuple[int | None, int]:
@@ -216,6 +233,7 @@ def _asking_stats(
             SaleListing.source == source_code,
             SaleListing.listing_status == ListingStatus.OPEN,
             SaleListing.is_adopted.is_(True),
+            _fresh(),
         )
     )
     row = db.execute(_grade_filter(stmt, grade)).one()
@@ -236,6 +254,7 @@ def _asking_prices(
             SaleListing.source == source_code,
             SaleListing.listing_status == ListingStatus.OPEN,
             SaleListing.is_adopted.is_(True),
+            _fresh(),
         )
         .order_by(nulls_last(SaleListing.first_seen_at.desc()))
     )

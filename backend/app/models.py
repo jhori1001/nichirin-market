@@ -205,6 +205,9 @@ class SaleListing(Base):
         String(16), nullable=False, default=ListingStatus.UNKNOWN
     )
     raw_status: Mapped[str | None] = mapped_column(String(32))
+    # 出品日時（検索結果の openTime）。販売中の平均から、売れ残りの古い出品を外すのに使う。
+    # 0019 より前に見つけた出品は、次の走査で入る（backfill_listed_at で埋めてもよい）
+    listed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))

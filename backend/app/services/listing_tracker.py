@@ -230,6 +230,8 @@ def _bulk_upsert_open_listings(
             # （backfill_sold_dates が商品ページの更新日で上書きする）。
             "sold_at_confirmed": False,
             "image_url": listing.thumbnail_url,
+            # 出品日時。販売中の平均から、売れ残りの古い出品を外すのに使う
+            "listed_at": listing.open_date,
             "item_condition": listing.condition,
             "condition_grade": conditions.classify(listing.condition, mint_grades),
             "match_score": verdict.score,
@@ -266,6 +268,8 @@ def _bulk_upsert_open_listings(
             "item_condition": stmt.excluded.item_condition,
             "condition_grade": stmt.excluded.condition_grade,
             "raw_status": stmt.excluded.raw_status,
+            # 出品日時は、値が取れたときだけ更新する（取れなかった日に消さない）
+            "listed_at": func.coalesce(stmt.excluded.listed_at, SaleListing.listed_at),
             "last_seen_at": stmt.excluded.last_seen_at,
             "collected_at": stmt.excluded.collected_at,
             # カードとの紐づけと判定結果は、スコアが上回ったときだけ差し替える

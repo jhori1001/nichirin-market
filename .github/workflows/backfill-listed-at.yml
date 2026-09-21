@@ -1,0 +1,55 @@
+name: 出品日を保存済みの出品に入れる
+
+# 0019 で出品日時（listed_at）を足す前に保存した、販売中の出品に出品日を入れる。
+# そのうえで相場を計算し直す（1〜2か月前からの売れ残りを、販売中の平均から外すため）。
+#
+# 検索は、出品日の無い販売中の出品を持つカードごとに、いつもの走査と同じ検索を
+# 数ページだけ。新しい出品は作らない。
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "数えるだけで保存しない"
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CRAWLER_USER_AGENT: ${{ secrets.CRAWLER_UA }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 出品日を入れる
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m app.jobs.backfill_listed_at --dry-run
+          else
+            python -m app.jobs.backfill_listed_at
+          fi
+
+      - name: 相場を計算し直す
+        if: ${{ inputs.dry_run == false }}
+        run: python -m app.jobs.recompute_prices
