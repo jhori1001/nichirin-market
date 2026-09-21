@@ -931,7 +931,7 @@ jobs:
           import os
           from sqlalchemy import create_engine, text
           from app.config import settings
-          from app.services import normalize, listing_tracker
+          from app.services import card_signatures, normalize, listing_tracker
 
           card_id = os.environ["CARD_ID"].strip()
           eng = create_engine(settings.database_url)
@@ -973,6 +973,8 @@ jobs:
                   how = "番号"
               elif card.series in series:
                   how = "弾"
+              elif any(p in title for p in card_signatures.for_card(own)[0]):
+                  how = "技名"
               elif cutoff not in (None, "対象外") and r.first_seen_at < cutoff:
                   how = "発売前"
               elif cutoff == "対象外":
