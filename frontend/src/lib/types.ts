@@ -41,6 +41,8 @@ export type ShopPrice = {
   price: number;
   /** 表示用の店名 */
   shop: string;
+  /** 店のロゴ画像（public 以下のパス）。無ければ null */
+  logo: string | null;
   /** 店の商品ページ */
   url: string | null;
   stock: number | null;

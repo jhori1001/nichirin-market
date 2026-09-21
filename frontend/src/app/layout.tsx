@@ -64,7 +64,6 @@ export const viewport: Viewport = {
  *  ホームへは左上のロゴから戻れるので、ボタンは置かない */
 const NAV: { href: string; label: string; hideOnPhone?: boolean }[] = [
   { href: "/cards", label: "カード" },
-  { href: "/admin", label: "管理", hideOnPhone: true },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

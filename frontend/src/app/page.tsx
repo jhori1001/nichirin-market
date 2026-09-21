@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchBatches, fetchCards, fetchMasterStatus, fetchMiniHistories } from "@/lib/api";
+import { fetchBatches, fetchCards, fetchMiniHistories } from "@/lib/api";
 import { dateLabel } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -30,10 +30,9 @@ const BATCH_STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
-  const [cardsRes, masterRes, batchRes] = await Promise.all([
+  const [cardsRes, batchRes] = await Promise.all([
     // タイルに7日・30日の変動を出すので long_term を付ける（クエリが2本増える）
     fetchCards({ per_page: 200, sort: "card_id", long_term: true }),
-    fetchMasterStatus(1),
     // 「最終更新」は毎日の追跡の結果を出す。手で流した別の処理まで拾うと、
     // それが失敗しただけでホームが「失敗」になってしまう
     fetchBatches(1, "track_yahoo_flea"),
@@ -88,7 +87,6 @@ export default async function DashboardPage() {
     30,
   );
 
-  const master = masterRes.data;
   const lastBatch = batchRes.data?.[0] ?? null;
   const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
 
@@ -108,16 +106,6 @@ export default async function DashboardPage() {
       parallels={parallels}
       overall={overall}
       histories={historyRes.data ?? {}}
-      notice={
-        master && master.complete < master.total ? (
-          <div className="notice" style={{ marginTop: 16 }}>
-            <h3>
-              カードマスタが未整備です（{master.complete}/{master.total}）
-            </h3>
-            <Link href="/admin">管理画面で確認する</Link>
-          </div>
-        ) : null
-      }
     />
   );
 }

@@ -321,6 +321,8 @@ export default async function CardDetailPage({
               フリマの相場・順位・グラフ・値上がり率には混ぜない */}
           {card.shop_price ? (
             <div className="shop-ref">
+              {/* ロゴは金額の右。枠の高さは変えない（文字の3行ぶんに収まる大きさ） */}
+              <div className="shop-ref-body">
               <div className="shop-ref-label">ショップ参考価格</div>
               <div className="shop-ref-price">{yen(card.shop_price.price)}</div>
               <div className="shop-ref-note">
@@ -335,6 +337,27 @@ export default async function CardDetailPage({
                   </>
                 ) : null}
               </div>
+              </div>
+
+              {card.shop_price.logo ? (
+                card.shop_price.url ? (
+                  <a
+                    className="shop-ref-logo"
+                    href={card.shop_price.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    aria-label={`${card.shop_price.shop}の商品ページ`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={card.shop_price.logo} alt={card.shop_price.shop} width={48} height={48} />
+                  </a>
+                ) : (
+                  <span className="shop-ref-logo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={card.shop_price.logo} alt={card.shop_price.shop} width={48} height={48} />
+                  </span>
+                )
+              ) : null}
             </div>
           ) : null}
         </div>

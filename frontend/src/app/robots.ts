@@ -16,8 +16,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // 管理画面は中身を見せる意味がないので載せない
-        disallow: ["/admin", "/mylist"],
+        // マイリストは端末ごとの中身なので、検索には載せない
+        disallow: ["/mylist"],
       },
     ],
     sitemap: `${SITE.url}/sitemap.xml`,

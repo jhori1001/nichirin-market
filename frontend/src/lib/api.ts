@@ -87,7 +87,9 @@ async function attempt<T>(what: string, run: () => Promise<T | null>): Promise<A
     return { ok: true, data, error: null };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    return { ok: false, data: null, error: `${what}を取得できません\n${message}` };
+    // 中身は画面に出さない（ErrorBox は説明文だけ）。Vercel の Logs で見られる
+    console.error(`[api] ${what}を取得できません: ${message}`);
+    return { ok: false, data: null, error: `${what}を取得できません` };
   }
 }
 

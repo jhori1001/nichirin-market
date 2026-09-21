@@ -311,13 +311,41 @@ main {
   font-size: 12.5px;
 }
 
-/* 詳細ページの、ショップ参考価格のかたまり */
+/* 詳細ページの、ショップ参考価格のかたまり。
+   左に文字、右に店のロゴ。ロゴは文字3行ぶんの高さに収まる大きさなので、
+   枠の高さは変わらない */
 .shop-ref {
   margin-top: 10px;
   padding: 10px 12px;
   border: 1px dashed var(--border-strong);
   border-radius: 10px;
   background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shop-ref-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.shop-ref-logo {
+  flex: 0 0 auto;
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+  /* ロゴの黄色い地が、灰色の枠から浮かないよう、薄い縁を付ける */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.shop-ref-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .shop-ref-label {

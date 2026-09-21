@@ -183,6 +183,13 @@ async function recentPrices(cardIds: number[]): Promise<PriceMap> {
 const SHOP_LABEL: Record<string, string> = { fullahead: "フルアヘッド" };
 
 /**
+ * 店のロゴ（public/shops/ に置く）。
+ * 店の商標なので、表示してよいと店から返事をもらうまでは限定公開の中だけで使う。
+ * 外すときは、この行を消すだけでよい（画面は店名の文字だけになる）。
+ */
+const SHOP_LOGO: Record<string, string> = { fullahead: "/shops/fullahead.png" };
+
+/**
  * カードショップの販売価格（最新の取得日のぶんだけ）。
  *
  * 取れなかった日は行を作らない（backend/app/jobs/fetch_shop_prices.py）ので、
@@ -220,6 +227,7 @@ async function shopPrices(cardIds: number[]): Promise<Map<number, ShopPrice>> {
     out.set(r.card_pk, {
       price: r.price,
       shop: SHOP_LABEL[r.shop] ?? r.shop,
+      logo: SHOP_LOGO[r.shop] ?? null,
       url: r.url,
       stock: r.stock,
       date: r.date,
