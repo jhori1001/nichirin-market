@@ -257,10 +257,10 @@ export default async function CardDetailPage({
               </div>
             ) : null}
 
-            {/* フリマの相場が出せないカードだけ、ショップの販売価格を参考に出す。
-                相場ではない（店の定価）ので、店名と在庫を添える。
-                フリマの相場がある日は出さない（別の物差しを並べると紛らわしい） */}
-            {!hasPrice && card.shop_price ? (
+            {/* ショップの販売価格を、参考として別枠で出す（全カード）。
+                相場ではない（店の定価）ので、店名と在庫と店へのリンクを添える。
+                フリマの相場・順位・グラフ・値上がり率には混ぜない */}
+            {card.shop_price ? (
               <div className="shop-ref">
                 <div className="shop-ref-label">ショップ参考価格</div>
                 <div className="shop-ref-price">{yen(card.shop_price.price)}</div>
