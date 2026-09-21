@@ -19,11 +19,14 @@ export const metadata: Metadata = {
 const RANK_SIZE = 5;
 const CHANGE_RANK_SIZE = 5;
 
+// ホームの「更新状態」。毎日の更新が動いていれば Active。
+// 一部の取得に失敗しても、更新自体は動いていて数字も出ているので Active のまま。
+// 更新そのものが失敗したときだけ、動いていないと分かる表示にする。
 const BATCH_STATUS_LABEL: Record<string, string> = {
-  success: "成功",
-  partial: "一部失敗",
-  failed: "失敗",
-  running: "実行中",
+  success: "Active",
+  partial: "Active",
+  running: "Active",
+  failed: "停止中",
 };
 
 export default async function DashboardPage() {
@@ -95,9 +98,9 @@ export default async function DashboardPage() {
       totalAsking={totalAsking}
       pricedCount={withPrice.length}
       batchLabel={
-        lastBatch ? (BATCH_STATUS_LABEL[lastBatch.status] ?? lastBatch.status) : "未実行"
+        lastBatch ? (BATCH_STATUS_LABEL[lastBatch.status] ?? "確認中") : "未実行"
       }
-      batchDate={lastBatch ? dateLabel(lastBatch.started_at) : "最終更新"}
+      batchDate={lastBatch ? dateLabel(lastBatch.started_at) : ""}
       topBattle={topBattle}
       topSupport={topSupport}
       gainers={gainers}

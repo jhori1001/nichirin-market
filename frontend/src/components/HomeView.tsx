@@ -263,8 +263,11 @@ export function HomeView({
             <div className="hero-stat-label">相場が付いた枚数</div>
           </div>
           <div className="hero-stat">
-            <div className="hero-stat-value small">{batchLabel}</div>
-            <div className="hero-stat-label">{batchDate}</div>
+            {/* 最終更新の日時は、枠の見た目はそのまま、触れたときに出す */}
+            <div className="hero-stat-value small" title={batchDate ? `最終更新 ${batchDate}` : undefined}>
+              {batchLabel}
+            </div>
+            <div className="hero-stat-label">更新状態</div>
           </div>
         </div>
       </section>
