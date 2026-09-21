@@ -58,6 +58,12 @@ function CardTile({ card }: { card: CardSummary }) {
             <span className="card-price-label">{gradeLabel}</span>
             {yen(price)}
           </div>
+        ) : card.shop_price ? (
+          // フリマの相場が無いカードだけ。相場ではなく店の定価なので、控えめに店名を添える
+          <div className="card-price shop">
+            <span className="card-price-label">{card.shop_price.shop}</span>
+            {yen(card.shop_price.price)}
+          </div>
         ) : (
           <div className="card-price none">データ無</div>
         )}

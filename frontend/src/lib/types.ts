@@ -36,6 +36,18 @@ export type ConditionPrice = {
   change_30d_ratio: number | null;
 };
 
+/** カードショップの販売価格。フリマの相場が無いカードに「ショップ参考価格」として出す */
+export type ShopPrice = {
+  price: number;
+  /** 表示用の店名 */
+  shop: string;
+  /** 店の商品ページ */
+  url: string | null;
+  stock: number | null;
+  /** 取得した日 */
+  date: string;
+};
+
 export type CardSummary = {
   id: number;
   konami_image_key: string;
@@ -75,6 +87,9 @@ export type CardSummary = {
   diff_label: string;
 
   conditions: ConditionPrice[];
+
+  /** ショップ参考価格。値があっても、画面に出すのは display_price が無いときだけ */
+  shop_price: ShopPrice | null;
 };
 
 export type CardListResponse = {

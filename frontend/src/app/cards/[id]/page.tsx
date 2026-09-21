@@ -258,6 +258,28 @@ export default async function CardDetailPage({
               </div>
             ) : null}
 
+            {/* フリマの相場が出せないカードだけ、ショップの販売価格を参考に出す。
+                相場ではない（店の定価）ので、店名と在庫を添える。
+                フリマの相場がある日は出さない（別の物差しを並べると紛らわしい） */}
+            {!hasPrice && card.shop_price ? (
+              <div className="shop-ref">
+                <div className="shop-ref-label">ショップ参考価格</div>
+                <div className="shop-ref-price">{yen(card.shop_price.price)}</div>
+                <div className="shop-ref-note">
+                  {card.shop_price.shop}の販売価格
+                  {card.shop_price.stock !== null ? `（在庫${card.shop_price.stock}）` : ""}
+                  {card.shop_price.url ? (
+                    <>
+                      {" "}
+                      <a href={card.shop_price.url} target="_blank" rel="noopener noreferrer nofollow">
+                        店で見る ↗
+                      </a>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
             <div style={{ marginTop: 8 }} className="chip-row">
               {hasPrice && current ? (
                 <DiffCell

@@ -17,6 +17,7 @@ import type {
   MasterStatus,
   PriceHistoryResponse,
   PricePoint,
+  ShopPrice,
   SaleListingOut,
   SalesResponse,
 } from "@/lib/types";
@@ -176,6 +177,55 @@ async function recentPrices(cardIds: number[]): Promise<PriceMap> {
     [cardIds, RECENT_PRICE_DAYS],
   );
   return groupByCardAndGrade(rows);
+}
+
+/** 店名の表示。shop_prices.shop の値から引く */
+const SHOP_LABEL: Record<string, string> = { fullahead: "フルアヘッド" };
+
+/**
+ * カードショップの販売価格（最新の取得日のぶんだけ）。
+ *
+ * 取れなかった日は行を作らない（backend/app/jobs/fetch_shop_prices.py）ので、
+ * 「店ごとの最新の日付」の行だけを見れば、古い値段が残ることはない。
+ * 在庫が無いカードも行が無い。取得が2日以上止まっていれば、何も出さない。
+ */
+async function shopPrices(cardIds: number[]): Promise<Map<number, ShopPrice>> {
+  const out = new Map<number, ShopPrice>();
+  if (cardIds.length === 0) return out;
+
+  const rows = await query<{
+    card_pk: number;
+    shop: string;
+    price: number;
+    stock: number | null;
+    url: string | null;
+    date: string;
+  }>(
+    `
+    with newest as (
+      select shop, max(date) as d from shop_prices group by shop
+    )
+    select p.card_pk, p.shop, p.price, p.stock, p.url, p.date::text as date
+      from shop_prices p
+      join newest n on n.shop = p.shop and n.d = p.date
+     where p.card_pk = any($1::int[])
+       and p.date >= (timezone('Asia/Tokyo', now())::date - 1)
+     order by p.price
+    `,
+    [cardIds],
+  );
+  // 店が増えたときは、いちばん安い店を出す（order by price の先頭）
+  for (const r of rows) {
+    if (out.has(r.card_pk)) continue;
+    out.set(r.card_pk, {
+      price: r.price,
+      shop: SHOP_LABEL[r.shop] ?? r.shop,
+      url: r.url,
+      stock: r.stock,
+      date: r.date,
+    });
+  }
+  return out;
 }
 
 /**
@@ -398,6 +448,8 @@ function toSummary(
     diff_label: overall?.diff_label ?? "",
 
     conditions,
+    // ショップ参考価格は summarize() が別に取って上書きする。ここは空を返す
+    shop_price: null,
   };
 }
 
@@ -412,16 +464,19 @@ async function summarize(
   withLongTermChange = false,
 ): Promise<CardSummary[]> {
   const ids = cards.map((c) => c.id);
-  const [latest, prev, at7, at30, recent] = await Promise.all([
+  const [latest, prev, at7, at30, recent, shop] = await Promise.all([
     latestPrices(ids),
     pricesAtOffset(ids, 1),
     withLongTermChange ? pricesAtOffset(ids, 7) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
     withLongTermChange ? pricesAtOffset(ids, 30) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
     recentPrices(ids),
+    // 表がまだ無い・読めないときも、相場の表示を止めない
+    shopPrices(ids).catch(() => new Map<number, ShopPrice>()),
   ]);
-  return cards.map((c) =>
-    toSummary(c, latest.get(c.id), prev.get(c.id), at7.get(c.id), at30.get(c.id), recent.get(c.id)),
-  );
+  return cards.map((c) => ({
+    ...toSummary(c, latest.get(c.id), prev.get(c.id), at7.get(c.id), at30.get(c.id), recent.get(c.id)),
+    shop_price: shop.get(c.id) ?? null,
+  }));
 }
 
 // ---------------------------------------------------------------- 一覧

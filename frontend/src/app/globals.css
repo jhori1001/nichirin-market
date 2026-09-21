@@ -303,6 +303,49 @@ main {
   font-size: 11.5px;
 }
 
+/* ショップ参考価格。相場ではないので、金額は灰色の細めの字にして、
+   フリマの相場（赤みのある太字）と見分けがつくようにする */
+.card-price.shop {
+  color: var(--text-dim);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+/* 詳細ページの、ショップ参考価格のかたまり */
+.shop-ref {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.shop-ref-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-faint);
+}
+
+.shop-ref-price {
+  margin-top: 2px;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.shop-ref-note {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+.shop-ref-note a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .card-price-label {
   font-size: 10px;
   color: var(--text-faint);
