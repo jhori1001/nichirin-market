@@ -88,6 +88,54 @@ function first(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
+/**
+ * ショップの販売価格の枠。相場ではなく店の定価なので、店名・在庫・店へのリンクを添える。
+ * フリマの相場・順位・グラフ・値上がり率には混ぜない。
+ *
+ * 置き場所は2つ。同じ中身を2回描いて、CSS でどちらか一方だけを見せる。
+ *   aside … PC幅（820px以上）。価格パネルの右端。パネルの高さは変えない
+ *   below … それより狭いとき。グラフのすぐ下。パネルが狭くて並べると崩れるため
+ */
+function ShopRef({
+  shop,
+  variant,
+}: {
+  shop: NonNullable<CardSummary["shop_price"]>;
+  variant: "aside" | "below";
+}) {
+  const logo = shop.logo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="shop-ref-logo" src={shop.logo} alt="" width={36} height={36} />
+  ) : null;
+  return (
+    <div className={`shop-ref shop-ref-${variant}`}>
+      <div className="shop-ref-info">
+        <div className="shop-ref-head">
+          {logo}
+          <span className="shop-ref-label">ショップ参考価格</span>
+        </div>
+        <div className="shop-ref-price">{yen(shop.price)}</div>
+        <div className="shop-ref-note">
+          {shop.shop}の販売価格
+          {shop.stock !== null ? `（在庫${shop.stock}）` : ""}
+        </div>
+      </div>
+      {shop.url ? (
+        <a
+          className="shop-ref-btn"
+          href={shop.url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          aria-label={`${shop.shop}の商品ページを開く`}
+        >
+          店で見る
+          <span aria-hidden="true"> ↗</span>
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 export default async function CardDetailPage({
   params,
   searchParams,
@@ -247,7 +295,8 @@ export default async function CardDetailPage({
           {/* 状態の切り替え。美品と傷ありで相場は別に集計している */}
           <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
 
-          <div className="panel">
+          <div className={`panel ${card.shop_price ? "has-shop" : ""}`}>
+            <div className="price-main">
             {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
             <div className="stat-label">{basisLabel(current?.display_basis)}</div>
             <div className={`price-hero ${hasPrice ? "" : "no-data"}`}>{hasPrice ? yen(shownPrice) : "データ無"}</div>
@@ -304,7 +353,10 @@ export default async function CardDetailPage({
                   : "この状態の出品、現在なし"}
               </div>
             ) : null}
+            </div>
 
+            {/* PC幅だけ、パネルの右端に置く（狭いときは CSS で隠れ、グラフの下に出る） */}
+            {card.shop_price ? <ShopRef shop={card.shop_price} variant="aside" /> : null}
           </div>
 
         </div>
@@ -314,52 +366,8 @@ export default async function CardDetailPage({
         <div className="detail-chart">
           <PriceSection points={points} initialRange={range} error={pricesRes.error} />
 
-          {/* ショップの販売価格を、参考として別枠で出す（全カード）。
-              価格パネルの中には入れない。パネルが伸びて、絵とボタンの並びが崩れるため。
-              グラフのすぐ下に置いて、上の配置は変えない。
-              相場ではない（店の定価）ので、店名と在庫と店へのリンクを添える。
-              フリマの相場・順位・グラフ・値上がり率には混ぜない */}
-          {card.shop_price ? (
-            <div className="shop-ref">
-              {/* ロゴは金額の右。枠の高さは変えない（文字の3行ぶんに収まる大きさ） */}
-              <div className="shop-ref-body">
-              <div className="shop-ref-label">ショップ参考価格</div>
-              <div className="shop-ref-price">{yen(card.shop_price.price)}</div>
-              <div className="shop-ref-note">
-                {card.shop_price.shop}の販売価格
-                {card.shop_price.stock !== null ? `（在庫${card.shop_price.stock}）` : ""}
-                {card.shop_price.url ? (
-                  <>
-                    {" "}
-                    <a href={card.shop_price.url} target="_blank" rel="noopener noreferrer nofollow">
-                      店で見る ↗
-                    </a>
-                  </>
-                ) : null}
-              </div>
-              </div>
-
-              {card.shop_price.logo ? (
-                card.shop_price.url ? (
-                  <a
-                    className="shop-ref-logo"
-                    href={card.shop_price.url}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    aria-label={`${card.shop_price.shop}の商品ページ`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={card.shop_price.logo} alt={card.shop_price.shop} width={48} height={48} />
-                  </a>
-                ) : (
-                  <span className="shop-ref-logo">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={card.shop_price.logo} alt={card.shop_price.shop} width={48} height={48} />
-                  </span>
-                )
-              ) : null}
-            </div>
-          ) : null}
+          {/* PC幅ではパネルの右端に出す（下の aside）。狭い画面では、パネルの外・グラフのすぐ下 */}
+          {card.shop_price ? <ShopRef shop={card.shop_price} variant="below" /> : null}
         </div>
       </div>
 

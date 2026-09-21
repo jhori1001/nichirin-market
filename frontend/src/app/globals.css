@@ -311,67 +311,131 @@ main {
   font-size: 12.5px;
 }
 
-/* 詳細ページの、ショップ参考価格のかたまり。
-   左に文字、右に店のロゴ。ロゴは文字3行ぶんの高さに収まる大きさなので、
-   枠の高さは変わらない */
+/* ---------------- ショップ参考価格（詳細ページ） ----------------
+   相場ではなく店の定価。フリマの相場（赤い大きい字）と混ざらないよう、
+   灰色の落ち着いた枠にして、店の黄色は「店で見る」ボタンとロゴだけに使う。
+
+   置き場所は2つ（同じ中身を2回描き、CSSで一方だけ見せる）。
+     aside … PC幅（820px以上）。価格パネルの右端
+     below … それより狭いとき。グラフのすぐ下 */
 .shop-ref {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border: 1px dashed var(--border-strong);
-  border-radius: 10px;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--surface-2);
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 
-.shop-ref-body {
-  flex: 1 1 auto;
-  min-width: 0;
+.shop-ref-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .shop-ref-logo {
   flex: 0 0 auto;
-  display: block;
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  overflow: hidden;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   /* ロゴの黄色い地が、灰色の枠から浮かないよう、薄い縁を付ける */
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
-}
-
-.shop-ref-logo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.07);
 }
 
 .shop-ref-label {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
-  color: var(--text-faint);
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
 }
 
 .shop-ref-price {
-  margin-top: 2px;
-  font-size: 22px;
+  margin-top: 6px;
+  font-size: 26px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
+  line-height: 1.1;
+  color: var(--text);
 }
 
 .shop-ref-note {
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 11px;
   color: var(--text-faint);
   line-height: 1.5;
 }
 
-.shop-ref-note a {
-  color: var(--accent);
-  font-weight: 700;
+/* 「店で見る」。店のロゴの黄色に合わせる。サイトの赤（買いに行くボタン）とは別の色にして、
+   「店のページへ行く」ボタンだと一目で分かるようにする */
+.shop-ref-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #ffe92e;
+  color: #2b2600;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.shop-ref-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .shop-ref-btn:hover {
+    background: #ffdf00;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-ref-btn {
+    transition: none;
+  }
+}
+
+/* 狭い画面: グラフの下。左に金額、右に「店で見る」を並べて、背を低く保つ */
+.shop-ref-below {
+  margin-top: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.shop-ref-below .shop-ref-btn {
+  align-self: center;
+}
+
+/* PC幅: パネルの右端。パネルを2列にして、左は今までの中身、右がこの枠。
+   パネルの高さは、左の中身のほうが高いので変わらない */
+.shop-ref-aside {
+  display: none;
+}
+
+@media (min-width: 820px) {
+  .panel.has-shop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    column-gap: 18px;
+    align-items: start;
+  }
+
+  .shop-ref-aside {
+    display: grid;
+    margin-top: 2px;
+  }
+
+  .shop-ref-below {
+    display: none;
+  }
 }
 
 .card-price-label {
