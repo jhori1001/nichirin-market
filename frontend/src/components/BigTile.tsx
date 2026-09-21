@@ -75,7 +75,7 @@ export function BigTile({
 
         <div className="panel big-tile-panel">
           <div className="stat-label">{basisLabel(card.display_basis)}</div>
-          <div className="price-hero">{hasPrice ? yen(card.display_price) : "—"}</div>
+          <div className={`price-hero ${hasPrice ? "" : "no-data"}`}>{hasPrice ? yen(card.display_price) : "データ無"}</div>
           {card.display_date ? (
             <div className="price-asof">{dayLabel(card.display_date)}時点</div>
           ) : null}

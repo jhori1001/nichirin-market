@@ -250,7 +250,7 @@ export default async function CardDetailPage({
           <div className="panel">
             {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
             <div className="stat-label">{basisLabel(current?.display_basis)}</div>
-            <div className="price-hero">{hasPrice ? yen(shownPrice) : "—"}</div>
+            <div className={`price-hero ${hasPrice ? "" : "no-data"}`}>{hasPrice ? yen(shownPrice) : "データ無"}</div>
             {current?.display_date ? (
               <div className="price-asof">
                 {dayLabel(current.display_date)}時点の相場です。今日は出品も取引も足りず、

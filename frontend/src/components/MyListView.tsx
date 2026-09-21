@@ -115,10 +115,10 @@ export function MyListView({ cards }: { cards: CardSummary[] }) {
 
               <div className="mylist-row-money">
                 <span className="mylist-unit">
-                  1枚 {row.price !== null ? yen(row.price) : "相場なし"}
+                  1枚 {row.price !== null ? yen(row.price) : "データ無"}
                 </span>
                 <span className="mylist-subtotal">
-                  {row.subtotal !== null ? yen(row.subtotal) : "—"}
+                  {row.subtotal !== null ? yen(row.subtotal) : "データ無"}
                 </span>
               </div>
 

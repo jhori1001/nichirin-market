@@ -59,7 +59,7 @@ function CardTile({ card }: { card: CardSummary }) {
             {yen(price)}
           </div>
         ) : (
-          <div className="card-price none">—</div>
+          <div className="card-price none">データ無</div>
         )}
       </div>
     </Link>

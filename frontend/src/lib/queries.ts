@@ -154,6 +154,12 @@ const RECENT_PRICE_DAYS = 14;
  * それだけで一覧から消えると、サポートカードのように15枚中2枚しか
  * 出てこなくなる。直近2週間で最後に出た相場を、日付を添えて見せる。
  * その日に実際に出した数字なので、作り物にはならない。
+ *
+ * ただし拾うのは「実際に売れた価格の平均」だけ。販売中の平均は拾わない。
+ * 売れていない希望価格は、その日の出品者の強気な値付けで大きくぶれる
+ * （珠世 SR は売れる値段が約500円なのに、売れずに取り下げられた高値が
+ * 並んだ日の平均 1,600円 が、出品0件のまま古い日付つきで出ていた）。
+ * 売れた価格も無ければ、「データ無」にする。
  */
 async function recentPrices(cardIds: number[]): Promise<PriceMap> {
   if (cardIds.length === 0) return new Map();
@@ -163,7 +169,7 @@ async function recentPrices(cardIds: number[]): Promise<PriceMap> {
     select distinct on (card_pk, condition_grade) *
       from daily_prices
      where card_pk = any($1::int[])
-       and (average_asking_price is not null or average_price is not null)
+       and average_price is not null
        and date >= (timezone('Asia/Tokyo', now())::date - $2::int)
      order by card_pk, condition_grade, date desc
     `,
@@ -293,11 +299,11 @@ function conditionPrice(
   // 今日は相場が出せなかったカード。直近2週間で最後に出た相場を、日付つきで見せる。
   // 増減はそこで止まっているので出さない（古い数字との比較は誤解のもと）。
   if (item.display_price === null && recent) {
-    const recentBasis = basisOf(recent);
-    const value = valueOf(recent, recentBasis);
+    // 直近の相場は売れた価格だけ（recentPrices 参照）。販売中の平均は使わない
+    const value = valueOf(recent, "sold");
     if (value !== null) {
       item.display_price = value;
-      item.display_basis = recentBasis;
+      item.display_basis = "sold";
       item.display_date = recent.date;
       return item;
     }
