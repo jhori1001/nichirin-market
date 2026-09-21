@@ -1050,3 +1050,42 @@ jobs:
               prices = sorted(r.price for r in before)
               print(f"  その値段: {prices[0]}〜{prices[-1]}円")
           PY
+
+      - name: サポートカードの金額と、高い出品
+        # 1つ落ちても、残りの調査は続ける
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              cards = cx.execute(text("""
+                  with newest as (select max(date) d from daily_prices)
+                  select c.id, c.card_id, c.name, c.rarity,
+                         p.average_asking_price ask, p.average_price sold_avg,
+                         p.asking_count n_ask, p.sample_count n_sold
+                    from cards c
+                    left join daily_prices p on p.card_pk=c.id and p.source='yahoo_flea'
+                         and p.condition_grade='all' and p.date=(select d from newest)
+                   where c.card_type='support' and c.is_active
+                   order by coalesce(p.average_asking_price, p.average_price) desc nulls last
+              """)).all()
+              print("番号     名前              R   販売中平均(件)  取引平均(件)")
+              for r in cards:
+                  print(f"{r.card_id} {(r.name or '')[:9]:<10} {r.rarity or '?':<3} "
+                        f"{str(r.ask or '—'):>8}({r.n_ask or 0:>2}) {str(r.sold_avg or '—'):>8}({r.n_sold or 0:>2})")
+              print()
+              print("── 上位の高い出品（採用中）")
+              for r in cards[:6]:
+                  rows = cx.execute(text("""
+                      select listing_status st, price, match_score sc, title
+                        from sale_listings
+                       where card_pk=:pk and is_adopted
+                       order by price desc limit 4
+                  """), {"pk": r.id}).all()
+                  print(f"\n■ {r.card_id} {r.name} {r.rarity}")
+                  for x in rows:
+                      print(f"   {x.st:<9}{x.price:>7}円 {x.sc:>3}点 {x.title[:56]}")
+          PY
