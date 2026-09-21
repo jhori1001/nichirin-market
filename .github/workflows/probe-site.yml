@@ -1,4 +1,4 @@
-name: 駿河屋に通れるか1回だけ確かめる
+name: 相手サイトに通れるか1回だけ確かめる
 
 # 毎日の処理が動く GitHub のサーバーから、駿河屋の商品ページ（robots.txt が許可している
 # /product/ ）が普通に開けるかを、1回だけ確かめる手動ワークフロー。
@@ -9,21 +9,30 @@ name: 駿河屋に通れるか1回だけ確かめる
 
 on:
   workflow_dispatch:
+    inputs:
+      url:
+        description: "確かめるURL（robots.txt が許可しているページだけ）"
+        required: true
+        default: "https://www.suruga-ya.jp/product/detail/GU792678"
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 商品ページを1回だけ取得
+      - name: 1回だけ取得
+        env:
+          URL: ${{ inputs.url }}
         run: |
           UA="kadosoba-price-check (+https://kadosoba.com; contact: wanc0968@gmail.com)"
           curl -s -m 30 -A "$UA" -o /tmp/p.html \
             -w "http=%{http_code} bytes=%{size_download}\n" \
-            "https://www.suruga-ya.jp/product/detail/GU792678"
+            "$URL"
           echo "--- 先頭 ---"
           head -c 300 /tmp/p.html | tr -d '\n'; echo
           echo "--- 弾かれた印 ---"
           grep -o -i "just a moment\|attention required\|access denied\|cf-chl" /tmp/p.html | head -2 || true
           echo "--- タイトル ---"
           grep -o '<title>[^<]*' /tmp/p.html | head -1 || true
+          echo "--- カード番号つきの行の数 ---"
+          grep -o 'A0[12]-[0-9]\{3\}' /tmp/p.html | sort -u | wc -l
