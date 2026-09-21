@@ -5,6 +5,11 @@
 //
 // 環境変数 BASIC_AUTH_USER / BASIC_AUTH_PASSWORD で設定する。
 //
+// 見せたい相手（お店の人など）が出たときのために、もう1組だけ「ゲスト」を持てる。
+// BASIC_AUTH_GUEST_USER / BASIC_AUTH_GUEST_PASSWORD の両方を入れたときだけ有効。
+// あなた自身のIDとパスワードは変えずに、ゲストの分だけ足したり消したりできる。
+// ゲストは管理画面（/admin）には入れない。運営の記録が載っているため。
+//
 // Vercel 上では、この2つが設定されていなければ素通しではなく拒否する。
 // 素通しにすると、設定を忘れた環境（Preview デプロイなど）が
 // 誰でも見られる状態で公開されてしまうため。
@@ -20,6 +25,13 @@ function safeEqual(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+/** 管理画面（/admin とその下）。ゲストは入れない。 */
+function isAdminPath(pathname: string): boolean {
+  // 大文字小文字や末尾のスラッシュ、二重スラッシュで抜けられないよう、正規化してから見る
+  const p = pathname.toLowerCase().replace(/\/+/g, "/");
+  return p === "/admin" || p.startsWith("/admin/");
 }
 
 function unauthorized(): NextResponse {
@@ -66,6 +78,19 @@ export function middleware(request: NextRequest) {
   const givenPassword = decoded.slice(separator + 1);
 
   if (safeEqual(givenUser, user) && safeEqual(givenPassword, password)) return pass();
+
+  // ゲスト。管理画面以外だけ。両方の環境変数が入っているときだけ効く
+  const guestUser = process.env.BASIC_AUTH_GUEST_USER;
+  const guestPassword = process.env.BASIC_AUTH_GUEST_PASSWORD;
+  if (
+    guestUser &&
+    guestPassword &&
+    safeEqual(givenUser, guestUser) &&
+    safeEqual(givenPassword, guestPassword) &&
+    !isAdminPath(request.nextUrl.pathname)
+  ) {
+    return pass();
+  }
   return unauthorized();
 }
 
