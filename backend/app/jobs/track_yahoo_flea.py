@@ -12,6 +12,9 @@
   # 特定カードだけ
   python -m app.jobs.track_yahoo_flea --card A01-001
 
+  # SR・UR だけ巡回する（R・Cは店の参考価格に任せ、巡回時間を減らす）
+  python -m app.jobs.track_yahoo_flea --high-rarity-only
+
 処理の流れ:
   1. カードごとに Yahoo!フリマ を検索し、販売中の出品を記録する（/search 許可パス）
   2. 前回見えていたのに消えた出品を、個別ページで確認する（/item 許可パス）
@@ -48,6 +51,7 @@ def run(
     max_pages: int | None = None,
     batch_size: int | None = None,
     target_date: dt.date | None = None,
+    high_rarity_only: bool = False,
 ) -> dict:
     stats: dict = {
         "source": SaleSource.YAHOO_FLEA,
@@ -73,7 +77,11 @@ def run(
             if scan:
                 with session_scope() as db:
                     scanned = listing_tracker.scan_all(
-                        db, collector, card_ids=card_ids, max_pages=max_pages
+                        db,
+                        collector,
+                        card_ids=card_ids,
+                        max_pages=max_pages,
+                        high_rarity_only=high_rarity_only,
                     )
                 stats["cards_processed"] = scanned.cards_processed
                 stats["listings_found"] = scanned.listings_found
@@ -157,6 +165,11 @@ def main() -> None:
     parser.add_argument("--max-pages", type=int, help="1カードあたりの検索ページ数の上限")
     parser.add_argument("--batch-size", type=int, help="1回に確認する商品ページ数の上限")
     parser.add_argument("--date", help="相場の計算対象日 YYYY-MM-DD（既定: 今日 JST）")
+    parser.add_argument(
+        "--high-rarity-only",
+        action="store_true",
+        help="SR・UR だけを巡回する（R・Cは成約データがほぼ無いため、店の参考価格に任せる）",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -173,6 +186,7 @@ def main() -> None:
         max_pages=args.max_pages,
         batch_size=args.batch_size,
         target_date=dt.date.fromisoformat(args.date) if args.date else None,
+        high_rarity_only=args.high_rarity_only,
     )
     print("---- 結果 ----")
     for key, value in stats.items():

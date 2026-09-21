@@ -37,7 +37,15 @@ def test_出品日が境目以降なら残す():
 
 
 def test_販売中の平均_最安値_出品数の3つが同じ条件を使う():
+    """3つとも、全カードぶんを1回で読む _bulk_asking_rows の結果だけを見る。
+
+    以前は _asking_prices / _asking_stats がそれぞれ独自に _fresh() 付きの
+    クエリを投げていて、条件がずれる余地があった。いまは _bulk_asking_rows が
+    唯一の入り口で、そちらが _fresh() を使っていることだけ確認すればよい。
+    """
     import inspect
 
+    assert "_fresh(" in inspect.getsource(daily_pricing._bulk_asking_rows)
     for fn in (daily_pricing._asking_prices, daily_pricing._asking_stats):
-        assert "_fresh()" in inspect.getsource(fn), fn.__name__
+        params = list(inspect.signature(fn).parameters)
+        assert params[0] == "rows", fn.__name__

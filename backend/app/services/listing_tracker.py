@@ -417,6 +417,7 @@ def scan_all(
     card_ids: list[str] | None = None,
     max_pages: int | None = None,
     source_code: str = SaleSource.YAHOO_FLEA,
+    high_rarity_only: bool = False,
 ) -> ScanResult:
     config = MatchingConfig.from_db(db)
     pages = max_pages or int(settings_store.get_setting(db, "tracking.max_pages", 3))
@@ -449,8 +450,14 @@ def scan_all(
             len(cutoffs),
         )
 
+    cards = trackable_cards(db, card_ids)
+    if high_rarity_only:
+        # R・C は成約データがほとんど無く（60枚中36枚）、店の参考価格に任せる。
+        # 巡回対象を SR・UR だけに絞り、毎日の巡回時間を減らす。
+        cards = [c for c in cards if c.rarity in matching.HIGH_CONFIDENCE_RARITIES]
+
     total = ScanResult()
-    for card in trackable_cards(db, card_ids):
+    for card in cards:
         card_result = scan_card(
             db,
             card,

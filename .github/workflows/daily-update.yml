@@ -101,8 +101,12 @@ jobs:
       - name: 保存済みの出品の判定を付け直す
         run: python -m app.jobs.rejudge_listings
 
+      # R・C は60枚中36枚に成約データが無く、どのみち出品されない。
+      # SR・UR だけ巡回し、R・Cは店の参考価格（ショップ参考価格）に任せる。
+      # フロント側は既に「相場が無ければ店の参考価格」を表示する作りなので、
+      # ここを絞るだけで反映される（フロントには手を入れない）。
       - name: Yahoo!フリマの出品を追跡（相場の計算はあとで）
-        run: python -m app.jobs.track_yahoo_flea --no-compute
+        run: python -m app.jobs.track_yahoo_flea --no-compute --high-rarity-only
 
       # 絵で弾を見分ける処理（resolve_by_image）は止めている。
       # 2026-09-18、1弾パラレルに2弾の出品を2件入れていた。パラレルは箔の
