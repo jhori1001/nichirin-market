@@ -305,28 +305,6 @@ export default async function CardDetailPage({
               </div>
             ) : null}
 
-            {/* ショップの販売価格を、参考として別枠で出す（全カード）。
-                相場ではない（店の定価）ので、店名と在庫と店へのリンクを添える。
-                フリマの相場・順位・グラフ・値上がり率には混ぜない */}
-            {card.shop_price ? (
-              <div className="shop-ref">
-                <div className="shop-ref-label">ショップ参考価格</div>
-                <div className="shop-ref-price">{yen(card.shop_price.price)}</div>
-                <div className="shop-ref-note">
-                  {card.shop_price.shop}の販売価格
-                  {card.shop_price.stock !== null ? `（在庫${card.shop_price.stock}）` : ""}
-                  {card.shop_price.url ? (
-                    <>
-                      {" "}
-                      <a href={card.shop_price.url} target="_blank" rel="noopener noreferrer nofollow">
-                        店で見る ↗
-                      </a>
-                    </>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-
           </div>
 
         </div>
@@ -335,6 +313,30 @@ export default async function CardDetailPage({
             カードとグラフが1画面に収まるようにするため。 */}
         <div className="detail-chart">
           <PriceSection points={points} initialRange={range} error={pricesRes.error} />
+
+          {/* ショップの販売価格を、参考として別枠で出す（全カード）。
+              価格パネルの中には入れない。パネルが伸びて、絵とボタンの並びが崩れるため。
+              グラフのすぐ下に置いて、上の配置は変えない。
+              相場ではない（店の定価）ので、店名と在庫と店へのリンクを添える。
+              フリマの相場・順位・グラフ・値上がり率には混ぜない */}
+          {card.shop_price ? (
+            <div className="shop-ref">
+              <div className="shop-ref-label">ショップ参考価格</div>
+              <div className="shop-ref-price">{yen(card.shop_price.price)}</div>
+              <div className="shop-ref-note">
+                {card.shop_price.shop}の販売価格
+                {card.shop_price.stock !== null ? `（在庫${card.shop_price.stock}）` : ""}
+                {card.shop_price.url ? (
+                  <>
+                    {" "}
+                    <a href={card.shop_price.url} target="_blank" rel="noopener noreferrer nofollow">
+                      店で見る ↗
+                    </a>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
