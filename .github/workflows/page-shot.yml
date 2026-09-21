@@ -145,6 +145,29 @@ jobs:
               const name = `shots/${String(i + 1).padStart(2, "0")}${path.replace(/[^a-z0-9]+/gi, "_")}.png`;
               await page.screenshot({ path: name, fullPage: true });
               console.log("   写真:", name);
+
+              // 詳細ページでは、カードを押して拡大表示にした状態も撮る
+              // （閉じるボタンの位置など、開かないと見えないものを確かめるため）
+              const zoom = await page.$("button.art-open");
+              if (path.startsWith("/cards/") && zoom) {
+                await zoom.click();
+                await page.waitForTimeout(800);
+                const box = await page.evaluate(() => {
+                  const art = document.querySelector(".lightbox-art");
+                  const close = document.querySelector(".lightbox-close");
+                  if (!art || !close) return null;
+                  const a = art.getBoundingClientRect();
+                  const c = close.getBoundingClientRect();
+                  return {
+                    カード: [Math.round(a.left), Math.round(a.top), Math.round(a.right), Math.round(a.bottom)],
+                    "×": [Math.round(c.left), Math.round(c.top), Math.round(c.right), Math.round(c.bottom)],
+                    "×はカードの右上に入っている":
+                      c.right <= a.right + 1 && c.top >= a.top - 1 && c.left > a.left + a.width / 2,
+                  };
+                });
+                console.log("   拡大表示:", JSON.stringify(box));
+                await page.screenshot({ path: name.replace(".png", "_zoom.png") });
+              }
             }
 
             await browser.close();

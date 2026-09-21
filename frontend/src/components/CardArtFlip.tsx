@@ -88,16 +88,6 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
       // 画像の外側を押したら閉じる
       onClick={() => setOpen(false)}
     >
-      <div className="lightbox-head">
-        <button
-          type="button"
-          className="lightbox-close"
-          onClick={() => setOpen(false)}
-          aria-label="閉じる"
-        >
-          ×
-        </button>
-      </div>
 
       {/* カードの外（この枠の余白）を押したら閉じる。
           止めるのは絵の上と、下の切り替えボタンだけ。 */}
@@ -108,6 +98,16 @@ export function CardArtFlip({ card }: { card: FlipCard }) {
             <img src={src} alt={label} decoding="async" />
           ) : null}
           {src ? <Watermark /> : null}
+          {/* 閉じるボタンはカードの右上に重ねる。画面の隅に置くと、
+              カードから遠くて見つけにくかった */}
+          <button
+            type="button"
+            className="lightbox-close"
+            onClick={() => setOpen(false)}
+            aria-label="閉じる"
+          >
+            ×
+          </button>
         </div>
       </div>
 

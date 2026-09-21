@@ -3246,19 +3246,15 @@ th.num {
   background: rgba(12, 12, 16, 0.94);
 }
 
-.lightbox-head {
-  flex: 0 0 auto;
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px 10px;
-  /* 端末の切り欠きに隠れないように */
-  padding-top: max(8px, env(safe-area-inset-top));
-}
-
-/* 暗い背景に薄い丸だと見つけられなかったので、白く塗ってはっきり出す */
+/* 閉じるボタン。カード（.lightbox-art）の右上の角に重ねる。
+   暗い背景でも見つけられるよう、白く塗ってはっきり出す */
 .lightbox-close {
-  width: 40px;
-  height: 40px;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
   border: 0;
   border-radius: 999px;
   background: #fff;
@@ -3276,7 +3272,8 @@ th.num {
   min-height: 0;
   display: flex;
   overflow: auto;
-  padding: 0 10px;
+  /* 上は端末の切り欠きに隠れない余白（以前は閉じるボタンの行が担っていた） */
+  padding: max(10px, env(safe-area-inset-top)) 10px 0;
   /* 端まで行っても後ろのページを動かさない */
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;

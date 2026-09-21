@@ -383,11 +383,6 @@ export function HomeView({
           </div>
         </section>
       ) : null}
-
-      <div className="home-note">
-        取引価格は Yahoo!フリマ の出品を毎日追跡して記録しています。
-        追跡を始めた日より前の履歴は取得できないため、実用的な相場になるまで1〜2週間かかります。
-      </div>
     </>
   );
 }
