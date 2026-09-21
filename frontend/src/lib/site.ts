@@ -20,7 +20,7 @@ export const SITE = {
   gameShort: "バトスラ",
   /** ゲームの公式ページ。運営者情報から案内する */
   officialUrl: "https://p.eagate.573.jp/game/kimetsu/bslash/",
-  owner: "わんころ",
+  owner: "カドソバ",
   /** 問い合わせ先。空のうちは画面に「準備中」と出す */
   email: "wanc0968@gmail.com",
   /**
