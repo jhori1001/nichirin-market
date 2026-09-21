@@ -1,0 +1,29 @@
+name: 駿河屋に通れるか1回だけ確かめる
+
+# 毎日の処理が動く GitHub のサーバーから、駿河屋の商品ページ（robots.txt が許可している
+# /product/ ）が普通に開けるかを、1回だけ確かめる手動ワークフロー。
+#
+# ・名乗りを付ける（連絡先入り）。偽装しない
+# ・取得は1回だけ。保存しない
+# ・403 など弾かれたら、そこで終わり。迂回はしない
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 商品ページを1回だけ取得
+        run: |
+          UA="kadosoba-price-check (+https://kadosoba.com; contact: wanc0968@gmail.com)"
+          curl -s -m 30 -A "$UA" -o /tmp/p.html \
+            -w "http=%{http_code} bytes=%{size_download}\n" \
+            "https://www.suruga-ya.jp/product/detail/GU792678"
+          echo "--- 先頭 ---"
+          head -c 300 /tmp/p.html | tr -d '\n'; echo
+          echo "--- 弾かれた印 ---"
+          grep -o -i "just a moment\|attention required\|access denied\|cf-chl" /tmp/p.html | head -2 || true
+          echo "--- タイトル ---"
+          grep -o '<title>[^<]*' /tmp/p.html | head -1 || true
