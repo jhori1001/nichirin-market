@@ -350,7 +350,7 @@ export default async function CardDetailPage({
               <div className="stat-note" style={{ marginTop: 10 }}>
                 {current?.asking_count
                   ? `出品中 ${current.asking_count}件（相場の表示は3件以上から）`
-                  : "この状態の出品、現在なし"}
+                  : "現在1件も出品されていません"}
               </div>
             ) : null}
             </div>
