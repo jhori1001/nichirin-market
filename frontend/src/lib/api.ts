@@ -48,10 +48,24 @@ const TTL = 3600;
  */
 const dataVersion = perRequest(async (): Promise<string> => {
   try {
+    // フリマの相場（daily_prices）と、ショップの販売価格（shop_prices）の、
+    // どちらが更新されても版が変わるようにする。
+    // 以前は daily_prices だけを見ていたので、ショップ価格を取り込んでも版が変わらず、
+    // 取り込む前の古い保存結果（ショップ価格が入っていない形）が最大1時間使われ続けた。
+    // shop_prices は、表がまだ無い環境でも止まらないよう、別に引いて空なら無視する。
     const rows = await query<{ v: string | null }>(
       "select max(updated_at)::text as v from daily_prices",
     );
-    return rows[0]?.v ?? "none";
+    let shopVersion = "";
+    try {
+      const shop = await query<{ v: string | null }>(
+        "select max(fetched_at)::text as v from shop_prices",
+      );
+      shopVersion = shop[0]?.v ?? "";
+    } catch {
+      // 表が無い・読めないときは、ショップ側の版は無いものとして扱う
+    }
+    return `${rows[0]?.v ?? "none"}|${shopVersion}`;
   } catch {
     // 版が取れなくても表示は止めない。そのときは時間だけで入れ替わる
     return "unknown";
