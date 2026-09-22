@@ -47,3 +47,19 @@ def test_成功の記録は_あとで失敗で消えず_失敗の記録は成功
 def test_モデルの一意制約が_店と日付():
     names = {c.name for c in ShopFetchLog.__table__.constraints if c.name}
     assert "uq_shop_fetch_logs_shop_date" in names
+
+
+def test_パラメータに束縛メソッドが紛れ込んでいない():
+    """ON CONFLICT の set_ で stmt.excluded.items のように書くと、
+
+    ColumnCollection 自身が持つ items() メソッドと名前が衝突し、
+    「items」列ではなく束縛メソッドそのものが値として入ってしまう
+    （実際にこれで本番の保存が毎回失敗し、フルアヘッドのデータが
+    止まっていた。2026-09-22）。.compile() だけでは気づけないため、
+    実際に束縛されるパラメータの値まで見る。
+    """
+    db = _Recorder()
+    job._log_fetch(db, dt.date(2026, 9, 21), complete=True, items=120, in_stock=120)
+    compiled = db.stmts[0].compile(dialect=postgresql.dialect())
+    for key, value in compiled.params.items():
+        assert not callable(value), f"{key} に呼び出し可能なオブジェクトが紛れている: {value!r}"

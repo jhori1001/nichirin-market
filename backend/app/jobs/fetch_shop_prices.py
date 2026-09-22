@@ -48,7 +48,9 @@ def _log_fetch(db, day: dt.date, *, complete: bool, items: int, in_stock: int) -
         constraint="uq_shop_fetch_logs_shop_date",
         set_={
             "complete": ShopFetchLog.complete | stmt.excluded.complete,
-            "items": stmt.excluded.items,
+            # "items" は ColumnCollection 自身が持つメソッド名 items() と衝突するため、
+            # 属性アクセス（.items）だと束縛メソッドが入ってしまう。添字で取る
+            "items": stmt.excluded["items"],
             "in_stock": stmt.excluded.in_stock,
             "fetched_at": dt.datetime.now(dt.timezone.utc),
         },
