@@ -1025,41 +1025,6 @@ jobs:
           print("決め手の内訳:", counts)
           PY
 
-      - name: （一時）指定カードの除外中の出品(ambiguous_series)を見る
-        # series_price の検証用。用が済んだら削除する
-        continue-on-error: true
-        if: inputs.card_id != ''
-        env:
-          CARD_ID: ${{ inputs.card_id }}
-        run: |
-          python - <<'PY'
-          import os
-          from sqlalchemy import create_engine, text
-          from app.config import settings
-
-          card_id = os.environ["CARD_ID"].strip()
-          eng = create_engine(settings.database_url)
-          with eng.connect() as cx:
-              card = cx.execute(text(
-                  "select id, card_id from cards where card_id=:c"
-              ), {"c": card_id}).first()
-              if not card:
-                  print(f"{card_id} は見つかりません"); raise SystemExit(0)
-
-              rows = cx.execute(text("""
-                  select external_id, listing_status st, price, first_seen_at, exclusion_reason, match_score,
-                         title
-                    from sale_listings
-                   where card_pk = :pk and not is_adopted
-                   order by exclusion_reason, first_seen_at desc
-              """), {"pk": card.id}).all()
-
-          print(f"{card_id} 除外中 {len(rows)}件")
-          for r in rows:
-              seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M")
-              print(f"  {r.exclusion_reason or '-':<20} {r.st:<5} {r.price:>7}円 {r.match_score:>4}点 {seen}  {r.title[:58]}")
-          PY
-
       - name: 技名「碧羅の天」が書いてある出品の振り分け
         # 1つ落ちても、残りの調査は続ける
         continue-on-error: true
