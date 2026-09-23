@@ -189,11 +189,18 @@ export function PriceChart({
   // 描く系列がどれも1点しか持っていないなら、線にならないので丸を大きく出す
   const singlePoint = shown.every((key) => pointsOf(key) <= 1);
 
-  // 横軸は、描く線に値が入っている最初の日から最後の日までにする。
+  // 横軸は、いずれかの系列に値が入っている最初の日から最後の日までにする。
   // 「販売中の平均」は 9/7 ごろから記録し始めたので、それより前の日は
   // 行はあっても値が空。行をそのまま並べると、線の無い日が左に
   // 空白として残っていた。途中の抜けはそのまま（線はつないで引く）。
-  const hasValue = (r: Row) => shown.some((key) => r[key] !== null);
+  //
+  // 判定は「いま選んで描いている線（shown）」ではなく「available」（どれか
+  // 1本でも値がある）で見る。販売中の出品が一時的に3件を切ると、主役の
+  // 「販売中の平均」だけが直近の日だけ null になる（3件未満は出さない仕様）。
+  // shown だけで判定すると、その系列が null の直近の日がまるごと右端から
+  // 切り捨てられ、実際はデータがある日なのに「グラフが止まった」ように
+  // 見えていた（1弾パラレル竈門炭治郎 A01-002、2026-09-23）。
+  const hasValue = (r: Row) => available.some((key) => r[key] !== null);
   const firstIndex = rows.findIndex(hasValue);
   const lastIndex = rows.length - 1 - [...rows].reverse().findIndex(hasValue);
   const plotted = firstIndex < 0 ? rows : rows.slice(firstIndex, lastIndex + 1);
