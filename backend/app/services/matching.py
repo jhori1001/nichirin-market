@@ -114,13 +114,17 @@ MULTI_RARITY_THRESHOLD = 3
 HIGH_CONFIDENCE_RARITIES = frozenset({"UR", "SR"})
 
 # 除外理由の優先順位（強い順）。複数該当したときにどれを記録するか。
+#
+# ambiguous_series は「弾さえ分かれば数えられたのに」という状態を表す。
+# まとめ売り・セット・ロケテ等はそれ以前に「この出品自体を数えない」で
+# 決まる話なので、ambiguous_series より優先する。そうしないと、まとめ売りで
+# 弾の手がかりも無い出品が「ambiguous_series」の名目で series_price（弾違いの
+# 値段による見直し）の対象になり、27枚セット1,110円のような出品が1枚ぶんの
+# 値段として紛れ込む（2026-09-23、番号無し救済を実装した際に発覚）。
 REASON_PRIORITY = (
     "other_card",
     "other_series",
     "other_names",
-    # 同じ名前・レアリティ・パラレル区分のカードが他の弾にもあり、
-    # 出品のどこにも弾の手がかりが無いので、どちらか決められない
-    "ambiguous_series",
     "parallel_mismatch",
     "rarity_mismatch",
     "goods",
@@ -129,6 +133,9 @@ REASON_PRIORITY = (
     "set",
     "bulk",
     "deck",
+    # 同じ名前・レアリティ・パラレル区分のカードが他の弾にもあり、
+    # 出品のどこにも弾の手がかりが無いので、どちらか決められない
+    "ambiguous_series",
     "low_score",
 )
 

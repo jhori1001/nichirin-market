@@ -8,6 +8,11 @@
 「販売中の出品が2件しか無く、自分の販売中相場が出せない」→見直しが効かない、
 という直したいはずの症状そのものに足を取られて自己救済できなかった
 （2026-09-23）。販売中と売れたを1本の相場にまとめて直した。
+
+さらに本番投入後、A01-002が今度も1件も救えないことが判明。実際に除外中の
+出品を見たら番号すら書かれていなかった（画像2と同じパターン）。最初は
+リスクを考えて番号無しは対象外にしていたが、ユーザーの「根本を直して」の
+指示で番号無し（identified_without_id止まり）も対象に含めた（2026-09-23）。
 """
 
 from __future__ import annotations
@@ -61,9 +66,15 @@ def test_ちょうど中間は保留のまま():
     assert not verdict.is_adopted
 
 
-def test_番号が無い出品には何もしない():
-    # 番号すら書いていない出品は、値段だけでは弾を決められない
+def test_番号が無い出品も_自分の弾の値段なら確定させる():
+    # 2026-09-23: 番号無しも対象に含めた（実際のA01-002除外分が番号無しだったため）
     verdict = judge(ambiguous_without_number(), 6200)
+    assert verdict.is_adopted
+    assert verdict.exclusion_reason is None
+
+
+def test_番号が無い出品は_相手の弾の値段に近ければ保留のまま():
+    verdict = judge(ambiguous_without_number(), 11000)
     assert not verdict.is_adopted
     assert verdict.exclusion_reason == "ambiguous_series"
 
