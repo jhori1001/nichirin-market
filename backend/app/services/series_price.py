@@ -15,6 +15,14 @@ B6（2026-09-19）で、ambiguousカード（同名・同レア・同パラレ�
 番号すら書いていない出品（identified_without_id 止まり）は対象にしない。
 弾違いの値段の差は、パラレル/通常版ほど大きくないため、番号という裏付けが
 無いまま値段だけで弾を決めるのはリスクが高い。
+
+相場は販売中と売れた価格を分けずに1本にまとめる。sibling_price（パラレル⇄
+通常版）は両者の値段の水準が4〜10倍も違うので分けて比べる必要があったが、
+同じカードの弾違いでは水準差がそこまで無い。分けると、まさにこの直しの
+きっかけになった A01-002（販売中がグラフ止まりで2件しか無い）で「販売中の
+件数が3件に満たない」→自分の相場が出せない→見直しが効かない、という
+直したいはずの症状そのものが足かせになって自己救済できなかった
+（2026-09-23、最初の実装で発覚）。
 """
 
 from __future__ import annotations
@@ -46,12 +54,10 @@ def _pair_key(card: Card) -> tuple:
 
 @dataclasses.dataclass(frozen=True)
 class Reference:
-    """このカードと、弾違いの相手カードの相場（値段の真ん中）。"""
+    """このカードと、弾違いの相手カードの相場（値段の真ん中。販売中と売れたのを合わせた1本）。"""
 
-    own_asking: int | None
-    own_sold: int | None
-    other_asking: int | None
-    other_sold: int | None
+    own: int | None
+    other: int | None
 
 
 def _median(prices: list[int]) -> int | None:
@@ -60,27 +66,21 @@ def _median(prices: list[int]) -> int | None:
     return round(statistics.median(prices))
 
 
-def _prices(db: Session, card_pk: int, source_code: str, now: dt.datetime) -> tuple[list[int], list[int]]:
+def _prices(db: Session, card_pk: int, source_code: str, now: dt.datetime) -> list[int]:
     base = select(SaleListing.price).where(
         SaleListing.card_pk == card_pk,
         SaleListing.source == source_code,
         SaleListing.is_adopted.is_(True),
     )
-    asking = list(
-        db.execute(base.where(SaleListing.listing_status == ListingStatus.OPEN)).scalars().all()
-    )
+    asking = db.execute(base.where(SaleListing.listing_status == ListingStatus.OPEN)).scalars().all()
     since = now - dt.timedelta(days=REFERENCE_DAYS)
-    sold = list(
-        db.execute(
-            base.where(
-                SaleListing.listing_status == ListingStatus.SOLD,
-                SaleListing.sold_at >= since,
-            )
+    sold = db.execute(
+        base.where(
+            SaleListing.listing_status == ListingStatus.SOLD,
+            SaleListing.sold_at >= since,
         )
-        .scalars()
-        .all()
-    )
-    return asking, sold
+    ).scalars().all()
+    return [*asking, *sold]
 
 
 def series_references(
@@ -88,7 +88,7 @@ def series_references(
 ) -> dict[int, Reference]:
     """card_pk → 自分の弾と、弾違いの相手の弾の相場。
 
-    弾違いの相手がいない、または両方とも件数が足りないカードは含めない。
+    弾違いの相手がいない、または自分側の件数が足りないカードは含めない。
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     cards = db.scalars(select(Card)).all()
@@ -105,21 +105,14 @@ def series_references(
             continue
         for card in group:
             others = [other for other in group if other.id != card.id]
-            own_asking, own_sold = _prices(db, card.id, source_code, now)
-            other_asking_all: list[int] = []
-            other_sold_all: list[int] = []
+            own_prices = _prices(db, card.id, source_code, now)
+            other_prices: list[int] = []
             for other in others:
-                a, s = _prices(db, other.id, source_code, now)
-                other_asking_all.extend(a)
-                other_sold_all.extend(s)
-            reference = Reference(
-                own_asking=_median(own_asking),
-                own_sold=_median(own_sold),
-                other_asking=_median(other_asking_all),
-                other_sold=_median(other_sold_all),
-            )
-            if reference.own_asking is not None or reference.own_sold is not None:
-                refs[card.id] = reference
+                other_prices.extend(_prices(db, other.id, source_code, now))
+            own = _median(own_prices)
+            if own is None:
+                continue
+            refs[card.id] = Reference(own=own, other=_median(other_prices))
     return refs
 
 
@@ -127,8 +120,6 @@ def apply(
     verdict: matching.MatchResult,
     price: int | None,
     reference: Reference | None,
-    *,
-    sold: bool,
 ) -> matching.MatchResult:
     """ambiguous_series で保留になった、番号一致の出品だけを値段で見直す。"""
     if verdict.exclusion_reason != REASON or reference is None or price is None:
@@ -136,12 +127,9 @@ def apply(
     if not verdict.details.get("card_id_seen"):
         # 番号すら書いていない出品は、値段だけでは弾を決められない
         return verdict
-
-    own = reference.own_sold if sold else reference.own_asking
-    if own is None:
+    if reference.own is None:
         return verdict
-    other = reference.other_sold if sold else reference.other_asking
-    if other is not None and abs(price - other) <= abs(price - own):
+    if reference.other is not None and abs(price - reference.other) <= abs(price - reference.own):
         # 相手の弾の相場のほうが近いか同じ → 番号の書き間違いを疑い、保留のまま
         return verdict
 
@@ -149,5 +137,9 @@ def apply(
         verdict,
         is_adopted=True,
         exclusion_reason=None,
-        details={**verdict.details, "series_reference": own, "series_reference_other": other},
+        details={
+            **verdict.details,
+            "series_reference": reference.own,
+            "series_reference_other": reference.other,
+        },
     )

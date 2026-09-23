@@ -399,9 +399,7 @@ def scan_card(
             verdict, listing.price, sibling_reference, sold=listing.is_sold
         )
         # 番号は合っているのに弾の文字が無い出品を、対になる弾の値段で見直す
-        verdict = series_price.apply(
-            verdict, listing.price, series_reference, sold=listing.is_sold
-        )
+        verdict = series_price.apply(verdict, listing.price, series_reference)
         entries.append((listing, verdict))
         if verdict.is_adopted:
             result.adopted += 1

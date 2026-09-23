@@ -114,7 +114,6 @@ def main() -> None:
                 verdict,
                 listing.price,
                 series_refs.get(listing.card_pk),
-                sold=listing.listing_status == "sold",
             )
             if (
                 verdict.is_adopted == listing.is_adopted
