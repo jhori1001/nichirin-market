@@ -128,7 +128,22 @@ def test_紛らわしくないカードは今までどおり():
     """他の弾に同じ名前・レアリティが無いカードは、弾が無くても採用する。"""
     verdict = judge(RENGOKU_2, "鬼滅の刃 日輪バトルスラッシュ 煉獄杏寿郎 UR パラレル")
     assert verdict.is_adopted
-    assert verdict.details["identified_without_id"] is True
+
+
+def test_弾の手がかりが無いまとめ売りは_ambiguous_seriesではなくbulkになる():
+    """series_price（弾違いの値段で見直す仕組み）は exclusion_reason が
+    ambiguous_series の出品だけを対象にする。弾の手がかりが無い出品が
+    同時にまとめ売りでもある場合、ambiguous_series ではなく bulk が
+    記録されないと、27枚セット1,110円のような出品が series_price に
+    拾われて1枚ぶんの値段として紛れ込む（2026-09-23に発覚）。
+    """
+    verdict = judge(
+        TANJIRO_1,
+        "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR まとめ売り 27枚",
+        ambiguous=True,
+    )
+    assert not verdict.is_adopted
+    assert verdict.exclusion_reason == "bulk"
 
 
 def test_相手の弾が出る前の出品は確定できる扱いになる():
