@@ -67,7 +67,9 @@ function niceStep(rough: number): number {
  * 半端な数字になって読みにくい。データの範囲に合わせつつ、
  * 目盛りは 50,000 や 500 といったきりのいい数に載せる。
  */
-function niceScale(values: number[]): { domain: [number, number]; ticks: number[] } | undefined {
+export function niceScale(
+  values: number[],
+): { domain: [number, number]; ticks: number[] } | undefined {
   if (values.length === 0) return undefined;
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -85,7 +87,7 @@ function niceScale(values: number[]): { domain: [number, number]; ticks: number[
 }
 
 /** 狭い枠で使う目盛りの書き方。「12,000円」は入らないので「1.2万」にする。 */
-function shortYen(v: number): string {
+export function shortYen(v: number): string {
   if (v >= 10000) {
     const man = v / 10000;
     return `${man >= 10 ? Math.round(man) : man.toFixed(1)}万`;

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchCard, fetchPriceHistory, fetchSales } from "@/lib/api";
+import { fetchCard, fetchPriceHistory, fetchSales, fetchShopPriceHistory } from "@/lib/api";
 import {
   basisLabel,
   CARD_TYPE_LABEL,
@@ -19,6 +19,7 @@ import { isLandscape } from "@/lib/cardImage";
 import { CardArtFlip } from "@/components/CardArtFlip";
 import { DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
+import { ShopPriceChart } from "@/components/ShopPriceChart";
 import { ConditionTabs } from "@/components/ConditionTabs";
 import { SalesTable } from "@/components/SalesTable";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -163,18 +164,22 @@ export default async function CardDetailPage({
   }
   const card = cardRes.data;
 
-  const [pricesRes, salesRes] = await Promise.all([
+  const [pricesRes, salesRes, shopHistoryRes] = await Promise.all([
     // 期間の絞り込みはブラウザ側で行うので、ここでは全期間をまとめて取る。
     // 1カードの履歴は日数ぶんしかなく軽いため、都度サーバーへ行くより速い。
     fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition }),
     // 内訳の表は画面側で絞り込むので、状態を限定せずまとめて取る。
     // 除外したものは持ってこない（何を落としたかが集計のやり方を明かすため）
     fetchSales(id, { include_excluded: false, limit: 200, source: "yahoo_flea" }),
+    // ショップ参考価格の推移（フルアヘッド専用グラフ）。値が無いカードでも
+    // 問い合わせ自体は軽いので、条件を絞らずまとめて取っておく
+    fetchShopPriceHistory(id),
   ]);
 
   const points = pricesRes.data?.points ?? [];
   const latest = points.at(-1) ?? null;
   const sales = salesRes.data;
+  const shopHistory = shopHistoryRes.data?.points ?? [];
 
   const current = pickCondition(card.conditions, condition);
   // 大きく出すのは販売中の平均。出品が3件に満たなければ売れた価格の平均。
@@ -446,6 +451,16 @@ export default async function CardDetailPage({
           </dl>
         </div>
       </div>
+
+      {/* ショップ参考価格の推移。フリマの成約が少ないカード（R・C）ほど
+          店の定価が頼りになるが、いまはまだ日数ぶんしかデータが無いことが多いので
+          詳細を開いた人だけに見せる。shop_prices が積み上がるほど線が伸びる */}
+      {card.shop_price && shopHistory.length > 0 ? (
+        <div className="panel" style={{ marginTop: 12 }}>
+          <div className="stat-label">{card.shop_price.shop}の価格推移</div>
+          <ShopPriceChart points={shopHistory} shopLabel={card.shop_price.shop} />
+        </div>
+      ) : null}
       </details>
 
       <h2 className="section-title">

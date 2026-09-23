@@ -119,6 +119,23 @@ export type PricePoint = {
   surugaya_buy_price: number | null;
 };
 
+/** ショップ参考価格の日ごとの推移（shop_prices。在庫があった日だけ行がある） */
+export type ShopPricePoint = {
+  date: string;
+  price: number;
+  stock: number | null;
+};
+
+export type ShopPriceHistoryResponse = {
+  card_id: string | null;
+  konami_image_key: string;
+  /** shop_prices.shop の値（例: "fullahead"） */
+  shop: string;
+  /** 表示用の店名（例: "フルアヘッド"） */
+  shop_label: string;
+  points: ShopPricePoint[];
+};
+
 export type PriceHistoryResponse = {
   card_id: string | null;
   konami_image_key: string;

@@ -1,0 +1,123 @@
+"use client";
+
+import { useId } from "react";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { dayLabel } from "@/lib/format";
+import type { ShopPricePoint } from "@/lib/types";
+import { niceScale, shortYen } from "./PriceChart";
+
+// フリマの相場（赤系）と混同しないよう、店の定価は緑にする
+const ACCENT = "#3f8f6b";
+
+/**
+ * ショップ参考価格（フルアヘッドなど）の値段の推移。
+ *
+ * daily_prices（フリマの相場。外れ値除去や複数状態の集計込み）とは別物で、
+ * shop_prices の値段をそのまま日付順に並べるだけ。店の定価は1日1値しか
+ * 無いので、線は1本で済む（PriceChart のような系列の出し分けは要らない）。
+ */
+export function ShopPriceChart({
+  points,
+  shopLabel,
+  dense = false,
+}: {
+  points: ShopPricePoint[];
+  /** グラフの吹き出し・添え書きに出す店名（例: フルアヘッド） */
+  shopLabel: string;
+  /** 2枚並べたタイルの中など、横幅が半分しか無い場所に置くとき */
+  dense?: boolean;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const fillId = `fill-shop-${uid}`;
+
+  const rows = points.map((p) => ({
+    date: p.date,
+    label: dayLabel(p.date),
+    price: p.price,
+  }));
+
+  if (rows.length === 0) {
+    return <div className="empty">{shopLabel}の価格データがまだありません。</div>;
+  }
+
+  const singlePoint = rows.length === 1;
+  const scale = niceScale(rows.map((r) => r.price));
+
+  return (
+    <div>
+      <div className="chart-box">
+        <ResponsiveContainer>
+          <ComposedChart
+            data={rows}
+            margin={dense ? { top: 6, right: 6, bottom: 0, left: 0 } : { top: 10, right: 16, bottom: 4, left: 4 }}
+          >
+            <defs>
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={ACCENT} stopOpacity={0.22} />
+                <stop offset="100%" stopColor={ACCENT} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="var(--border)" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
+              stroke="var(--border)"
+              tickLine={false}
+              minTickGap={dense ? 30 : 16}
+            />
+            <YAxis
+              domain={scale ? scale.domain : ["auto", "auto"]}
+              ticks={scale?.ticks}
+              tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
+              stroke="var(--border)"
+              tickLine={false}
+              width={dense ? 34 : 76}
+              tickFormatter={(v: number) => (dense ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)}
+            />
+            <Tooltip
+              contentStyle={{
+                background: "var(--surface)",
+                border: "1px solid var(--border-strong)",
+                borderRadius: 6,
+                fontSize: 12,
+                color: "var(--text)",
+                boxShadow: "var(--shadow-sm)",
+              }}
+              labelStyle={{ color: "var(--text-dim)", marginBottom: 2 }}
+              formatter={(value: number | string) => [
+                typeof value === "number" ? `${value.toLocaleString("ja-JP")}円` : value,
+                shopLabel,
+              ]}
+            />
+            <Area
+              name={shopLabel}
+              type="linear"
+              dataKey="price"
+              stroke={ACCENT}
+              strokeWidth={dense ? 2 : 2.5}
+              fill={`url(#${fillId})`}
+              dot={{
+                r: singlePoint ? 5 : 3.5,
+                fill: "var(--surface)",
+                stroke: ACCENT,
+                strokeWidth: 2,
+              }}
+              activeDot={{ r: 6, fill: ACCENT, strokeWidth: 0 }}
+              connectNulls
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="chart-caption">{shopLabel}の販売価格</div>
+    </div>
+  );
+}
