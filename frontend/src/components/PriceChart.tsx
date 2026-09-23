@@ -189,20 +189,29 @@ export function PriceChart({
   // 描く系列がどれも1点しか持っていないなら、線にならないので丸を大きく出す
   const singlePoint = shown.every((key) => pointsOf(key) <= 1);
 
-  // 横軸は、いずれかの系列に値が入っている最初の日から最後の日までにする。
+  // 横軸は、いま描いている線に値が入っている最初の日から最後の日までにする。
   // 「販売中の平均」は 9/7 ごろから記録し始めたので、それより前の日は
   // 行はあっても値が空。行をそのまま並べると、線の無い日が左に
   // 空白として残っていた。途中の抜けはそのまま（線はつないで引く）。
   //
-  // 判定は「いま選んで描いている線（shown）」ではなく「available」（どれか
-  // 1本でも値がある）で見る。販売中の出品が一時的に3件を切ると、主役の
+  // 開始側は shown（いま選んで描いている線）だけで見る。available（どれか
+  // 1本でも値がある）まで広げると、無関係な系列が遠い昔にぽつんと持つ値まで
+  // 拾って始点を早めてしまい、逆側に大きな空白ができていた
+  // （2026-09-23、下の終了側の直しをそのまま開始側にも使って発覚）。
+  const hasValue = (r: Row) => shown.some((key) => r[key] !== null);
+  const firstIndex = rows.findIndex(hasValue);
+  const lastShownIndex = rows.length - 1 - [...rows].reverse().findIndex(hasValue);
+  // 終了側だけ、shown が止まっていても available（どれか1本にでも値がある）
+  // 日までは続けて含める。販売中の出品が一時的に3件を切ると、主役の
   // 「販売中の平均」だけが直近の日だけ null になる（3件未満は出さない仕様）。
   // shown だけで判定すると、その系列が null の直近の日がまるごと右端から
   // 切り捨てられ、実際はデータがある日なのに「グラフが止まった」ように
   // 見えていた（1弾パラレル竈門炭治郎 A01-002、2026-09-23）。
-  const hasValue = (r: Row) => available.some((key) => r[key] !== null);
-  const firstIndex = rows.findIndex(hasValue);
-  const lastIndex = rows.length - 1 - [...rows].reverse().findIndex(hasValue);
+  const hasAnyValue = (r: Row) => available.some((key) => r[key] !== null);
+  let lastIndex = lastShownIndex;
+  for (let i = lastShownIndex + 1; i < rows.length; i++) {
+    if (hasAnyValue(rows[i])) lastIndex = i;
+  }
   const plotted = firstIndex < 0 ? rows : rows.slice(firstIndex, lastIndex + 1);
   const values = shown.flatMap((key) =>
     rows.map((r) => r[key]).filter((v): v is number => v !== null),
