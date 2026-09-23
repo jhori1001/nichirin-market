@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from app.db import session_scope
 from app.models import Card, SaleListing
-from app.services import listing_tracker, matching, sibling_price
+from app.services import listing_tracker, matching, series_price, sibling_price
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -43,6 +43,8 @@ def main() -> None:
         # 対になるカードの相場は、付け直しで変わる前の採用状況から出す
         # （途中で揺れないように）
         sibling_refs = sibling_price.sibling_references(db, "yahoo_flea")
+        # 弾違いの相手カードの相場も、付け直しで変わる前の採用状況から出す
+        series_refs = series_price.series_references(db, "yahoo_flea")
         for pk, ref in sorted(sibling_refs.items()):
             logger.info(
                 "  対になる%sの相場 %s: 販売中 %s円 / 売れた %s円",
@@ -107,6 +109,11 @@ def main() -> None:
                 listing.price,
                 sibling_refs.get(listing.card_pk),
                 sold=listing.listing_status == "sold",
+            )
+            verdict = series_price.apply(
+                verdict,
+                listing.price,
+                series_refs.get(listing.card_pk),
             )
             if (
                 verdict.is_adopted == listing.is_adopted

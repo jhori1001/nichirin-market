@@ -18,6 +18,7 @@ import type {
   PriceHistoryResponse,
   PricePoint,
   ShopPrice,
+  ShopPriceHistoryResponse,
   SaleListingOut,
   SalesResponse,
 } from "@/lib/types";
@@ -234,6 +235,41 @@ async function shopPrices(cardIds: number[]): Promise<Map<number, ShopPrice>> {
     });
   }
   return out;
+}
+
+/**
+ * カードショップの販売価格の日ごとの推移（フルアヘッド専用グラフの下ごしらえ）。
+ *
+ * shop_prices は1日1回の取得で、在庫があった日だけ行が積み上がる
+ * （backend/app/jobs/fetch_shop_prices.py）。フリマの相場（daily_prices）と
+ * 違って集計は挟まず、取れた値段をそのまま日付順に返すだけ。
+ */
+export async function getShopPriceHistory(
+  identifier: string,
+  options: { days?: number; shop?: string } = {},
+): Promise<ShopPriceHistoryResponse | null> {
+  const shop = options.shop ?? "fullahead";
+  const days = options.days ?? 90;
+
+  const card = await resolveCard(identifier);
+  if (!card) return null;
+
+  const rows = await query<{ date: string; price: number; stock: number | null }>(
+    `select date::text as date, price, stock
+       from shop_prices
+      where card_pk = $1 and shop = $2
+        and date >= (timezone('Asia/Tokyo', now())::date - ($3::int - 1))
+      order by date`,
+    [card.id, shop, days],
+  );
+
+  return {
+    card_id: card.card_id,
+    konami_image_key: card.konami_image_key,
+    shop,
+    shop_label: SHOP_LABEL[shop] ?? shop,
+    points: rows,
+  };
 }
 
 /**

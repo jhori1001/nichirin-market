@@ -18,6 +18,7 @@ import type {
   PriceHistoryResponse,
   PricePoint,
   SalesResponse,
+  ShopPriceHistoryResponse,
 } from "@/lib/types";
 
 // ok を持たせているのは、TypeScript が error の真偽だけでは絞り込めないため
@@ -86,6 +87,7 @@ const getCards = cache("getCards", queries.getCards);
 const getMiniHistories = cache("getMiniHistories", queries.getMiniHistories);
 const getCard = cache("getCard", queries.getCard);
 const getPriceHistory = cache("getPriceHistory", queries.getPriceHistory);
+const getShopPriceHistory = cache("getShopPriceHistory", queries.getShopPriceHistory);
 const getSales = cache("getSales", queries.getSales);
 const getMasterStatus = cache("getMasterStatus", queries.getMasterStatus);
 // 「最終更新」は管理画面でも見る。実行した直後に古い表示が残ると困るので短め
@@ -127,6 +129,13 @@ export function fetchPriceHistory(
   options: { range?: string; source?: string; condition?: string },
 ): Promise<ApiResult<PriceHistoryResponse>> {
   return attempt("価格推移", () => getPriceHistory(identifier, options));
+}
+
+export function fetchShopPriceHistory(
+  identifier: string,
+  options: { days?: number; shop?: string } = {},
+): Promise<ApiResult<ShopPriceHistoryResponse>> {
+  return attempt("ショップ参考価格の推移", () => getShopPriceHistory(identifier, options));
 }
 
 export function fetchSales(
