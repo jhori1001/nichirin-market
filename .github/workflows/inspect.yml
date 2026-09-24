@@ -1130,6 +1130,28 @@ jobs:
                   print(f"   {r.rarity}{'★' if r.par else ''} {r.st:<9}{r.price:>7}円 {seen}  {r.title[:55]}")
           PY
 
+      - name: 「初版」dry-runで動いた出品の全文タイトル確認（一時）
+        # rejudge --dry-run で 採用→除外 になった A02-005 537円の実物を確認する
+        # （「初版」の内訳クエリでは引っかからなかったので、別の原因の可能性がある）
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select c.card_id, c.series, l.is_adopted, l.exclusion_reason,
+                         l.price, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where c.card_id = 'A02-005' and l.price = 537
+              """)).all()
+          for r in rows:
+              print(f"{r.card_id} ({r.series}) 採用={r.is_adopted} 理由={r.exclusion_reason} {r.price}円")
+              print(f"  タイトル全文: {r.title}")
+          PY
+
       - name: サポートカードの金額と、高い出品
         # 1つ落ちても、残りの調査は続ける
         continue-on-error: true
