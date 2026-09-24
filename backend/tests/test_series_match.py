@@ -60,6 +60,9 @@ def judge(card, title, *, ambiguous=False):
         ("弾丸ライナー 竈門炭治郎", set()),
         # 枚数は弾ではない
         ("竈門炭治郎 2枚", set()),
+        # 「初版」は1弾のカードにだけ付く言い回し（実データで確認、2026-09-24）
+        ("鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル 初版", {"1弾"}),
+        ("【初版】竈門炭治郎 UR", {"1弾"}),
     ],
 )
 def test_extract_series(text, expected):
@@ -107,6 +110,21 @@ def test_番号と弾の両方が書いてあれば確定する():
     )
     assert verdict.is_adopted
     assert verdict.details["card_id_match"] is True
+
+
+def test_初版と書いてあれば1弾として確定する():
+    """1弾パラレル竈門炭治郎（A01-002）の実物出品の多くは「1弾」ではなく
+    「初版」と書かれている。番号も「1弾」の文字も無くても、「初版」だけで
+    確定できないと新規の採用がほぼ止まる（2026-09-24、ユーザー報告）。
+    """
+    tanjiro_parallel_1 = FakeCard("A01-002", "竈門炭治郎", "UR", "1弾", is_parallel=True)
+    verdict = judge(
+        tanjiro_parallel_1,
+        "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル 初版",
+        ambiguous=True,
+    )
+    assert verdict.is_adopted
+    assert verdict.details["series_match"] is True
 
 
 def test_番号を弾違いで書き間違えた出品は確定しない():
