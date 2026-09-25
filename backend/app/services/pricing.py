@@ -37,6 +37,13 @@ class PricingConfig:
     min_samples_window: int = 5
     min_samples_publish: int = 3
 
+    # 販売中の平均だけの下限（成約の平均とは別枠）。
+    # ユーザー指示（2026-09-25）: 出品が1〜2件でも、無いよりは出す。
+    # min_samples_publish（成約向け）を下げると、まとめ売り混入時の
+    # 「300円のカードが1,222円」のような誤りが成約側にも及ぶため、
+    # 販売中の平均だけ別のしきい値にする。
+    min_samples_publish_asking: int = 1
+
     # 中央値から極端に離れた価格を、外れ値除去の前に落とすための倍率。
     # IQR法は「外れ値が少数である」ことを前提にしているので、
     # 高額カードとの抱き合わせが何件も混ざると基準そのものが持ち上がり、
@@ -57,6 +64,7 @@ class PricingConfig:
             window_days_fallback=int(get("pricing.window_days_fallback", 21)),
             min_samples_window=int(get("pricing.min_samples_window", 5)),
             min_samples_publish=int(get("pricing.min_samples_publish", 3)),
+            min_samples_publish_asking=int(get("pricing.min_samples_publish_asking", 1)),
             hard_ratio=float(get("pricing.hard_ratio", 6.0)),
         )
 

@@ -253,13 +253,15 @@ def _asking_prices(rows: list[tuple[int, str | None]], grade: str) -> list[int]:
 
 
 def asking_average(prices: list[int], config: pricing.PricingConfig) -> int | None:
-    """販売中の平均。件数が足りなければ出さない。
+    """販売中の平均。1件も無ければ出さない。
 
-    1〜2件だと、1人が付けた強気な値段がそのまま「平均」になってしまう
+    1〜2件だと、1人が付けた強気な値段がそのまま「平均」になりうる
     （R・Cで成約300円のカードが1,222円と出ていたのと同じ失敗）。
-    成約の相場と同じ件数の下限を使う。
+    それでも「グラフが途切れるより、少ない件数でも出したほうがいい」と
+    いう指示（2026-09-25）で、成約の相場とは別の緩いしきい値
+    （min_samples_publish_asking、既定1件）を使う。
     """
-    if len(prices) < config.min_samples_publish:
+    if len(prices) < config.min_samples_publish_asking:
         return None
     return pricing.compute_price_stats(prices, config).average_price
 
