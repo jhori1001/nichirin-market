@@ -1159,6 +1159,32 @@ jobs:
               print(f"  {r.card_id} {state:<20} {r.price:>6}円 {seen}  番号{'○' if has_num else '×'} 初版{'○' if has_shohan else '×'}  {r.title[:56]}")
           PY
 
+      - name: サポートカードに紛れ込んだまとめ売り・セット品
+        # ユーザー報告(2026-09-25): サポートカードの金額がおかしい、まとめ売りが反映されている
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select c.card_id, c.name, c.rarity, l.listing_status st, l.price,
+                         l.match_score sc, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where c.card_type = 'support' and l.is_adopted
+                     and (l.title ~* 'まとめ|セット|他[0-9]?枚|[0-9]+枚|計[0-9]+点|コンプ|福袋')
+                   order by l.price desc
+                   limit 40
+              """)).all()
+          print(f"採用中のサポートカードで、まとめ売りっぽい文字を含む出品: {len(rows)}件")
+          for r in rows:
+              print(f"  {r.card_id} {(r.name or '')[:8]:<9} {r.rarity or '?':<2} "
+                    f"{r.st:<9}{r.price:>7}円 {r.sc:>3}点 {r.title[:60]}")
+          PY
+
       - name: サポートカードの金額と、高い出品
         # 1つ落ちても、残りの調査は続ける
         continue-on-error: true
