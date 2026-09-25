@@ -13,6 +13,10 @@ on:
         type: boolean
         required: false
         default: true
+      card_id:
+        description: "このカードだけ埋める（例 A01-002）。空なら全カード"
+        required: false
+        default: ""
 
 jobs:
   backfill:
@@ -41,9 +45,10 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: 埋める
+        env:
+          CARD_ID: ${{ inputs.card_id }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python -m app.jobs.backfill_asking_average --dry-run
-          else
-            python -m app.jobs.backfill_asking_average
-          fi
+          args=""
+          if [ -n "$CARD_ID" ]; then args="$args --card-id $CARD_ID"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run"; fi
+          python -m app.jobs.backfill_asking_average $args

@@ -32,6 +32,9 @@ logger = logging.getLogger(__name__)
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true", help="保存せずに数えるだけ")
+    parser.add_argument(
+        "--card-id", default=None, help="このカードだけ埋める（例 A01-002）。省略で全カード"
+    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -45,12 +48,23 @@ def main() -> None:
         )
         cards = {c.id: c for c in db.scalars(select(Card)).all()}
 
+        target_pk = None
+        if args.card_id:
+            target = db.scalar(select(Card).where(Card.card_id == args.card_id))
+            if target is None:
+                logger.error("カードが見つかりません: %s", args.card_id)
+                return
+            target_pk = target.id
+
         # 埋める対象は「すでにある行」だけ。日付を作り出さない
-        rows = db.execute(
+        stmt = (
             select(DailyPrice.id, DailyPrice.card_pk, DailyPrice.date, DailyPrice.condition_grade)
             .where(DailyPrice.source == source)
             .order_by(DailyPrice.date, DailyPrice.card_pk)
-        ).all()
+        )
+        if target_pk is not None:
+            stmt = stmt.where(DailyPrice.card_pk == target_pk)
+        rows = db.execute(stmt).all()
 
         filled = 0
         empty = 0
