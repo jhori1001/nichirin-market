@@ -29,6 +29,12 @@ const GRADE_ALL = "all";
 const GRADE_MINT = "mint";
 const PRICED_GRADES: ConditionGrade[] = ["all", "mint", "damaged"];
 
+// 相場計算（daily_pricing.py の MAX_LISTING_AGE_DAYS）と同じ日数。
+// 売れ残りの出品は強気な値付けのまま1〜2か月放置されがちで、相場より高い
+// まま一覧に残り続ける（ユーザー報告、2026-09-25）。出品日が不明なものは
+// 相場計算と同じく除外しない。
+const STALE_OPEN_DAYS = 30;
+
 const GRADE_LABEL: Record<string, string> = {
   all: "すべて",
   mint: "美品",
@@ -783,7 +789,14 @@ export async function getSales(
   const card = await resolveCard(identifier);
   if (!card) return null;
 
-  const filters: string[] = ["card_pk = $1", "source = $2"];
+  // 出品から30日を過ぎても売れ残っている「販売中」は、強気な値付けのまま
+  // 放置されがちで相場より高い（daily_pricing.py の MAX_LISTING_AGE_DAYS と
+  // 同じ理由）。売れた・取り下げた出品や、出品日が取れない出品は外さない。
+  const staleOpenFilter =
+    `(listing_status != 'open' or listed_at is null or ` +
+    `listed_at >= now() - interval '${STALE_OPEN_DAYS} days')`;
+
+  const filters: string[] = ["card_pk = $1", "source = $2", staleOpenFilter];
   const values: unknown[] = [card.id, source];
   if (!options.include_excluded) filters.push("is_adopted is true");
   if (condition !== GRADE_ALL) {
@@ -807,7 +820,7 @@ export async function getSales(
   );
 
   // 内訳も、表示している状態に合わせて絞る（表と数が食い違わないように）
-  const countFilters: string[] = ["card_pk = $1", "source = $2"];
+  const countFilters: string[] = ["card_pk = $1", "source = $2", staleOpenFilter];
   const countValues: unknown[] = [card.id, source];
   if (condition !== GRADE_ALL) {
     countValues.push(condition);
