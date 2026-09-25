@@ -1130,6 +1130,35 @@ jobs:
                   print(f"   {r.rarity}{'★' if r.par else ''} {r.st:<9}{r.price:>7}円 {seen}  {r.title[:55]}")
           PY
 
+      - name: 炭治郎URパラレルの販売中を全部見る（ユーザー提示の実例と突き合わせ）
+        # ユーザーが手動検索のスクショを5枚提示（2026-09-25）。「初版」の直し後も
+        # まだ足りないと言っているので、今クロールが拾えているものと突き合わせる。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          from app.services import normalize
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select c.card_id, l.is_adopted, l.exclusion_reason why, l.price,
+                         l.first_seen_at, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where l.title like '%竈門炭治郎%' and l.title like '%パラレル%'
+                     and l.title like '%UR%' and l.listing_status = 'open'
+                   order by l.first_seen_at desc
+              """)).all()
+          print(f"販売中の炭治郎URパラレル: {len(rows)}件")
+          for r in rows:
+              seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M")
+              has_num = bool(normalize.extract_card_ids(r.title))
+              has_shohan = "初版" in normalize.normalize_for_search(r.title)
+              state = "採用" if r.is_adopted else f"除外({r.why})"
+              print(f"  {r.card_id} {state:<20} {r.price:>6}円 {seen}  番号{'○' if has_num else '×'} 初版{'○' if has_shohan else '×'}  {r.title[:56]}")
+          PY
+
       - name: サポートカードの金額と、高い出品
         # 1つ落ちても、残りの調査は続ける
         continue-on-error: true
