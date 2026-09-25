@@ -135,7 +135,7 @@ def main() -> None:
         results: list[tuple[float, bool]] = []
         margins_right: list[float] = []
         margins_wrong: list[float] = []
-        wrong_examples: list[str] = []
+        wrong_examples: list[tuple[float, str]] = []
 
         try:
             for listing, card, rival_ids in exam:
@@ -165,12 +165,12 @@ def main() -> None:
                     margins_right.append(verdict.margin)
                 else:
                     margins_wrong.append(verdict.margin)
-                    if len(wrong_examples) < 12:
-                        picked = by_pk.get(verdict.winner)
-                        wrong_examples.append(
-                            f"{card.card_id} を {picked.card_id if picked else '?'} と判定"
-                            f"（差 {verdict.margin:.3f}）{(listing.title or '')[:56]}"
-                        )
+                    picked = by_pk.get(verdict.winner)
+                    wrong_examples.append((
+                        verdict.margin,
+                        f"{card.card_id} を {picked.card_id if picked else '?'} と判定"
+                        f"（差 {verdict.margin:.3f}）{(listing.title or '')[:56]}",
+                    ))
         finally:
             client.close()
 
@@ -214,7 +214,7 @@ def main() -> None:
             if wrong_n == 0 and (best_line is None or coverage > best_line[1]):
                 best_line = (threshold, coverage)
 
-        for line in wrong_examples:
+        for _, line in sorted(wrong_examples, key=lambda x: -x[0]):
             logger.info("  取り違えの例: %s", line)
 
         logger.info("")
