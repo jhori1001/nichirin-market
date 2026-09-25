@@ -106,6 +106,10 @@ def run(db: Session, limit: int, apply: bool) -> dict[str, int]:
     collector = YahooFleaCollector(client=PoliteClient(min_interval_sec=FETCH_INTERVAL))
     try:
         for listing in targets:
+            # 商品ページを1件ずつ見に行くので、まとめて最後にcommitすると
+            # 数分間ずっと処理の途中になり、Neonに「放置された接続」とみなされて
+            # 切られる（listing_tracker.resolve_stale と同じ理由の対策）。
+            db.commit()
             card = by_pk[listing.card_pk]
 
             description = listing.description_excerpt
