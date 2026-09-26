@@ -1159,6 +1159,40 @@ jobs:
               print(f"  {r.card_id} {state:<20} {r.price:>6}円 {seen}  番号{'○' if has_num else '×'} 初版{'○' if has_shohan else '×'}  {r.title[:56]}")
           PY
 
+      - name: A02-052（獪岳サポート）の出品を全部見る（まとめ買い調査）
+        # ユーザー提示のスクショ（2026-09-26）: Yahoo!フリマの「まとめ買い」機能
+        # （1つの出品で複数枚から選べる）がからむ出品で、クーポン適用時の
+        # 割引価格と通常価格のどちらを拾っているか確認する
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select l.external_id, l.listing_status st, l.price, l.is_adopted,
+                         l.exclusion_reason why, l.match_score sc, l.first_seen_at,
+                         l.sold_at, l.raw, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where c.card_id = 'A02-052'
+                   order by l.first_seen_at desc
+              """)).all()
+          print(f"A02-052 の出品: {len(rows)}件")
+          for r in rows:
+              seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M") if r.first_seen_at else "?"
+              state = "採用" if r.is_adopted else f"除外({r.why})"
+              raw = r.raw if isinstance(r.raw, dict) else {}
+              search_raw = raw.get("search") if isinstance(raw.get("search"), dict) else {}
+              print(f"\n■ {r.external_id} {state} {r.st:<9}{r.price:>7}円 {sc if (sc:=r.sc) is not None else '?'}点 見つけた{seen}")
+              print(f"   {r.title}")
+              print(f"   search生データの主なキー: {sorted(search_raw.keys())[:20]}")
+              for key in ("price", "totalPrice", "quantity", "hasCoupon", "couponPrice", "itemStatus"):
+                  if key in search_raw:
+                      print(f"     {key}: {search_raw[key]}")
+          PY
+
       - name: サポートカードに紛れ込んだまとめ売り・セット品
         # ユーザー報告(2026-09-25): サポートカードの金額がおかしい、まとめ売りが反映されている
         continue-on-error: true
