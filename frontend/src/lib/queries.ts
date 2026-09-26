@@ -380,11 +380,21 @@ function conditionPrice(
     change_30d_ratio: null,
   };
 
-  // 画面に出す相場は販売中の平均。出品が3件に満たず平均が出ないカードは、
-  // 売れた価格の平均で出す（サポートカードは販売中の出品が少なく、
-  // 販売中の平均だけにすると15枚中1枚しか相場が出なかった）。
+  // 画面の見出しに出す相場は販売中の平均。ただし出品が少ないと
+  // 1人の強気な値付け・古いまま更新されていない出品がそのまま「相場」に
+  // 見えてしまう（サポートカードで実例あり、フルアヘッドの参考価格と
+  // 大きくズレた。2026-09-26）。グラフの点はもっと緩いしきい値
+  // （min_samples_publish_asking、getPriceHistory 側）でそのまま出すが、
+  // 見出しの金額はここでも最低3件を要求し、足りなければ売れた価格の
+  // 平均にフォールバックする（サポートカードは販売中の出品が少なく、
+  // 販売中の平均だけにすると15枚中1枚しか相場が出なかった経緯はそのまま）。
+  const MIN_ASKING_FOR_HEADLINE = 3;
   const basisOf = (row: PriceRow | undefined): PriceBasis | null =>
-    row?.average_asking_price != null ? "asking" : row?.average_price != null ? "sold" : null;
+    row?.average_asking_price != null && row.asking_count >= MIN_ASKING_FOR_HEADLINE
+      ? "asking"
+      : row?.average_price != null
+        ? "sold"
+        : null;
   const basis = basisOf(today);
   const valueOf = (row: PriceRow | undefined, use = basis): number | null =>
     use === "asking"
