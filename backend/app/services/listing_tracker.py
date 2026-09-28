@@ -635,6 +635,11 @@ def backfill_sold_dates(
     logger.info("成約日を埋め直す対象: %d 件", len(targets))
 
     for listing in targets:
+        # 商品ページを1件ずつ見に行くので、まとめてコミットすると数分間
+        # ずっと処理の途中になり、Neonに接続を切られる（resolve_stale と
+        # 同じ理由の対策。20件おきのコミットでも実際に切られたことがある
+        # ため、1件ごとに揃える。2026-09-28）。
+        db.commit()
         result.checked += 1
         try:
             detail = collector.fetch_item(listing.external_id)
@@ -658,7 +663,6 @@ def backfill_sold_dates(
             result.unresolved += 1
 
         if result.checked % 20 == 0:
-            db.commit()
             logger.info("  %d / %d 件（確定 %d）", result.checked, len(targets), result.fixed)
 
     db.commit()
