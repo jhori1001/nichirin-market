@@ -81,10 +81,11 @@ export default async function DashboardPage() {
   // ここも5枚で止めて、6行目を「すべて見る」にする
   const overall = [...priced].sort(byPrice).slice(0, RANK_SIZE);
 
-  // グラフを出すのは高額カード（バトル・サポート）だけなので、その分だけまとめて取る
+  // グラフを出すのは高額カード（バトル・サポート）だけなので、その分だけまとめて取る。
+  // 30日分だと重くなるので、ホームは7日固定にする（2026-09-30）。
   const historyRes = await fetchMiniHistories(
     [...new Set([...topBattle, ...topSupport].map((c) => c.id))],
-    30,
+    7,
   );
 
   const lastBatch = batchRes.data?.[0] ?? null;
