@@ -1317,3 +1317,50 @@ jobs:
               for r in rows:
                   print(f"   {r.age:<22} {r.n:>4}件  平均{r.avg_price}円  {r.lo}〜{r.hi}円")
           PY
+
+      - name: 炭治郎URパラレル、無信号（番号も弾表記も技名も無い）出品の内訳
+        # ユーザー提案(2026-10-01): 「竈門炭治郎 UR パラレル」とだけ書かれ、
+        # 番号も「n弾」も技名も無い出品は、2弾なら必ず碧羅の天/ヒノカミ神楽が
+        # 書いてあるはずだから1弾と決めてよいのでは、という案。
+        # 安全かどうかは「A02-002（2弾）にも無信号の出品が無いか」で決まる。
+        # 1件でもあれば、その案は2弾を1弾に混ぜる危険がある。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+          from app.services import normalize
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select c.card_id, l.listing_status st, l.is_adopted,
+                         l.exclusion_reason why, l.price, l.first_seen_at, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where c.card_id in ('A01-002','A02-002')
+                   order by c.card_id, l.first_seen_at
+              """)).all()
+
+          def signal(title):
+              t = normalize.normalize_for_search(title or "")
+              ids = normalize.extract_card_ids(t)
+              series = normalize.extract_explicit_series(t)
+              has_hekira = "碧羅" in t
+              has_seisei = "生生流転" in t
+              return bool(ids) or bool(series) or has_hekira or has_seisei
+
+          no_signal = {"A01-002": [], "A02-002": []}
+          total = {"A01-002": 0, "A02-002": 0}
+          for r in rows:
+              total[r.card_id] += 1
+              if not signal(r.title):
+                  no_signal[r.card_id].append(r)
+
+          for cid in ("A02-002", "A01-002"):
+              print(f"■ {cid}  総出品 {total[cid]}件 / 無信号 {len(no_signal[cid])}件")
+              for r in no_signal[cid]:
+                  seen = r.first_seen_at.astimezone().strftime("%m/%d") if r.first_seen_at else "?"
+                  state = "採用" if r.is_adopted else f"除外({r.why})"
+                  print(f"   {r.st:<9}{state:<22}{r.price:>6}円 {seen}  {r.title[:60]}")
+              print()
+          PY
