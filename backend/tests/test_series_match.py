@@ -357,10 +357,20 @@ def test_1弾の技名が書いてあれば_1弾のパラレルに入る():
     assert not judge(PAR2, title, ambiguous=True).is_adopted
 
 
-def test_技名も弾も書いていなければ_どちらにも入れない():
+def test_技名も弾も書いていなければ_1弾側の無信号デフォルトに入る():
+    """card_signatures.SILENT_DEFAULT（2026-10-01、実データで確認）。
+    無信号で2弾に紛れ込む例は稀（49件中1件、しかも販売中ではなく成約済み）
+    だったため、A01-002だけ無信号を自分とみなしてよいことにした。"""
     title = "鬼滅の刃 日輪バトルスラッシュ 竈門炭治郎 UR パラレル"
-    for card in (PAR1, PAR2):
-        assert not judge(card, title, ambiguous=True).is_adopted
+    assert judge(PAR1, title, ambiguous=True).is_adopted
+    assert not judge(PAR2, title, ambiguous=True).is_adopted
+
+
+def test_番号が書いてあれば_無信号デフォルトより番号を優先する():
+    """無信号デフォルトは「番号も無い」ときだけ効く。2弾の番号が書いてあれば
+    通常どおりそちらが勝つ（other_card_id で1弾からは弾かれる）。"""
+    title = "鬼滅の刃 日輪バトルスラッシュ A02-002 竈門炭治郎 UR パラレル"
+    assert not judge(PAR1, title, ambiguous=True).is_adopted
 
 
 def test_番号を書き間違えていても_技名が2弾なら1弾には入らない():

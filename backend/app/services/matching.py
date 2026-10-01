@@ -304,6 +304,21 @@ def evaluate(
         explicit_series_match = True
     wrong_move = other_move and not own_move
 
+    # 番号も「n弾」の文字も技名も一切無い（完全な無信号）出品の振り分け。
+    # 本来は「決められない出品はどちらにも入れない」が原則だが、
+    # card_signatures.SILENT_DEFAULT に書かれたカードに限り、無信号を
+    # そのカードとみなす（実データで安全性を確認したカードだけ）。
+    silent_default = (
+        not own_move
+        and not other_move
+        and not explicit_series
+        and not found_ids
+        and card_signatures.is_silent_default(criteria.card_id)
+    )
+    if silent_default:
+        explicit_series_match = True
+    details["silent_default"] = silent_default
+
     if wrong_move and not (not series_match and criteria.series and len(found_series) == 1):
         # 別の弾の技名が書いてある（弾の文字では判定できていない場合）
         score += weight["other_series"]

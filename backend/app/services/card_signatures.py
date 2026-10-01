@@ -42,6 +42,22 @@ GROUPS: tuple[dict[str, tuple[str, ...]], ...] = (
     },
 )
 
+# 番号も「n弾」の文字も技名も一切書いていない（完全な無信号）出品を、
+# グループ内のどのカードとみなすか。
+#
+# 本来は「決められない出品はどちらにも入れない」が原則だが、この組だけは
+# 実データ（2026-10-01、全出品を確認）で次が分かっている。
+#   - A02-002（2弾）: 49件中、完全な無信号は1件だけ（しかも成約済みで、
+#     既に別の手がかりで正しくA02-002に入っている）。販売中の出品に
+#     無信号のものは無かった
+#   - A01-002（1弾）: 181件中148件が無信号。2弾の発売（9/17）より前は
+#     「n弾」を書く理由が無かったので無言になりやすく、デフォルトは
+#     1弾だったと考えてよい
+# 2弾側が無信号で漏れてくる確率は低いと判断し、A01-002だけ無信号時の
+# 振り分け先にする。新しい弾が増えて組が増えたら、同じ確認をしてから
+# 個別に追加すること（自動では広げない）。
+SILENT_DEFAULT: frozenset[str] = frozenset({"A01-002"})
+
 
 def for_card(card_id: str | None) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """(このカードの技名, 同じグループの他のカードの技名) を返す。
@@ -56,3 +72,8 @@ def for_card(card_id: str | None) -> tuple[tuple[str, ...], tuple[str, ...]]:
             others = tuple(p for cid, phrases in group.items() if cid != card_id for p in phrases)
             return own, others
     return (), ()
+
+
+def is_silent_default(card_id: str | None) -> bool:
+    """番号も弾もn弾表記も技名も無い出品を、このカードとみなしてよいか。"""
+    return bool(card_id) and card_id in SILENT_DEFAULT
