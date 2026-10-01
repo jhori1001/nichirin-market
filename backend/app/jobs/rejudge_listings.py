@@ -79,11 +79,13 @@ def main() -> None:
             if card is None:
                 continue
 
-            # 絵で見分けた出品は触らない。文字のルールで付け直すと、
-            # また「弾が決められない」に戻してしまい、毎晩ひっくり返る
+            # 絵で見分けた出品、手で除外した出品は触らない。文字のルールで
+            # 付け直すと、また元の判定に戻してしまい、毎晩ひっくり返る
             raw = listing.raw if isinstance(listing.raw, dict) else {}
             if "image_match" in raw:
                 by_image += 1
+                continue
+            if "manual_exclude" in raw:
                 continue
 
             # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、

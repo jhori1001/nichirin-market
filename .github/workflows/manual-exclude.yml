@@ -1,0 +1,58 @@
+name: 出品を手で除外する
+
+# 写真でしか分からない取り違えなど、文字のルールでは直しようがない
+# 個別の出品を1件だけ除外する手動ワークフロー。
+#
+# 外部サイトへは一切アクセスしない。対象の出品を書き換えるだけ。
+
+on:
+  workflow_dispatch:
+    inputs:
+      external_id:
+        description: "Yahoo!フリマの商品ID（例 z123456789）"
+        required: true
+      note:
+        description: "なぜ除外するか（あとで追える説明）"
+        required: true
+      apply:
+        description: "実際に反映する（falseなら確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  exclude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 除外する
+        env:
+          EXTERNAL_ID: ${{ inputs.external_id }}
+          NOTE: ${{ inputs.note }}
+        run: |
+          if [ "${{ inputs.apply }}" = "true" ]; then
+            python -m app.jobs.manual_exclude --external-id "$EXTERNAL_ID" --note "$NOTE" --apply
+          else
+            python -m app.jobs.manual_exclude --external-id "$EXTERNAL_ID" --note "$NOTE"
+          fi
