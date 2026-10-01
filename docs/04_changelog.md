@@ -18,7 +18,8 @@
   DNSの権威サーバーではない。「ムームーDNS」のカスタム設定でTXTレコードを
   管理）に `google-site-verification=...` のTXTレコードを追加し、所有権確認が
   完了（既存の `A 216.198.79.1`＝Vercel向けのレコードはそのまま残している）
-- 次はSearch Console側で `sitemap.xml` を送信する
+- `sitemap.xml`（`https://kadosoba.com/sitemap.xml`）をSearch Consoleに送信。
+  これで全体公開まわりの作業（A6＋D1）は一区切り
 
 ## 2026-10-01
 
