@@ -16,6 +16,7 @@
 // ローカル開発（VERCEL が付かない）では未設定なら認証をかけない。
 
 import { NextResponse, type NextRequest } from "next/server";
+import { SITE } from "@/lib/site";
 
 /** 文字列の比較にかかる時間から答えが漏れないようにする。 */
 function safeEqual(a: string, b: string): boolean {
@@ -45,6 +46,11 @@ function unauthorized(): NextResponse {
 }
 
 export function middleware(request: NextRequest) {
+  // 全体公開（2026-10-01）。管理画面はA1でルートそのものを削除済みなので、
+  // 公開後はBasic認証そのものを素通りにする。SITE.isPublic を false に戻せば、
+  // 元の限定公開（Basic認証＋noindex）にすぐ戻せる。
+  if (SITE.isPublic) return NextResponse.next();
+
   const user = process.env.BASIC_AUTH_USER;
   const password = process.env.BASIC_AUTH_PASSWORD;
 

@@ -10,6 +10,23 @@
 
 ---
 
+## 2026-10-01
+
+### 全体公開を開始（A6: Basic認証を解除）
+
+- ユーザー判断: A2（カード画像の権利）・A2.5（ロゴの意匠）は未解決のまま
+  「このまま行く」で公開を決定
+- `frontend/src/lib/site.ts` の `SITE.isPublic` を `false→true` に変更。
+  これに連動して `robots.ts`／`layout.tsx` のnoindexが外れ、検索エンジンに
+  案内されるようになる
+- `middleware.ts` に `SITE.isPublic` のチェックを追加し、公開時はBasic認証
+  そのものを素通りにした（管理画面はA1でルート自体を削除済みのため、
+  公開後に守るべきページは残っていない）。`isPublic` を `false` に戻せば
+  Basic認証＋noindexの限定公開にすぐ戻せる
+- typecheck・buildともに成功を確認
+- A7（広告・解析を入れたら`privacy/page.tsx`の`USES_ADS`/`USES_ANALYTICS`を
+  直す）は、まだ広告・解析を入れていないため今回は対象外
+
 ## 2026-09-30
 
 ### ホームのグラフを30日→7日に固定（重い、との指摘）

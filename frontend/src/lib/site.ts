@@ -30,7 +30,7 @@ export const SITE = {
    * 公開の準備（ドメイン・カード画像の権利・Basic認証の解除）が
    * すべて済んだら true にする。ここ1か所で切り替わる。
    */
-  isPublic: false,
+  isPublic: true,
   /** 公開URL。OGPと canonical に使う */
   url: "https://kadosoba.com",
   /**
