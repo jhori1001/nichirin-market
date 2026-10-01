@@ -2158,6 +2158,15 @@ th.num {
 
 /* 主役は金額とグラフ。細かい数字は開いた人にだけ見せる。
    details/summary を使うので JS もアニメーションも要らない。 */
+/* カードごとの要約文（SEO用の実テキスト）。主役は上の金額とグラフなので、
+   控えめな色・サイズにして目立たせすぎない。 */
+.card-summary-text {
+  margin: 14px 0 0;
+  color: var(--text-dim);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
 .more {
   margin: 26px 0 0;
 }
