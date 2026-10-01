@@ -7,8 +7,8 @@ import { MyListLink } from "@/components/MyListLink";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
-  `『${SITE.game}』（${SITE.gameShort}）のカード相場。フリマの出品を毎日記録し、`
-  + "販売中の平均と最安、カード別の値動きをグラフで確認できます。";
+  `『${SITE.game}』（${SITE.gameShort}）の最新相場情報。高騰・下落ランキング、`
+  + "取引件数などをリアルタイムで確認できます。";
 
 /**
  * 題名の先頭はゲームの正式名称にする。
