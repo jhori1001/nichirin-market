@@ -1364,3 +1364,31 @@ jobs:
                   print(f"   {r.st:<9}{state:<22}{r.price:>6}円 {seen}  {r.title[:60]}")
               print()
           PY
+
+      - name: 美品9000円の炭治郎URパラレル（写真で2弾と確認できた出品のID確認）
+        # ユーザー提示のスクショ: タイトルは無信号だが、カード自体の写真に
+        # 「ヒノカミ神楽 碧羅の天」と写っており実物は2弾。external_idを特定する。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select l.id, l.external_id, c.card_id, l.listing_status st,
+                         l.is_adopted, l.exclusion_reason why, l.price,
+                         l.first_seen_at, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where l.title like '%美品%竈門炭治郎%UR%パラレル%'
+                     and l.price between 8900 and 9100
+                   order by l.first_seen_at desc
+              """)).all()
+          print(f"{len(rows)}件")
+          for r in rows:
+              seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M") if r.first_seen_at else "?"
+              state = "採用" if r.is_adopted else f"除外({r.why})"
+              print(f"  id={r.id} external_id={r.external_id} {r.card_id} {state} {r.st:<9}{r.price:>6}円 {seen}")
+              print(f"    {r.title}")
+          PY
