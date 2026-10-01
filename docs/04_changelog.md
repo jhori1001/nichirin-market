@@ -10,6 +10,16 @@
 
 ---
 
+## 2026-10-01（追記）
+
+### Google Search Console にドメインプロパティを登録
+
+- ムームードメイン（kadosoba.comのレジストラ。VercelはCDN/ホスティングのみで
+  DNSの権威サーバーではない。「ムームーDNS」のカスタム設定でTXTレコードを
+  管理）に `google-site-verification=...` のTXTレコードを追加し、所有権確認が
+  完了（既存の `A 216.198.79.1`＝Vercel向けのレコードはそのまま残している）
+- 次はSearch Console側で `sitemap.xml` を送信する
+
 ## 2026-10-01
 
 ### 全体公開を開始（A6: Basic認証を解除）
