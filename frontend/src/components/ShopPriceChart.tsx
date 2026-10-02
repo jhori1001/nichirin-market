@@ -28,12 +28,16 @@ export function ShopPriceChart({
   points,
   shopLabel,
   dense = false,
+  sparkline = false,
 }: {
   points: ShopPricePoint[];
   /** グラフの吹き出し・添え書きに出す店名（例: フルアヘッド） */
   shopLabel: string;
   /** 2枚並べたタイルの中など、横幅が半分しか無い場所に置くとき */
   dense?: boolean;
+  /** 軸・グリッド線・キャプションを出さない、線だけの最小表示。
+      狭い箱の中に「ついでに」添えるとき（ショップ参考価格の箱の中など）用 */
+  sparkline?: boolean;
 }) {
   const uid = useId().replace(/:/g, "");
   const fillId = `fill-shop-${uid}`;
@@ -53,11 +57,17 @@ export function ShopPriceChart({
 
   return (
     <div>
-      <div className="chart-box">
+      <div className={sparkline ? "chart-box chart-box-spark" : "chart-box"}>
         <ResponsiveContainer>
           <ComposedChart
             data={rows}
-            margin={dense ? { top: 6, right: 6, bottom: 0, left: 0 } : { top: 10, right: 16, bottom: 4, left: 4 }}
+            margin={
+              sparkline
+                ? { top: 4, right: 2, bottom: 0, left: 2 }
+                : dense
+                  ? { top: 6, right: 6, bottom: 0, left: 0 }
+                  : { top: 10, right: 16, bottom: 4, left: 4 }
+            }
           >
             <defs>
               <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
@@ -65,23 +75,29 @@ export function ShopPriceChart({
                 <stop offset="100%" stopColor={ACCENT} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="var(--border)" vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
-              stroke="var(--border)"
-              tickLine={false}
-              minTickGap={dense ? 30 : 16}
-            />
-            <YAxis
-              domain={scale ? scale.domain : ["auto", "auto"]}
-              ticks={scale?.ticks}
-              tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
-              stroke="var(--border)"
-              tickLine={false}
-              width={dense ? 34 : 76}
-              tickFormatter={(v: number) => (dense ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)}
-            />
+            {!sparkline ? (
+              <>
+                <CartesianGrid stroke="var(--border)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
+                  stroke="var(--border)"
+                  tickLine={false}
+                  minTickGap={dense ? 30 : 16}
+                />
+                <YAxis
+                  domain={scale ? scale.domain : ["auto", "auto"]}
+                  ticks={scale?.ticks}
+                  tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
+                  stroke="var(--border)"
+                  tickLine={false}
+                  width={dense ? 34 : 76}
+                  tickFormatter={(v: number) => (dense ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)}
+                />
+              </>
+            ) : (
+              <YAxis domain={scale ? scale.domain : ["auto", "auto"]} hide />
+            )}
             <Tooltip
               contentStyle={{
                 background: "var(--surface)",
@@ -102,22 +118,26 @@ export function ShopPriceChart({
               type="linear"
               dataKey="price"
               stroke={ACCENT}
-              strokeWidth={dense ? 2 : 2.5}
+              strokeWidth={dense || sparkline ? 2 : 2.5}
               fill={`url(#${fillId})`}
-              dot={{
-                r: singlePoint ? 5 : 3.5,
-                fill: "var(--surface)",
-                stroke: ACCENT,
-                strokeWidth: 2,
-              }}
-              activeDot={{ r: 6, fill: ACCENT, strokeWidth: 0 }}
+              dot={
+                sparkline
+                  ? false
+                  : {
+                      r: singlePoint ? 5 : 3.5,
+                      fill: "var(--surface)",
+                      stroke: ACCENT,
+                      strokeWidth: 2,
+                    }
+              }
+              activeDot={{ r: 5, fill: ACCENT, strokeWidth: 0 }}
               connectNulls
               isAnimationActive={false}
             />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="chart-caption">{shopLabel}の販売価格</div>
+      {!sparkline ? <div className="chart-caption">{shopLabel}の販売価格</div> : null}
     </div>
   );
 }
