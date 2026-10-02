@@ -128,7 +128,7 @@ function ShopRef({
         {history.length > 0 ? (
           <details className="shop-ref-history">
             <summary>価格推移</summary>
-            <ShopPriceChart points={history} shopLabel={shop.shop} dense={variant === "aside"} />
+            <ShopPriceChart points={history} shopLabel={shop.shop} dense />
           </details>
         ) : null}
       </div>

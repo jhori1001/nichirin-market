@@ -418,6 +418,17 @@ main {
   margin-top: 8px;
 }
 
+/* この箱の中では、値段とその推移が分かれば十分。スパークライン程度に
+   小さく収める（軸の文字で場所を取らせない。キャプションは「フルアヘッドの
+   販売価格」のような、上の価格ですでに言っている内容の繰り返しなので消す） */
+.shop-ref-history .chart-box {
+  height: 90px;
+}
+
+.shop-ref-history .chart-caption {
+  display: none;
+}
+
 /* 「店で見る」。店のロゴの黄色に合わせる。サイトの赤（買いに行くボタン）とは別の色にして、
    「店のページへ行く」ボタンだと一目で分かるようにする */
 .shop-ref-btn {
@@ -455,16 +466,18 @@ main {
   }
 }
 
-/* 狭い画面: グラフの下。左に金額、右に「店で見る」を並べて、背を低く保つ */
+/* 狭い画面: グラフの下。左に金額、右に「店で見る」を並べて、背を低く保つ。
+   「価格推移」を開くと左列が伸びるが、ボタンは上揃えにして位置が
+   下にずれないようにする（2026-10-02） */
 .shop-ref-below {
   margin-top: 12px;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   column-gap: 14px;
 }
 
 .shop-ref-below .shop-ref-btn {
-  align-self: center;
+  align-self: start;
 }
 
 /* PC幅: パネルの右端。パネルを2列にして、左は今までの中身、右がこの枠。
