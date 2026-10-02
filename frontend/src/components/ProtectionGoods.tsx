@@ -30,6 +30,7 @@ export function ProtectionGoods() {
           />
         </picture>
         <span className="goods-summary-hint">
+          <span className="goods-pr-badge">PR</span>
           商品を見る <span className="goods-summary-arrow">▾</span>
         </span>
       </summary>

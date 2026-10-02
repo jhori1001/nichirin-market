@@ -3534,11 +3534,23 @@ th.num {
 .goods-summary-hint {
   display: flex;
   justify-content: center;
-  align-items: baseline;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   margin-top: 8px;
   font-size: 12px;
   font-weight: 700;
+  color: var(--text-dim);
+}
+
+/* 「収入を得ています」の一文だけだと生々しいので、よくあるブログの
+   広告表記と同じ「PR」バッジを添える（必須の文言自体は下に残す） */
+.goods-pr-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   color: var(--text-dim);
 }
 
