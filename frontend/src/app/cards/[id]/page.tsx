@@ -13,7 +13,7 @@ import {
   yen,
 } from "@/lib/format";
 import { SITE } from "@/lib/site";
-import type { CardSummary, PriceHistoryResponse, SalesResponse } from "@/lib/types";
+import type { CardSummary, PriceHistoryResponse, SalesResponse, ShopPricePoint } from "@/lib/types";
 import { isLandscape } from "@/lib/cardImage";
 import { CardArtFlip } from "@/components/CardArtFlip";
 import { DiffCell, MiniChange } from "@/components/Badges";
@@ -100,9 +100,12 @@ function first(value: string | string[] | undefined): string {
 function ShopRef({
   shop,
   variant,
+  history,
 }: {
   shop: NonNullable<CardSummary["shop_price"]>;
   variant: "aside" | "below";
+  /** 価格推移。無ければ「価格推移」の開閉自体を出さない */
+  history: ShopPricePoint[];
 }) {
   const logo = shop.logo ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -122,6 +125,12 @@ function ShopRef({
           {shop.shop}の{soldOut ? "参考価格（在庫なし）" : "販売価格"}
           {!soldOut && shop.stock !== null ? `（在庫${shop.stock}）` : ""}
         </div>
+        {history.length > 0 ? (
+          <details className="shop-ref-history">
+            <summary>価格推移</summary>
+            <ShopPriceChart points={history} shopLabel={shop.shop} dense={variant === "aside"} />
+          </details>
+        ) : null}
       </div>
       {shop.url ? (
         <a
@@ -352,7 +361,9 @@ export default async function CardDetailPage({
             </div>
 
             {/* PC幅だけ、パネルの右端に置く（狭いときは CSS で隠れ、グラフの下に出る） */}
-            {card.shop_price ? <ShopRef shop={card.shop_price} variant="aside" /> : null}
+            {card.shop_price ? (
+              <ShopRef shop={card.shop_price} variant="aside" history={shopHistory} />
+            ) : null}
           </div>
 
         </div>
@@ -363,25 +374,14 @@ export default async function CardDetailPage({
           <PriceSection points={points} initialRange={range} error={pricesRes.error} />
 
           {/* PC幅ではパネルの右端に出す（下の aside）。狭い画面では、パネルの外・グラフのすぐ下 */}
-          {card.shop_price ? <ShopRef shop={card.shop_price} variant="below" /> : null}
+          {card.shop_price ? (
+            <ShopRef shop={card.shop_price} variant="below" history={shopHistory} />
+          ) : null}
         </div>
       </div>
 
       {/* 相場とグラフを見終わった直後、一番関心が高いタイミングで出す */}
       <ProtectionGoods />
-
-      {/* ショップ参考価格の推移。フリマの成約が少ないカード（R・C）ほど
-          店の定価が頼りになるが、いまはまだ日数ぶんしかデータが無いことが多いので
-          詳細を開いた人だけに見せる。shop_prices が積み上がるほど線が伸びる */}
-      {card.shop_price && shopHistory.length > 0 ? (
-        <details className="more">
-          <summary>詳細</summary>
-          <div className="panel">
-            <div className="stat-label">{card.shop_price.shop}の価格推移</div>
-            <ShopPriceChart points={shopHistory} shopLabel={card.shop_price.shop} />
-          </div>
-        </details>
-      ) : null}
 
       <h2 className="section-title">
         出品・取引の内訳 <small>相場の根拠</small>

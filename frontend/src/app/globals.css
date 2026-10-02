@@ -383,6 +383,41 @@ main {
   text-decoration-thickness: 1.5px;
 }
 
+/* 価格推移のグラフは、この箱の中で開閉する（詳細ページの他の場所に
+   切り離して置かない。ショップの値段とその推移は同じ話なので） */
+.shop-ref-history {
+  margin-top: 6px;
+}
+
+.shop-ref-history > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.shop-ref-history > summary::-webkit-details-marker {
+  display: none;
+}
+
+.shop-ref-history > summary::before {
+  content: "▸";
+  font-size: 9px;
+  transition: transform 0.15s ease;
+}
+
+.shop-ref-history[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.shop-ref-history > :not(summary) {
+  margin-top: 8px;
+}
+
 /* 「店で見る」。店のロゴの黄色に合わせる。サイトの赤（買いに行くボタン）とは別の色にして、
    「店のページへ行く」ボタンだと一目で分かるようにする */
 .shop-ref-btn {
