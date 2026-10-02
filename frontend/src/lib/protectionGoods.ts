@@ -29,6 +29,6 @@ export const PROTECTION_GOODS: ProtectionGood[] = [
     id: "loader",
     label: "カードローダー",
     blurb: "衝撃や折れからしっかり保護",
-    href: "https://amzlinks.in/B09d9seWE",
+    href: "https://amzlinks.in/B06eJeAT3",
   },
 ];
