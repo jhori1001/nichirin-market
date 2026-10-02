@@ -186,15 +186,23 @@ async function recentPrices(cardIds: number[]): Promise<PriceMap> {
   return groupByCardAndGrade(rows);
 }
 
-/** 店名の表示。shop_prices.shop の値から引く */
-const SHOP_LABEL: Record<string, string> = { fullahead: "フルアヘッド" };
+/**
+ * 店名の表示。shop_prices.shop の値から引く。
+ *
+ * 2026-10-02、公開に向けて実名を伏せた（店から表示してよいと返事を
+ * もらっていないため）。中の値（"fullahead"）や集計はそのまま、
+ * 画面に出す文字列だけ「某カードショップ」にしている。
+ * 実名に戻すときはここを書き換えるだけでよい。
+ */
+const SHOP_LABEL: Record<string, string> = { fullahead: "某カードショップ" };
 
 /**
  * 店のロゴ（public/shops/ に置く）。
- * 店の商標なので、表示してよいと店から返事をもらうまでは限定公開の中だけで使う。
- * 外すときは、この行を消すだけでよい（画面は店名の文字だけになる）。
+ * 店の商標なので、表示してよいと店から返事をもらうまでは使わない
+ * （店名を伏せているのに、ロゴだけ出ると店が特定できてしまうため）。
+ * 使うときは SHOP_LOGO にキーを足すだけでよい。
  */
-const SHOP_LOGO: Record<string, string> = { fullahead: "/shops/fullahead.png" };
+const SHOP_LOGO: Record<string, string> = {};
 
 /**
  * カードショップの販売価格（最新の取得日のぶんだけ）。
