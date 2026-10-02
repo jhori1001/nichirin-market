@@ -23,7 +23,7 @@ export const PROTECTION_GOODS: ProtectionGood[] = [
     id: "binder",
     label: "カードバインダー",
     blurb: "まとめて整理・保管できる",
-    href: "https://amzlinks.in/B0dvK4Ysf",
+    href: "https://amzlinks.in/B0bCX5Y0Q",
   },
   {
     id: "loader",
