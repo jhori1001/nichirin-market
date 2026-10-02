@@ -283,18 +283,31 @@ export function HomeView({
               すべて見る
             </Link>
           </div>
-          {/* 以前は自動で流れ続けるMarqueeだったが、毎フレームJSでscrollLeftを
-              動かす仕組みが画像の読み込みと競合して重い・カクつくとの指摘が
-              何度もあったため、他の並びと同じ手動スクロールのCarouselに
-              変えた（自動アニメーション無し。2026-10-02）。 */}
-          <Carousel>
-            {parallels.map((card) => (
-              <Link key={card.id} href={cardHref(card)} className="flow-tile">
-                <CardArt card={card} showChips={false} />
-                <span className="flow-tile-price">{yen(priceOf(card))}</span>
-              </Link>
-            ))}
-          </Carousel>
+          {/* 自動で流れる演出はユーザー要望で必須。ただし以前のMarqueeは
+              毎フレームJSでscrollLeftを動かしており、画像の読み込みと
+              メインスレッドを取り合って重い・カクつく原因になっていた。
+              CSSのtransformアニメーション（コンポジタ側で動く）に作り直し、
+              JSのループを無くした（2026-10-02）。中身を2つ並べて、
+              1つぶん(-50%)動いたところで元の位置に見えるようにループさせる。
+              引き換えに、指で掴んで動かす操作は無くなった（タップで開くのは可能）。 */}
+          <div className="auto-marquee">
+            <div className="auto-marquee-track">
+              {[0, 1].map((copy) => (
+                <div
+                  key={copy}
+                  className="auto-marquee-copy"
+                  aria-hidden={copy === 1 ? true : undefined}
+                >
+                  {parallels.map((card) => (
+                    <Link key={card.id} href={cardHref(card)} className="flow-tile">
+                      <CardArt card={card} showChips={false} />
+                      <span className="flow-tile-price">{yen(priceOf(card))}</span>
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       ) : null}
 

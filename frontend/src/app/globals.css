@@ -2523,6 +2523,56 @@ th.num {
 
 /* ---------------- 横に流れるカード（パラレル） ---------------- */
 
+/* CSSのtransformアニメーションで動かす。JSのループを使わないので、
+   画像の読み込み・デコードと競合しない（2026-10-02）。
+   中身を2つ並べて(auto-marquee-copyが2つ)、1つぶん(-50%)動いたところで
+   元の見た目に戻るようにループさせている。 */
+.auto-marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+
+.auto-marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation: auto-marquee-scroll 32s linear infinite;
+}
+
+.auto-marquee-copy {
+  display: flex;
+  gap: 12px;
+}
+
+@keyframes auto-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* PCでマウスを乗せている間は止めて、狙ったカードを押しやすくする */
+@media (hover: hover) and (pointer: fine) {
+  .auto-marquee:hover .auto-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auto-marquee-track {
+    animation: none;
+  }
+}
+
 /* 流れる1枚。カードの絵を主役にして、下に値段だけ添える。
    前は108pxで、画像の読み込み・描画が重くアニメーションがカクついていた
    ため、1枚を小さくして同時に描く量を減らした（2026-10-02）。 */
