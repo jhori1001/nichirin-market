@@ -30,7 +30,6 @@ export function ProtectionGoods() {
           />
         </picture>
         <span className="goods-summary-hint">
-          <span className="goods-pr-badge">PR</span>
           商品を見る <span className="goods-summary-arrow">▾</span>
         </span>
       </summary>
@@ -53,6 +52,7 @@ export function ProtectionGoods() {
 
       {/* Amazonアソシエイト・プログラムの表記義務。分かりやすい場所に必ず出す */}
       <p className="goods-disclosure">
+        <span className="goods-pr-badge">PR</span>
         Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。
       </p>
     </details>

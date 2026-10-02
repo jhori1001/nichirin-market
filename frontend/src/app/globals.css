@@ -3531,20 +3531,36 @@ th.num {
   border-radius: var(--radius-sm);
 }
 
+/* タップできることが一目で分かるよう、実際のボタンの見た目にする */
 .goods-summary-hint {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-dim);
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 13px;
+  font-weight: 800;
+  transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .goods-section > summary:hover .goods-summary-hint {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
 }
 
 /* 「収入を得ています」の一文だけだと生々しいので、よくあるブログの
-   広告表記と同じ「PR」バッジを添える（必須の文言自体は下に残す） */
+   広告表記と同じ「PR」バッジを添える（必須の文言自体は消さず、
+   展開した中の表記文のすぐ前に置く） */
 .goods-pr-badge {
+  display: inline-block;
+  margin-right: 4px;
   padding: 1px 6px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -3552,6 +3568,7 @@ th.num {
   font-weight: 800;
   letter-spacing: 0.02em;
   color: var(--text-dim);
+  vertical-align: middle;
 }
 
 .goods-summary-arrow {
