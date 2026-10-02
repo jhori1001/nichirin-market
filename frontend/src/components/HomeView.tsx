@@ -5,7 +5,6 @@ import { BigTile, cardHref, shownCondition } from "@/components/BigTile";
 import { CardArt } from "@/components/CardThumb";
 import { isLandscape } from "@/lib/cardImage";
 import { Carousel } from "@/components/Carousel";
-import { Marquee } from "@/components/Marquee";
 
 const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: "サポート" };
 
@@ -284,14 +283,18 @@ export function HomeView({
               すべて見る
             </Link>
           </div>
-          <Marquee>
+          {/* 以前は自動で流れ続けるMarqueeだったが、毎フレームJSでscrollLeftを
+              動かす仕組みが画像の読み込みと競合して重い・カクつくとの指摘が
+              何度もあったため、他の並びと同じ手動スクロールのCarouselに
+              変えた（自動アニメーション無し。2026-10-02）。 */}
+          <Carousel>
             {parallels.map((card) => (
               <Link key={card.id} href={cardHref(card)} className="flow-tile">
                 <CardArt card={card} showChips={false} />
                 <span className="flow-tile-price">{yen(priceOf(card))}</span>
               </Link>
             ))}
-          </Marquee>
+          </Carousel>
         </section>
       ) : null}
 

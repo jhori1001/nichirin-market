@@ -2523,54 +2523,6 @@ th.num {
 
 /* ---------------- 横に流れるカード（パラレル） ---------------- */
 
-.marquee {
-  /* 指やマウスで掴んで動かせる横スクロールの箱。自動で流すのは JS 側
-     （Marquee.tsx）。CSSのアニメーションだと触っても動かせなかった。 */
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  overscroll-behavior-x: contain;
-  /* 端で切れる感じを和らげる */
-  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent
-  );
-}
-
-.marquee::-webkit-scrollbar {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .marquee {
-    cursor: grab;
-  }
-  .marquee:active {
-    cursor: grabbing;
-    user-select: none;
-  }
-  .marquee img {
-    -webkit-user-drag: none;
-  }
-}
-
-.marquee-track {
-  display: flex;
-  gap: 12px;
-  width: max-content;
-}
-
-.marquee-copy {
-  display: flex;
-  gap: 12px;
-}
-
-
 /* 流れる1枚。カードの絵を主役にして、下に値段だけ添える。
    前は108pxで、画像の読み込み・描画が重くアニメーションがカクついていた
    ため、1枚を小さくして同時に描く量を減らした（2026-10-02）。 */
