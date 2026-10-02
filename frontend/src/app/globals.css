@@ -3555,22 +3555,6 @@ th.num {
   }
 }
 
-/* 「収入を得ています」の一文だけだと生々しいので、よくあるブログの
-   広告表記と同じ「PR」バッジを添える（必須の文言自体は消さず、
-   展開した中の表記文のすぐ前に置く） */
-.goods-pr-badge {
-  display: inline-block;
-  margin-right: 4px;
-  padding: 1px 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--text-dim);
-  vertical-align: middle;
-}
-
 .goods-summary-arrow {
   display: inline-block;
   transition: transform 0.15s ease;

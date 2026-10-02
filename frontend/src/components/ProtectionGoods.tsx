@@ -52,7 +52,6 @@ export function ProtectionGoods() {
 
       {/* Amazonアソシエイト・プログラムの表記義務。分かりやすい場所に必ず出す */}
       <p className="goods-disclosure">
-        <span className="goods-pr-badge">PR</span>
         Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。
       </p>
     </details>
