@@ -3505,7 +3505,8 @@ th.num {
 /* ---------------- カード保護グッズ（Amazonアソシエイト） ---------------- */
 
 /* 相場とグラフのすぐ下に置く、独立した帯。
-   買える場所への導線（.buy-row）とは別物なので、色は使わず枠だけで区切る */
+   買える場所への導線（.buy-row）とは別物なので、色は使わず枠だけで区切る。
+   画像をタップするとリンク一覧が開く（<details>。.more と同じ仕組み） */
 .goods-section {
   margin-top: 16px;
   padding: 14px;
@@ -3514,11 +3515,40 @@ th.num {
   background: var(--surface);
 }
 
+.goods-section > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.goods-section > summary::-webkit-details-marker {
+  display: none;
+}
+
 .goods-banner {
   display: block;
   width: 100%;
   height: auto;
   border-radius: var(--radius-sm);
+}
+
+.goods-summary-hint {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.goods-summary-arrow {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+
+.goods-section[open] .goods-summary-arrow {
+  transform: rotate(180deg);
 }
 
 .goods-list {
