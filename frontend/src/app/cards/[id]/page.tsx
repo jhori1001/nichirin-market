@@ -4,7 +4,6 @@ import { fetchCard, fetchPriceHistory, fetchSales, fetchShopPriceHistory } from 
 import {
   basisLabel,
   CARD_TYPE_LABEL,
-  dateLabel,
   dayLabel,
   mercariSearchUrl,
   yahooSearchUrl,
@@ -213,33 +212,6 @@ export default async function CardDetailPage({
     return `/cards/${encodeURIComponent(id)}?${q.toString()}`;
   }
 
-  // 検索エンジンに読ませる、このカードだけの要約文（D3, 2026-10-01）。
-  // 60枚ぶんの入口がほぼ同じ文面だと内容の薄いページの集まりに見えるため、
-  // 実際のデータ（金額・値動き・件数）から毎回違う文章になるようにする。
-  const summaryName = card.name ?? card.card_id ?? "このカード";
-  const summaryType = CARD_TYPE_LABEL[card.card_type] ?? card.card_type;
-  const summaryBits = [card.rarity, card.is_parallel ? "パラレル" : null].filter(Boolean).join("・");
-  const summaryText = (() => {
-    if (!hasPrice) {
-      return `${summaryType}カード「${summaryName}」（${summaryBits || "通常版"}）は、`
-        + "相場を算出できるだけの出品・取引データがまだ集まっていません。"
-        + "Yahoo!フリマの出品を毎日追跡しているので、データが増え次第グラフに反映されます。";
-    }
-    const changeBits: string[] = [];
-    if (current?.change_7d_ratio) {
-      changeBits.push(`過去7日で${current.change_7d_ratio > 0 ? "+" : ""}${current.change_7d_ratio.toFixed(1)}%`);
-    }
-    if (current?.change_30d_ratio) {
-      changeBits.push(`過去30日で${current.change_30d_ratio > 0 ? "+" : ""}${current.change_30d_ratio.toFixed(1)}%`);
-    }
-    const changeText = changeBits.length ? `${changeBits.join("、")}の値動きです。` : "";
-    const countLabel = bySold ? "取引" : "出品";
-    const count = (bySold ? current?.sample_count : current?.asking_count) ?? 0;
-    return `${summaryType}カード「${summaryName}」（${summaryBits || "通常版"}）の${basisLabel(current?.display_basis)}は`
-      + `${shownPrice!.toLocaleString("ja-JP")}円前後。${changeText}`
-      + `Yahoo!フリマの${countLabel}データ${count}件をもとに算出しています。`;
-  })();
-
   return (
     <>
       {/* 検索エンジンに階層を伝える。相場は「当サイトが売っている値段」では
@@ -403,8 +375,6 @@ export default async function CardDetailPage({
         </div>
       </div>
 
-      <p className="card-summary-text">{summaryText}</p>
-
       {/* 主役は上の金額とグラフ。細かい数字は必要な人だけ開けばよい */}
       <details className="more">
         <summary>
@@ -505,19 +475,6 @@ export default async function CardDetailPage({
         <SalesTable items={publicSales} />
       )}
 
-      <p className="faint" style={{ fontSize: 11.5, marginTop: 14 }}>
-        「美品」は新品・未使用に近い・目立った傷や汚れなし、「傷あり」はやや傷や汚れあり以降です。
-        <br />
-        初回登録 {dateLabel(card.first_seen_at)} / 最終確認 {dateLabel(card.last_seen_at)}
-        {card.official_url ? (
-          <>
-            {" · "}
-            <a href={card.official_url} target="_blank" rel="noreferrer">
-              公式カードリスト
-            </a>
-          </>
-        ) : null}
-      </p>
     </>
   );
 }
