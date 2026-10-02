@@ -3637,10 +3637,22 @@ th.num {
 .goods-item-cta {
   /* 商品説明の行数がカードごとに違っても、ここは常に下端で揃える */
   margin-top: auto;
-  padding-top: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent-dark);
+  display: block;
+  align-self: stretch;
+  padding: 7px 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .goods-item:hover .goods-item-cta {
+    background: var(--accent-dark);
+  }
 }
 
 .goods-disclosure {
