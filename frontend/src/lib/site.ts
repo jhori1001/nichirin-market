@@ -45,12 +45,9 @@ export const SITE = {
   mercariAffiliateId: "1012987173",
   /**
    * カード保護グッズ（Amazonアソシエイト）紹介セクションを出すかどうか。
-   *
-   * リンクにまだ自分のアソシエイトタグ（?tag=…）が入っているか未確認なので、
-   * 確認が済むまでは false にして誰にも見えないようにしておく。
-   * 確認できたら `protectionGoods.ts` のリンクを差し替えて true にする。
+   * 2026-10-02 ユーザー指示により公開。
    */
-  showProtectionGoods: false,
+  showProtectionGoods: true,
   /** データの取得元。免責事項とプライバシーポリシーで参照する */
   sources: [
     { name: "KONAMI 公式カードリスト", what: "カード名・レアリティ・画像" },
