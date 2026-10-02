@@ -6,13 +6,16 @@
 画面は「フリマの相場が無いカード」にだけ、これを「ショップ参考価格」として出す。
 
 保存のしかた
-  ・在庫のある商品だけ、今日の日付で1行ずつ保存（同じ日は上書き）
-  ・在庫が無い、または一覧に無いカードは行を作らない
+  ・一覧に載っていた商品は、在庫の有無にかかわらず今日の日付で1行ずつ保存
+    （同じ日は上書き）。在庫0の行も stock=0 で保存し、画面に「在庫なし」を
+    出せるようにする（2026-10-02。以前は在庫0を丸ごと捨てていて、
+    「一覧に無い」のと見分けが付かなかった）
+  ・一覧に無いカード（店がそもそも扱っていない）は行を作らない
     → 画面は最新の日付の行だけを見るので、その日の値段が消える
   ・最後まで読めなかった日（弾かれた等）は、価格は何も保存しない
     → 画面は古い日付の行を出さないので、「データ無」に戻る
   ・その日の取得が最後まで読めたかは、価格とは別に shop_fetch_logs に必ず残す
-    （行が無い日が「在庫が無い」のか「取得に失敗した」のかを、あとで区別するため。
+    （行が無い日が「一覧に無い」のか「取得に失敗した」のかを、あとで区別するため。
       将来グラフにするとき、線を途切れさせる理由になる）
   ・価格の行は日ごとに残り続ける（消さない）。1日1回の取得で、履歴が積み上がる
 """
@@ -82,14 +85,18 @@ def run() -> dict[str, int]:
             )
         }
         rows = []
+        in_stock = 0
         for item in items:
             pk = pks.get(item.card_id)
             if pk is None:
                 stats["カード不明"] += 1
                 continue
+            # 在庫0でも行は作る（画面に「在庫なし」を出すため）。
+            # 一覧そのものに無いカードはこのループに来ないので、こことは区別される
             if item.stock is not None and item.stock <= 0:
                 stats["在庫なし"] += 1
-                continue
+            else:
+                in_stock += 1
             rows.append(
                 {
                     "card_pk": pk,
@@ -113,7 +120,7 @@ def run() -> dict[str, int]:
             )
             db.execute(stmt)
         stats["保存"] = len(rows)
-        _log_fetch(db, today, complete=True, items=len(items), in_stock=len(rows))
+        _log_fetch(db, today, complete=True, items=len(items), in_stock=in_stock)
     return stats
 
 

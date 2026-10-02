@@ -365,6 +365,24 @@ main {
   line-height: 1.5;
 }
 
+/* 在庫0でも行は保存するようになったため、価格が参考程度だと分かるようにする
+   （2026-10-02）。一覧に無いカード（行自体が無い）とは別で、こちらは
+   「最後に見た値段」を薄く・取り消し線つきで出す */
+.shop-ref-soldout-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--text-dim);
+  color: #fff;
+}
+
+.shop-ref-soldout .shop-ref-price {
+  color: var(--text-faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
 /* 「店で見る」。店のロゴの黄色に合わせる。サイトの赤（買いに行くボタン）とは別の色にして、
    「店のページへ行く」ボタンだと一目で分かるようにする */
 .shop-ref-btn {

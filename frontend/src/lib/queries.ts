@@ -201,7 +201,9 @@ const SHOP_LOGO: Record<string, string> = { fullahead: "/shops/fullahead.png" };
  *
  * 取れなかった日は行を作らない（backend/app/jobs/fetch_shop_prices.py）ので、
  * 「店ごとの最新の日付」の行だけを見れば、古い値段が残ることはない。
- * 在庫が無いカードも行が無い。取得が2日以上止まっていれば、何も出さない。
+ * 店の一覧に無いカードは行が無い。在庫0は stock=0 で行があり、
+ * 画面側（ShopRef）で「在庫なし」として出す。取得が2日以上止まっていれば、
+ * 何も出さない。
  */
 async function shopPrices(cardIds: number[]): Promise<Map<number, ShopPrice>> {
   const out = new Map<number, ShopPrice>();

@@ -107,17 +107,19 @@ function ShopRef({
     // eslint-disable-next-line @next/next/no-img-element
     <img className="shop-ref-logo" src={shop.logo} alt="" width={36} height={36} />
   ) : null;
+  const soldOut = shop.stock === 0;
   return (
-    <div className={`shop-ref shop-ref-${variant}`}>
+    <div className={`shop-ref shop-ref-${variant}${soldOut ? " shop-ref-soldout" : ""}`}>
       <div className="shop-ref-info">
         <div className="shop-ref-head">
           {logo}
           <span className="shop-ref-label">ショップ参考価格</span>
+          {soldOut ? <span className="shop-ref-soldout-chip">在庫なし</span> : null}
         </div>
         <div className="shop-ref-price">{yen(shop.price)}</div>
         <div className="shop-ref-note">
-          {shop.shop}の販売価格
-          {shop.stock !== null ? `（在庫${shop.stock}）` : ""}
+          {shop.shop}の{soldOut ? "参考価格（在庫なし）" : "販売価格"}
+          {!soldOut && shop.stock !== null ? `（在庫${shop.stock}）` : ""}
         </div>
       </div>
       {shop.url ? (
