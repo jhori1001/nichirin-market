@@ -1782,20 +1782,6 @@ th.num {
   margin-top: 12px;
 }
 
-/* 下段の「詳細」。PCでは2列、スマホでは1列 */
-.detail-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@media (min-width: 820px) {
-  .detail-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
-
 /* 詳細ページの上段を詰める。
    カード画像の高さに対して右側が長すぎると、画像の下に大きな余白ができて
    バランスが崩れるため、全体幅・グラフの高さ・余白を抑える。 */
@@ -1828,14 +1814,6 @@ th.num {
   }
   .detail-hero .range-tabs {
     margin-top: 10px;
-  }
-}
-
-/* 「詳細」も上段と同じ幅に揃える */
-@media (min-width: 820px) {
-  .detail-cols {
-    max-width: 940px;
-    margin-inline: auto;
   }
 }
 
@@ -2238,7 +2216,7 @@ th.num {
   outline-offset: 2px;
 }
 
-.more .detail-cols {
+.more .panel {
   margin-top: 12px;
 }
 

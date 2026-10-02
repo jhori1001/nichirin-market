@@ -188,17 +188,6 @@ export default async function CardDetailPage({
   const hasPrice = shownPrice !== null;
   const bySold = current?.display_basis === "sold";
 
-  // 「最安 / 最高」は販売中の出品から出す。成約の最安・最高は外れ値除去のあとの
-  // 値で、いま買えるかどうかとは関係がないため。
-  // 取ってきた時点で採用ぶんだけなので、ここでは状態だけで絞る。
-  const openPrices = (sales?.items ?? [])
-    .filter(
-      (i) => i.listing_status === "open" && (condition === "all" || i.condition_grade === condition),
-    )
-    .map((i) => i.price);
-  const askingLow = openPrices.length ? Math.min(...openPrices) : null;
-  const askingHigh = openPrices.length ? Math.max(...openPrices) : null;
-
   // 判定に使った値はブラウザへ渡さない。表に出していなくても、
   // ページの中身として送れば読み取れてしまう
   const publicSales = (sales?.items ?? []).map(
@@ -377,92 +366,18 @@ export default async function CardDetailPage({
         </div>
       </div>
 
-      {/* 主役は上の金額とグラフ。細かい数字は必要な人だけ開けばよい */}
-      <details className="more">
-        <summary>
-          詳細 <small>{CONDITIONS.find(([c]) => c === condition)?.[1]}</small>
-        </summary>
-        <div className="detail-cols">
-        <div className="panel">
-          <dl className="kv">
-            {(current?.average_price ?? null) !== null ? (
-              <>
-                <dt>取引の平均</dt>
-                <dd>{yen(current?.average_price ?? null)}</dd>
-                <dt>取引の中央値</dt>
-                <dd>{yen(current?.median_price ?? null)}</dd>
-                {/* 集計期間と除外の件数は出さない。何日ぶんを何件落として
-                    出した数字かが分かると、集計のやり方を組み立て直せてしまう。
-                    もとにした件数は上の「データ数」で示している。 */}
-                <dt>取引件数</dt>
-                <dd>{num(current?.sample_count ?? 0)}件</dd>
-              </>
-            ) : null}
-            <dt>販売中の最安 / 最高</dt>
-            <dd>
-              {askingLow !== null ? (
-                <>
-                  {yen(askingLow)} / {yen(askingHigh)}
-                  <span className="faint" style={{ fontWeight: 500 }}>
-                    {" "}
-                    / {openPrices.length}件
-                  </span>
-                </>
-              ) : (
-                "—"
-              )}
-            </dd>
-            {/* 駿河屋（Phase 3）は未実装。値が入るまで行ごと出さない */}
-            {card.surugaya_buy_price !== null ? (
-              <>
-                <dt>駿河屋 買取</dt>
-                <dd>{yen(card.surugaya_buy_price)}</dd>
-              </>
-            ) : null}
-            <dt>集計日</dt>
-            <dd>{dayLabel(card.price_date)}</dd>
-          </dl>
-        </div>
-
-        {/* 状態ごとの比較 */}
-        <div className="panel">
-          <div className="stat-label">状態別の比較</div>
-          <dl className="kv" style={{ marginTop: 8 }}>
-            {card.conditions
-              .filter((c) => c.grade !== "all")
-              .map((c) => (
-                <div key={c.grade} style={{ display: "contents" }}>
-                  <dt>{c.label}</dt>
-                  <dd>
-                    {c.median_price !== null
-                      ? yen(c.median_price)
-                      : c.lowest_asking_price !== null
-                        ? `${yen(c.lowest_asking_price)}`
-                        : "—"}
-                    <span className="faint" style={{ fontWeight: 500 }}>
-                      {c.median_price !== null
-                        ? ` / 取引${c.sample_count}件`
-                        : c.asking_count
-                          ? ` / 出品${c.asking_count}件`
-                          : ""}
-                    </span>
-                  </dd>
-                </div>
-              ))}
-          </dl>
-        </div>
-      </div>
-
       {/* ショップ参考価格の推移。フリマの成約が少ないカード（R・C）ほど
           店の定価が頼りになるが、いまはまだ日数ぶんしかデータが無いことが多いので
           詳細を開いた人だけに見せる。shop_prices が積み上がるほど線が伸びる */}
       {card.shop_price && shopHistory.length > 0 ? (
-        <div className="panel" style={{ marginTop: 12 }}>
-          <div className="stat-label">{card.shop_price.shop}の価格推移</div>
-          <ShopPriceChart points={shopHistory} shopLabel={card.shop_price.shop} />
-        </div>
+        <details className="more">
+          <summary>詳細</summary>
+          <div className="panel">
+            <div className="stat-label">{card.shop_price.shop}の価格推移</div>
+            <ShopPriceChart points={shopHistory} shopLabel={card.shop_price.shop} />
+          </div>
+        </details>
       ) : null}
-      </details>
 
       <h2 className="section-title">
         出品・取引の内訳 <small>相場の根拠</small>
