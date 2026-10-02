@@ -23,6 +23,7 @@ import { ConditionTabs } from "@/components/ConditionTabs";
 import { SalesTable } from "@/components/SalesTable";
 import { ErrorBox } from "@/components/ErrorBox";
 import { OwnStepper } from "@/components/OwnStepper";
+import { ProtectionGoods } from "@/components/ProtectionGoods";
 
 export const dynamic = "force-dynamic";
 
@@ -365,6 +366,9 @@ export default async function CardDetailPage({
           {card.shop_price ? <ShopRef shop={card.shop_price} variant="below" /> : null}
         </div>
       </div>
+
+      {/* 相場とグラフを見終わった直後、一番関心が高いタイミングで出す */}
+      <ProtectionGoods />
 
       {/* ショップ参考価格の推移。フリマの成約が少ないカード（R・C）ほど
           店の定価が頼りになるが、いまはまだ日数ぶんしかデータが無いことが多いので
