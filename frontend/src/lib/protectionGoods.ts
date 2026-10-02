@@ -1,10 +1,9 @@
 /**
  * カード保護グッズ（Amazonアソシエイト）の紹介リンク。
  *
- * 2026-10-02、ユーザーから商品名付きで確認したリンク（amzlinks.in、
- * Amazonの短縮リンク。はじめ link.amazon と記録していたが、ドメインを
- * 書き違えていたため amzlinks.in に修正）。中にアソシエイトタグが
- * 埋め込まれているかは未確認。
+ * 商品名付きで確認したリンク（amzlinks.in、Amazonアプリの
+ * 「アソシエイトリンクをコピー」で作った短縮リンク）。ストアID
+ * wanc0968-22 が付いていることを2026-10-02にスクショで確認済み。
  */
 export type ProtectionGood = {
   id: string;
@@ -18,7 +17,7 @@ export const PROTECTION_GOODS: ProtectionGood[] = [
     id: "sleeve",
     label: "カードスリーブ",
     blurb: "汚れや擦れからカードを守る",
-    href: "https://amzlinks.in/B08yPHG7z",
+    href: "https://amzlinks.in/B00drTvv4",
   },
   {
     id: "binder",
