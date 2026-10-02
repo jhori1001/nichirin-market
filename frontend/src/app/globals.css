@@ -3626,8 +3626,9 @@ th.num {
 
 .goods-disclosure {
   margin: 10px 0 0;
-  font-size: 10px;
+  font-size: 9px;
   color: var(--text-faint);
+  opacity: 0.8;
   line-height: 1.5;
 }
 
