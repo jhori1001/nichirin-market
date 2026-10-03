@@ -7,12 +7,13 @@ export const metadata: Metadata = {
 };
 
 /**
- * 広告と解析はまだ入れていない。
+ * 広告はまだ入れていない。
  * 「使っていないもの」を使っていると書くと、それ自体が不正確な表示になるので、
  * 導入したらここを true にして該当の条を出す。
  */
 const USES_ADS = false;
-const USES_ANALYTICS = false;
+/** Googleアナリティクスを使っているか。設定にIDが入っていれば自動で連動させる */
+const USES_ANALYTICS = Boolean(SITE.gaMeasurementId);
 
 /**
  * アフィリエイトリンク（メルカリアンバサダー）を使っているか。
@@ -22,6 +23,13 @@ const USES_ANALYTICS = false;
  * Cookieを置くわけではなく、書くべき内容が違うため。
  */
 const USES_AFFILIATE = Boolean(SITE.mercariAffiliateId);
+
+/**
+ * 第7条（Cookie）のあとに並ぶ、出たり消えたりする条（解析・アフィリエイト・広告）の数。
+ * この次からの条番号は、これに1条ずつ足していく（掲載しているデータ＝+1、お問い合わせ＝+2…）。
+ */
+const TOGGLED_SECTIONS =
+  (USES_ANALYTICS ? 1 : 0) + (USES_AFFILIATE ? 1 : 0) + (USES_ADS ? 1 : 0);
 
 /**
  * プライバシーポリシー。
@@ -161,13 +169,13 @@ export default function PrivacyPage() {
         </>
       ) : null}
 
-      <h2>第9条（掲載しているデータ）</h2>
+      <h2>第{7 + TOGGLED_SECTIONS + 1}条（掲載しているデータ）</h2>
       <p>
         当サイトは、公開されている出品情報の価格・タイトル・状態などを集計して掲載しています。
         出品者個人を特定する情報（氏名、連絡先など）は取得も掲載もしていません。
       </p>
 
-      <h2>第10条（お問い合わせ）</h2>
+      <h2>第{7 + TOGGLED_SECTIONS + 2}条（お問い合わせ）</h2>
       <p>
         本ポリシーに関するお問い合わせ、および第5条のご請求は、
         {SITE.email ? (
@@ -180,13 +188,13 @@ export default function PrivacyPage() {
         )}
       </p>
 
-      <h2>第11条（外部サイト）</h2>
+      <h2>第{7 + TOGGLED_SECTIONS + 3}条（外部サイト）</h2>
       <p>
         当サイトからリンクした外部サイトにおける情報の取り扱いについては、
         各サイトのプライバシーポリシーをご確認ください。運営者は責任を負いません。
       </p>
 
-      <h2>第12条（本ポリシーの変更）</h2>
+      <h2>第{7 + TOGGLED_SECTIONS + 4}条（本ポリシーの変更）</h2>
       <p>
         本ポリシーは、必要に応じて予告なく変更することがあります。
         変更後の内容は、当ページに掲載した時点から適用されます。

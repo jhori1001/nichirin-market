@@ -44,6 +44,11 @@ export const SITE = {
    */
   mercariAffiliateId: "1012987173",
   /**
+   * Google アナリティクス4の測定ID（G-で始まるもの）。
+   * 空のままなら gtag.js は読み込まない（IDの無い計測タグを貼らないため）。
+   */
+  gaMeasurementId: "G-45NPMSKM91",
+  /**
    * カード保護グッズ（Amazonアソシエイト）紹介セクションを出すかどうか。
    * 2026-10-02 ユーザー指示により公開。
    */

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import Script from "next/script";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { HeaderSearch } from "@/components/HeaderSearch";
@@ -70,6 +71,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ja">
       <body>
+        {/* Googleアナリティクス4。IDが無いうちは何も読み込まない
+            （SITE.mercariAffiliateId と同じ、空なら出さないパターン） */}
+        {SITE.gaMeasurementId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${SITE.gaMeasurementId}');
+              `}
+            </Script>
+          </>
+        ) : null}
+
         {/* サイトそのものの説明。検索結果に出す名前をこちらで決めてもらう。
             相場は「当サイトが売っている値段」ではないので、
             商品や在庫の構造化データ（Product/Offer）は入れない。 */}
