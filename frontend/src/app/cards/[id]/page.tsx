@@ -18,7 +18,7 @@ import { isLandscape } from "@/lib/cardImage";
 import { CardArtFlip } from "@/components/CardArtFlip";
 import { DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
-import { ShopPriceChart } from "@/components/ShopPriceChart";
+import { ShopPriceSection } from "@/components/ShopPriceSection";
 import { ConditionTabs } from "@/components/ConditionTabs";
 import { SalesTable } from "@/components/SalesTable";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -128,7 +128,7 @@ function ShopRef({
         {history.length > 0 ? (
           <details className="shop-ref-history">
             <summary>価格推移</summary>
-            <ShopPriceChart points={history} shopLabel={shop.shop} sparkline />
+            <ShopPriceSection points={history} shopLabel={shop.shop} />
           </details>
         ) : null}
       </div>

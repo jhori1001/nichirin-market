@@ -422,11 +422,42 @@ main {
    小さく収める（軸の文字で場所を取らせない。キャプションは「フルアヘッドの
    販売価格」のような、上の価格ですでに言っている内容の繰り返しなので消す） */
 .shop-ref-history .chart-box {
-  height: 56px;
+  height: 120px;
 }
 
 .shop-ref-history .chart-caption {
   display: none;
+}
+
+/* フリマ相場の期間タブ（.range-tabs）と見た目を揃えるが、
+   こちらは7/30/90日の3つだけなので列数を変える */
+.shop-ref-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.shop-ref-tabs button {
+  padding: 6px 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.shop-ref-tabs button:active {
+  background: var(--surface-2);
+}
+
+.shop-ref-tabs button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 
 /* 「店で見る」。店のロゴの黄色に合わせる。サイトの赤（買いに行くボタン）とは別の色にして、
