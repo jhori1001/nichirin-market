@@ -48,7 +48,6 @@ export default async function DashboardPage() {
   }
 
   const cards = cardsRes.data.items;
-  const withPrice = cards.filter((c) => c.display_price !== null);
   const withDiff = cards.filter((c) => c.diff_ratio !== null);
 
   // バトルとサポートは値段の桁が違うので、混ぜるとサポートが1枚も上位に出てこない。
@@ -95,7 +94,6 @@ export default async function DashboardPage() {
     <HomeView
       total={cardsRes.data.total}
       totalAsking={totalAsking}
-      pricedCount={withPrice.length}
       batchLabel={
         lastBatch ? (BATCH_STATUS_LABEL[lastBatch.status] ?? "確認中") : "未実行"
       }

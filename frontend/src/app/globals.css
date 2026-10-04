@@ -1485,7 +1485,7 @@ th.num {
 .hero-stats {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   margin: 14px -14px 0;
   padding: 9px 12px;
@@ -1495,7 +1495,7 @@ th.num {
 
 @media (min-width: 620px) {
   .hero-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin: 14px 0 0;
     padding: 14px 18px;

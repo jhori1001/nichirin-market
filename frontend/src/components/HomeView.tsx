@@ -188,7 +188,6 @@ function RankRow({ card, no }: { card: CardSummary; no: number }) {
 export function HomeView({
   total,
   totalAsking,
-  pricedCount,
   batchLabel,
   batchDate,
   topBattle,
@@ -202,7 +201,6 @@ export function HomeView({
 }: {
   total: number;
   totalAsking: number;
-  pricedCount: number;
   batchLabel: string;
   batchDate: string;
   topBattle: CardSummary[];
@@ -256,10 +254,6 @@ export function HomeView({
           <div className="hero-stat">
             <div className="hero-stat-value">{num(totalAsking)}</div>
             <div className="hero-stat-label">追跡中の出品</div>
-          </div>
-          <div className="hero-stat">
-            <div className="hero-stat-value">{num(pricedCount)}</div>
-            <div className="hero-stat-label">相場が付いた枚数</div>
           </div>
           <div className="hero-stat">
             {/* 最終更新の日時は、枠の見た目はそのまま、触れたときに出す */}
