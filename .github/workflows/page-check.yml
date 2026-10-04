@@ -145,7 +145,7 @@ jobs:
       # 使い捨ての調査用ステップ。「除外」ボタンでサーバーエラーが出る件の原因調査。
       # id を実在しない0に差し替えてから押すので、本番データは書き換わらない。
       # 原因が分かったら、このステップと scripts/debug-admin-exclude.js は削除する。
-      - name: 調査: 除外ボタンを押してみる
+      - name: "調査: 除外ボタンを押してみる"
         run: |
           npx --yes playwright@1.49.1 install --with-deps chromium
           npm i --no-save playwright@1.49.1
