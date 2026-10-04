@@ -10,6 +10,36 @@
 
 ---
 
+## 2026-10-04（追記6）
+
+### 管理画面（/admin/review）を新設。SILENT_DEFAULT採用の手動レビュー用
+
+何を: `/admin/review` を新設。タイトルに手がかりが無く1弾として無条件採用した
+出品（`matching.py`のSILENT_DEFAULT、現状A01-002のみ）のうち、まだこの画面で
+確認していないものを一覧表示する。各出品の説明文・価格・出品状況を見て、
+「これで合ってる」（`raw.admin_review.confirmed=true`を記録）か
+「取り違えなので除外」（既存の`manual_exclude.py`と同じ形で`is_adopted=false`・
+`exclusion_reason='manual'`・`raw.manual_exclude.note`を記録）をボタンで選べる。
+判定根拠は`raw->'match'->>'silent_default'`（`listing_tracker.py`/
+`sales_ingest.py`が書き込む形）で絞り込む。
+
+あわせて`middleware.ts`を修正。サイト全体の公開（`SITE.isPublic`）に関わらず、
+`/admin`配下は常にBasic認証をかけるようにした（以前は`isPublic`が真だと
+`/admin`も含めて認証を素通りにしていた。管理画面を自分用に作る以上、
+書き込みができる以上、認証漏れのまま公開するのは放置できない穴だった）。
+
+なぜ: A01-002のSILENT_DEFAULT採用で2弾のカードが混入する取り違えが
+直近2日で2回発生し、都度チャット＋GitHub Actionsでユーザーに確認・除外を
+依頼していた。「これどっちですかみたいな、手動で確認する場所がほしい。
+自分用のね」という要望に応え、Vercel（直接Neonに書き込める）側に
+専用の確認・除外画面を作った。
+
+どうなったか: `tsc --noEmit`・`next build` とも成功
+（`/admin/review`はƒ=動的ルートとして登録）。SILENT_DEFAULTルール自体を
+絞る／やめるかどうかは別の判断で、まだ決めていない。
+
+---
+
 ## 2026-10-03（追記2）
 
 ## 2026-10-04（追記5）

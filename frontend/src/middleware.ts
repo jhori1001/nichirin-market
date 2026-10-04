@@ -46,10 +46,13 @@ function unauthorized(): NextResponse {
 }
 
 export function middleware(request: NextRequest) {
-  // 全体公開（2026-10-01）。管理画面はA1でルートそのものを削除済みなので、
-  // 公開後はBasic認証そのものを素通りにする。SITE.isPublic を false に戻せば、
-  // 元の限定公開（Basic認証＋noindex）にすぐ戻せる。
-  if (SITE.isPublic) return NextResponse.next();
+  const admin = isAdminPath(request.nextUrl.pathname);
+
+  // 全体公開（2026-10-01）。/admin 以外はBasic認証を素通りにする。
+  // ただし管理画面（/admin、2026-10-04に復活）は、運営の判断材料が載るため
+  // 公開後も必ずBasic認証をかける。SITE.isPublic を false に戻せば、
+  // サイト全体を元の限定公開（Basic認証＋noindex）にすぐ戻せる。
+  if (SITE.isPublic && !admin) return NextResponse.next();
 
   const user = process.env.BASIC_AUTH_USER;
   const password = process.env.BASIC_AUTH_PASSWORD;
