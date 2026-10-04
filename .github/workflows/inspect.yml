@@ -1421,3 +1421,42 @@ jobs:
               print(f"    {r.title}")
               print(f"    {r.url}")
           PY
+
+      - name: A01-002（美品）の30日比が、グラフと逆向きに見える件
+        # ユーザー指摘(2026-10-04): 詳細ページの「30日間 +1,939円」が、
+        # 画面のグラフ（09/09の11,000円台→今9,139円、下落）と逆向きに見える。
+        # pricesAtOffset(30) が拾っている「30日前」の行と、その前後の
+        # daily_prices を実際に見て、どの日のどのsourceを比べているか確認する。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              card = cx.execute(text(
+                  "select id from cards where card_id = 'A01-002'"
+              )).scalar_one()
+
+              rows = cx.execute(text("""
+                  select date, source, average_price, average_asking_price,
+                         asking_count, sample_count, window_days
+                    from daily_prices
+                   where card_pk = :pk and condition_grade = 'mint'
+                   order by date
+              """).bindparams(pk=card)).all()
+
+              print(f"{len(rows)}件（日付昇順）")
+              for r in rows:
+                  print(f"  {r.date} {r.source:<7} 売れた平均={r.average_price} "
+                        f"販売中平均={r.average_asking_price} 出品数={r.asking_count} "
+                        f"成約数={r.sample_count} 期間={r.window_days}日")
+
+              latest_date = rows[-1].date if rows else None
+              if latest_date:
+                  import datetime as dt
+                  target = latest_date - dt.timedelta(days=30)
+                  print(f"\n最新日 {latest_date} の30日前 = {target}")
+                  print("この日付以前で一番近い行が「30日前」として使われる")
+          PY
