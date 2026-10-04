@@ -406,9 +406,14 @@ function conditionPrice(
         ? "sold"
         : null;
   const basis = basisOf(today);
+  // 「販売中の平均」は、見出しと同じく最低3件を要求する。2件などの薄い
+  // 出品数だと、1人の値付けが入れ替わるだけで平均が大きく動き、
+  // 増減がノイズで+/-反転して見えることがあった（2026-10-04）。
   const valueOf = (row: PriceRow | undefined, use = basis): number | null =>
     use === "asking"
-      ? (row?.average_asking_price ?? null)
+      ? row?.average_asking_price != null && row.asking_count >= MIN_ASKING_FOR_HEADLINE
+        ? row.average_asking_price
+        : null
       : use === "sold"
         ? (row?.average_price ?? null)
         : null;
