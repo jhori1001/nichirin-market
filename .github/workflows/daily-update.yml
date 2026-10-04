@@ -118,6 +118,15 @@ jobs:
       # 見え方が光で大きく変わり、色と明暗で比べる方式が効かない。
       # 組ごとに十分な数で答え合わせをし直すまで、ここには戻さない。
 
+      # SILENT_DEFAULT（タイトルに手がかりが無い出品を無条件でそのカード
+      # とみなす安全策、今はA01-002だけ）で採用した出品を、商品説明まで
+      # 見て検証する。2026-10-01・2026-10-04に、タイトルに何も書かず
+      # 2弾の出品が紛れ込む事例が見つかったため追加（2026-10-04）。
+      # 1件ずつ商品ページを取りに行くので失敗しても全体は止めない。
+      - name: SILENT_DEFAULT採用を説明文で検証する
+        continue-on-error: true
+        run: python -m app.jobs.verify_silent_default --apply
+
       - name: 相場を計算する
         run: python -m app.jobs.recompute_prices
 

@@ -1,0 +1,60 @@
+name: SILENT_DEFAULT採用を説明文で検証する
+
+# A01-002（竈門炭治郎 UR パラレル、1弾）のように、タイトルに手がかりが
+# 無い出品を無条件でそのカードとみなしている採用（SILENT_DEFAULT）を、
+# 商品説明まで見て検証する手動ワークフロー。まず --apply 無しで様子を見る。
+#
+# Yahoo!フリマの商品個別ページ /item/<id> を、間隔を空けて取りに行く
+# （robots.txt で許可されている経路）。日次更新にも同じ処理が入っていて、
+# こちらは任意のタイミングで手で流したいときに使う。
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "実際に反映する（外すと確認だけ）"
+        type: boolean
+        required: false
+        default: false
+      limit:
+        description: "1回に見る上限"
+        required: false
+        default: "300"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 検証する
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args="--limit $LIMIT"
+          if [ "${{ inputs.apply }}" = "true" ]; then args="$args --apply"; fi
+          python -m app.jobs.verify_silent_default $args
+
+      - name: 相場を計算し直す
+        if: ${{ inputs.apply }}
+        run: python -m app.jobs.recompute_prices
