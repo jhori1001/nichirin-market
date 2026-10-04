@@ -422,7 +422,7 @@ main {
    小さく収める（軸の文字で場所を取らせない。キャプションは「フルアヘッドの
    販売価格」のような、上の価格ですでに言っている内容の繰り返しなので消す） */
 .shop-ref-history .chart-box {
-  height: 120px;
+  height: 80px;
 }
 
 .shop-ref-history .chart-caption {
