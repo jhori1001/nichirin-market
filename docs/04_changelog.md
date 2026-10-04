@@ -10,6 +10,30 @@
 
 ---
 
+## 2026-10-04（追記7）
+
+### 管理画面の「除外」ボタンがサーバーエラーで落ちる不具合を修正
+
+何を: `actions.ts`の`excludeListing()`。`jsonb_build_object('note', $2)`のように
+バインド変数を`jsonb_build_object`（引数の型が"any"の可変長関数）へ直接渡すと、
+Postgresがパラメータの型を決められず`NeonDbError: could not determine data
+type of parameter $2`（42P18）で落ちることが分かった。`$2::text`と明示して
+修正。あわせて理由入力欄を外し、ボタン2つだけのシンプルな画面にした
+（ユーザー指摘「もっとシンプルに」）。
+
+なぜ: ユーザーが実機で「除外」を押したところ、画面全体が
+「Application error: a server-side exception has occurred」になる不具合を発見。
+本番の見た目からは原因が追えないため、page-check.ymlへ一時的にPlaywrightの
+手順を加え、実在しないid（0）に差し替えてから同じ操作を再現し、
+本物のサーバーログから正しいエラーを取得して特定した（本番データは
+書き換えていない）。原因特定後、調査用の手順は削除した。
+
+どうなったか: `tsc --noEmit`・`next build`とも成功。CI上での再現でも
+`NeonDbError`が解消したことを確認（確認ボタン側は元々`jsonb_build_object`に
+バインド変数を直接渡していなかったため、最初から影響を受けていなかった）。
+
+---
+
 ## 2026-10-04（追記6）
 
 ### 管理画面（/admin/review）を新設。SILENT_DEFAULT採用の手動レビュー用

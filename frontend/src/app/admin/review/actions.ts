@@ -39,7 +39,7 @@ export async function excludeListing(formData: FormData): Promise<void> {
         set is_adopted = false,
             exclusion_reason = 'manual',
             raw = coalesce(raw, '{}'::jsonb)
-                  || jsonb_build_object('manual_exclude', jsonb_build_object('note', $2))
+                  || jsonb_build_object('manual_exclude', jsonb_build_object('note', $2::text))
       where id = $1`,
     [id, EXCLUDE_NOTE],
   );
