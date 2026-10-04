@@ -122,6 +122,7 @@ jobs:
           check "/cards/$CARD_ID"
           check "/cards/$CARD_ID?condition=damaged"
           check "/cards/$CARD_ID?condition=all&range=7d"
+          check "/admin/review"
 
           # 詳細ページの中から画像のURLを1つ拾って確かめる
           key=$(curl -s "http://127.0.0.1:3000/cards/$CARD_ID" | grep -oE '/img/cards/[0-9a-f]{32}' | head -1 | cut -d/ -f4)
