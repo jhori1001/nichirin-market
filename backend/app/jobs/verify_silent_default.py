@@ -92,6 +92,9 @@ def run(db: Session, limit: int, apply: bool) -> dict[str, int]:
         if (listing.raw or {}).get("match", {}).get("silent_default") is True
         and "description_check" not in (listing.raw or {})
         and "manual_exclude" not in (listing.raw or {})
+        # 管理画面（/admin/review）で「これで合ってる」と人が確認済みのものは
+        # 二重に取りに行かない
+        and not (listing.raw or {}).get("admin_review", {}).get("confirmed")
     ][:limit]
     logger.info("確認する出品（SILENT_DEFAULT採用・未確認）: %d件", len(targets))
 
