@@ -63,9 +63,9 @@ export function ShopPriceChart({
             data={rows}
             margin={
               sparkline
-                ? { top: 4, right: 2, bottom: 0, left: 2 }
+                ? { top: 6, right: 6, bottom: 0, left: 6 }
                 : dense
-                  ? { top: 6, right: 6, bottom: 0, left: 0 }
+                  ? { top: 6, right: 10, bottom: 0, left: 6 }
                   : { top: 10, right: 16, bottom: 4, left: 4 }
             }
           >
