@@ -1538,3 +1538,45 @@ jobs:
               for r in open_rows:
                   print(f"  {r.external_id} {r.price}円 {r.title}")
           PY
+
+      - name: "竈門炭治郎 UR パラレル、販売中(open)を全部見る（ユーザー提示の3枚と突き合わせ）"
+        # ユーザーが実機のスクショ3枚を提示（A01-002Rと明記のもの含む）。
+        # うちのDBで該当しそうな出品が今どう判定されているか、価格とタイトルで突き合わせる。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select l.id, l.external_id, l.title, l.description_excerpt,
+                         l.price, l.condition_grade,
+                         l.is_adopted, l.exclusion_reason, l.match_score,
+                         l.first_seen_at, l.url, l.raw,
+                         c.card_id as matched_card_id
+                    from sale_listings l
+                    left join cards c on c.id = l.card_pk
+                   where l.listing_status = 'open'
+                     and l.title ilike '%竈門炭治郎%パラレル%'
+                   order by l.price
+              """)).all()
+
+              print(f"{len(rows)}件")
+              for r in rows:
+                  seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M") if r.first_seen_at else "?"
+                  raw = r.raw or {}
+                  match = raw.get("match", {})
+                  manual = raw.get("manual_exclude")
+                  print(f"  id={r.id} ext={r.external_id} {r.price:>6}円 {r.condition_grade} {seen}")
+                  print(f"    title: {r.title}")
+                  print(f"    desc : {r.description_excerpt!r}")
+                  print(f"    card={r.matched_card_id} is_adopted={r.is_adopted} "
+                        f"exclusion_reason={r.exclusion_reason} score={r.match_score}")
+                  print(f"    silent_default={match.get('silent_default')} "
+                        f"series_match={match.get('series_match')} "
+                        f"found_card_ids={match.get('found_card_ids')} manual_exclude={manual}")
+                  print(f"    {r.url}")
+          PY
