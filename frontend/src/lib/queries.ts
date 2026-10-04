@@ -429,11 +429,15 @@ function conditionPrice(
     }
   }
 
-  // 増減は、大きく表示している数字と同じ指標で出す。
-  // 別の指標で出すと、上の金額と増減の説明が食い違って見える。
-  const todayValue = item.display_price;
+  // 増減は常に「販売中の平均」（グラフの主役の線）同士で比べる。
+  // 以前は見出しの金額と同じ指標（出品が少ない日は成約平均に切り替わる）で
+  // 出していたが、それだと比較先の日によっては見出し・グラフと向きが
+  // 食い違って見えることがあった（2026-10-04、追跡開始直後の成約が
+  // 薄い日と比べて「30日間 +1,939円」が出たのに、グラフは下落していた）。
+  // 「今まさに出品されている金額」同士を比べれば、グラフの線と必ず一致する。
+  const askingToday = valueOf(today, "asking");
 
-  const diff = computeDiff(todayValue, valueOf(prev));
+  const diff = computeDiff(askingToday, valueOf(prev, "asking"));
   if (diff.amount !== null && diff.ratio !== null) {
     const sign = diff.amount >= 0 ? "+" : "";
     item.diff_amount = diff.amount;
@@ -441,11 +445,11 @@ function conditionPrice(
     item.diff_label = `${sign}${diff.amount.toLocaleString("ja-JP")}円 (${sign}${diff.ratio.toFixed(1)}%)`;
   }
 
-  const diff7 = computeDiff(todayValue, valueOf(at7));
+  const diff7 = computeDiff(askingToday, valueOf(at7, "asking"));
   item.change_7d_amount = diff7.amount;
   item.change_7d_ratio = diff7.ratio;
 
-  const diff30 = computeDiff(todayValue, valueOf(at30));
+  const diff30 = computeDiff(askingToday, valueOf(at30, "asking"));
   item.change_30d_amount = diff30.amount;
   item.change_30d_ratio = diff30.ratio;
 
