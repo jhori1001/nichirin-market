@@ -68,7 +68,7 @@ export default async function AdminReviewPage() {
       <h1 className="page-title">レビュー待ち</h1>
       <p className="page-sub">
         タイトルに手がかりが無く、1弾として無条件で採用した出品（SILENT_DEFAULT）。
-        説明文を見て、合っていれば「これで合ってる」、違っていれば除外する。
+        説明文を見て、合っていれば「採用」、違っていれば「不採用」にする。
       </p>
 
       {candidates.length === 0 ? (
@@ -112,14 +112,14 @@ export default async function AdminReviewPage() {
                 <form action={confirmListing}>
                   <input type="hidden" name="id" value={c.id} />
                   <button type="submit" className="admin-review-btn admin-review-btn-ok">
-                    これで合ってる
+                    採用
                   </button>
                 </form>
 
                 <form action={excludeListing}>
                   <input type="hidden" name="id" value={c.id} />
                   <button type="submit" className="admin-review-btn admin-review-btn-ng">
-                    取り違えなので除外
+                    不採用
                   </button>
                 </form>
               </div>
