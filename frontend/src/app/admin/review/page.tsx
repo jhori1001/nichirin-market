@@ -116,14 +116,8 @@ export default async function AdminReviewPage() {
                   </button>
                 </form>
 
-                <form action={excludeListing} className="admin-review-exclude-form">
+                <form action={excludeListing}>
                   <input type="hidden" name="id" value={c.id} />
-                  <input
-                    type="text"
-                    name="note"
-                    placeholder="除外する理由（省略可）"
-                    className="admin-review-note"
-                  />
                   <button type="submit" className="admin-review-btn admin-review-btn-ng">
                     取り違えなので除外
                   </button>

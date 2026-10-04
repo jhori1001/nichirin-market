@@ -27,13 +27,12 @@ export async function confirmListing(formData: FormData): Promise<void> {
   revalidatePath("/admin/review");
 }
 
+const EXCLUDE_NOTE = "管理画面で確認し、取り違えと判断して除外";
+
 /** 取り違えだったので、manual_exclude.py と同じ形で除外する（毎晩の rejudge でも戻らない）。 */
 export async function excludeListing(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
   if (!Number.isFinite(id)) return;
-
-  const noteInput = String(formData.get("note") ?? "").trim();
-  const note = noteInput || "管理画面で確認し、取り違えと判断して除外";
 
   await query(
     `update sale_listings
@@ -42,7 +41,7 @@ export async function excludeListing(formData: FormData): Promise<void> {
             raw = coalesce(raw, '{}'::jsonb)
                   || jsonb_build_object('manual_exclude', jsonb_build_object('note', $2))
       where id = $1`,
-    [id, note],
+    [id, EXCLUDE_NOTE],
   );
 
   revalidatePath("/admin/review");

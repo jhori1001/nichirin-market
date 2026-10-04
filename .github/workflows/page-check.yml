@@ -141,3 +141,14 @@ jobs:
             exit 1
           fi
           echo "すべて開けました"
+
+      # 使い捨ての調査用ステップ。「除外」ボタンでサーバーエラーが出る件の原因調査。
+      # id を実在しない0に差し替えてから押すので、本番データは書き換わらない。
+      # 原因が分かったら、このステップと scripts/debug-admin-exclude.js は削除する。
+      - name: 調査: 除外ボタンを押してみる
+        run: |
+          npx --yes playwright@1.49.1 install --with-deps chromium
+          npm i --no-save playwright@1.49.1
+          node scripts/debug-admin-exclude.js
+          echo "===== サーバーのログ（直近100行） ====="
+          tail -100 /tmp/next.log
