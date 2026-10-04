@@ -1392,3 +1392,32 @@ jobs:
               print(f"  id={r.id} external_id={r.external_id} {r.card_id} {state} {r.st:<9}{r.price:>6}円 {seen}")
               print(f"    {r.title}")
           PY
+
+      - name: A01-002の無信号採用のうち、open・直近のもの（external_id確認）
+        # ユーザー提示のスクショ(2026-10-04): 商品説明に「第2弾...ヒノカミ神楽
+        # 碧羅の天」とあるが、検索結果のタイトルには出てこず無信号のままA01-002に
+        # 採用された。候補を絞ってexternal_idを特定する。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              rows = cx.execute(text("""
+                  select l.id, l.external_id, l.listing_status st, l.is_adopted,
+                         l.price, l.first_seen_at, l.url, l.title
+                    from sale_listings l join cards c on c.id = l.card_pk
+                   where c.card_id = 'A01-002' and l.listing_status = 'open'
+                     and l.is_adopted
+                   order by l.first_seen_at desc
+                   limit 10
+              """)).all()
+          print(f"{len(rows)}件")
+          for r in rows:
+              seen = r.first_seen_at.astimezone().strftime("%m/%d %H:%M") if r.first_seen_at else "?"
+              print(f"  id={r.id} external_id={r.external_id} {r.price:>6}円 {seen}")
+              print(f"    {r.title}")
+              print(f"    {r.url}")
+          PY
