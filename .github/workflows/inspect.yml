@@ -1505,3 +1505,36 @@ jobs:
                         f"manual_exclude={manual} admin_review={admin_review}")
                   print(f"    {r.url}")
           PY
+
+      - name: "A01-002（美品）の現在値、取り消し後"
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              card = cx.execute(text(
+                  "select id from cards where card_id = 'A01-002'"
+              )).scalar_one()
+              row = cx.execute(text("""
+                  select date, average_price, average_asking_price, asking_count, sample_count
+                    from daily_prices
+                   where card_pk = :pk and condition_grade = 'mint'
+                   order by date desc
+                   limit 1
+              """).bindparams(pk=card)).first()
+              print(row)
+
+              open_rows = cx.execute(text("""
+                  select external_id, price, title
+                    from sale_listings
+                   where card_pk = :pk and listing_status = 'open' and is_adopted
+                     and condition_grade = 'mint'
+                   order by price
+              """).bindparams(pk=card)).all()
+              print(f"open採用 {len(open_rows)}件")
+              for r in open_rows:
+                  print(f"  {r.external_id} {r.price}円 {r.title}")
+          PY
