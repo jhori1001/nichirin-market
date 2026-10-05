@@ -57,7 +57,7 @@ export function LazyShopChart({
   return (
     <div ref={ref}>
       {visible ? (
-        <ShopPriceChart points={points} shopLabel={shopLabel} dense={dense} />
+        <ShopPriceChart points={points} shopLabel={shopLabel} showLegend={false} dense={dense} />
       ) : (
         <div className="chart-box" />
       )}

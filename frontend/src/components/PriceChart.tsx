@@ -102,7 +102,7 @@ export function shortYen(v: number): string {
  * 2枚並べたタイルの中に入るグラフだけ、軸を細くするために使う。
  * dense が false のグラフ（詳細ページなど）では一切効かせない。
  */
-function useNarrow(enabled: boolean): boolean {
+export function useNarrow(enabled: boolean): boolean {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     if (!enabled) return;

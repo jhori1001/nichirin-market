@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import { dayLabel } from "@/lib/format";
 import type { ShopPricePoint } from "@/lib/types";
-import { niceScale, shortYen } from "./PriceChart";
+import { niceScale, shortYen, useNarrow } from "./PriceChart";
 
 // フリマの相場（赤系）と混同しないよう、店の定価は緑にする
 const ACCENT = "#3f8f6b";
@@ -23,22 +23,28 @@ const ACCENT = "#3f8f6b";
  * daily_prices（フリマの相場。外れ値除去や複数状態の集計込み）とは別物で、
  * shop_prices の値段をそのまま日付順に並べるだけ。店の定価は1日1値しか
  * 無いので、線は1本で済む（PriceChart のような系列の出し分けは要らない）。
+ * 見た目（余白・軸・点・吹き出しの出し分け）は PriceChart と揃えてある
+ * （2026-10-05、「フリマのグラフと全く同じにして」）。
  */
 export function ShopPriceChart({
   points,
   shopLabel,
+  showLegend = true,
   dense = false,
   sparkline = false,
 }: {
   points: ShopPricePoint[];
   /** グラフの吹き出し・添え書きに出す店名（例: フルアヘッド） */
   shopLabel: string;
+  /** 金額の吹き出し。ホームやランキングの小さいタイルでは出さない */
+  showLegend?: boolean;
   /** 2枚並べたタイルの中など、横幅が半分しか無い場所に置くとき */
   dense?: boolean;
   /** 軸・グリッド線・キャプションを出さない、線だけの最小表示。
       狭い箱の中に「ついでに」添えるとき（ショップ参考価格の箱の中など）用 */
   sparkline?: boolean;
 }) {
+  const narrow = useNarrow(dense);
   const uid = useId().replace(/:/g, "");
   const fillId = `fill-shop-${uid}`;
 
@@ -64,8 +70,8 @@ export function ShopPriceChart({
             margin={
               sparkline
                 ? { top: 6, right: 6, bottom: 0, left: 6 }
-                : dense
-                  ? { top: 6, right: 10, bottom: 0, left: 6 }
+                : narrow
+                  ? { top: 6, right: 6, bottom: 0, left: 0 }
                   : { top: 10, right: 16, bottom: 4, left: 4 }
             }
           >
@@ -80,24 +86,26 @@ export function ShopPriceChart({
                 <CartesianGrid stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
+                  tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
                   stroke="var(--border)"
                   tickLine={false}
-                  minTickGap={dense ? 30 : 16}
+                  minTickGap={narrow ? 30 : 16}
                 />
                 <YAxis
                   domain={scale ? scale.domain : ["auto", "auto"]}
                   ticks={scale?.ticks}
-                  tick={{ fontSize: dense ? 9 : 11, fill: "var(--text-dim)" }}
+                  tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
                   stroke="var(--border)"
                   tickLine={false}
-                  width={dense ? 34 : 76}
-                  tickFormatter={(v: number) => (dense ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)}
+                  width={narrow ? 34 : 76}
+                  tickFormatter={(v: number) => (narrow ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)}
                 />
               </>
             ) : (
               <YAxis domain={scale ? scale.domain : ["auto", "auto"]} hide />
             )}
+            {/* 金額の吹き出しは PriceChart と同じ理由で、大きいグラフだけ出す */}
+            {showLegend ? (
             <Tooltip
               contentStyle={{
                 background: "var(--surface)",
@@ -113,15 +121,18 @@ export function ShopPriceChart({
                 shopLabel,
               ]}
             />
+            ) : null}
             <Area
               name={shopLabel}
               type="linear"
               dataKey="price"
               stroke={ACCENT}
-              strokeWidth={dense || sparkline ? 2 : 2.5}
+              strokeWidth={narrow ? 2 : 2.5}
               fill={`url(#${fillId})`}
               dot={
-                sparkline
+                // PriceChart と同じ理由（狭い枠では点を出さない。1点だけの
+                // ときは点が無いと何も描かれない）
+                sparkline || (narrow && !singlePoint)
                   ? false
                   : {
                       r: singlePoint ? 5 : 3.5,
@@ -130,14 +141,18 @@ export function ShopPriceChart({
                       strokeWidth: 2,
                     }
               }
-              activeDot={{ r: 5, fill: ACCENT, strokeWidth: 0 }}
+              activeDot={{ r: 6, fill: ACCENT, strokeWidth: 0 }}
               connectNulls
               isAnimationActive={false}
             />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      {!sparkline ? <div className="chart-caption">{shopLabel}の販売価格</div> : null}
+      {/* 凡例を出さない小さいタイルでは、何の線なのかを一言だけ添える
+          （PriceChart の chart-caption と同じ役目） */}
+      {!showLegend && !sparkline ? (
+        <div className="chart-caption">{shopLabel}の販売価格</div>
+      ) : null}
     </div>
   );
 }

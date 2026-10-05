@@ -43,7 +43,7 @@ export function ShopPriceSection({
 
   return (
     <div>
-      <ShopPriceChart points={visible} shopLabel={shopLabel} dense />
+      <ShopPriceChart points={visible} shopLabel={shopLabel} />
       <div className="shop-ref-tabs">
         {RANGES.map(([label, value]) => (
           <button
