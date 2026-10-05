@@ -206,13 +206,17 @@ const SHOP_LABEL: Record<string, string> = { fullahead: "某カードショッ�
 const SHOP_LOGO: Record<string, string> = {};
 
 /**
- * カードショップの販売価格（最新の取得日のぶんだけ）。
+ * カードショップの販売価格（カードごとの最新の取得日のぶんだけ）。
  *
- * 取れなかった日は行を作らない（backend/app/jobs/fetch_shop_prices.py）ので、
- * 「店ごとの最新の日付」の行だけを見れば、古い値段が残ることはない。
- * 店の一覧に無いカードは行が無い。在庫0は stock=0 で行があり、
- * 画面側（ShopRef）で「在庫なし」として出す。取得が2日以上止まっていれば、
- * 何も出さない。
+ * 以前は「店全体の最新の取得日」と完全一致する行だけを見ていたが、
+ * 店の一覧ページに載ったり消えたりするカード（在庫切れで一覧自体から
+ * 消えるなど）があると、その日だけ行が作られず、他のカードは今日の値段が
+ * あるのにこのカードだけ「古い値段があるのに何も出ない」扱いになっていた
+ * （2026-10-05、栗花落カナヲで発見。店全体は10/05まで取れているのに、
+ * このカードだけ最後の行が10/01で止まっていた）。
+ * カードごとに「自分の最新の行」を見るようにし、取得が止まっていても
+ * RECENT_PRICE_DAYS（フリマの「直近」と同じ基準）以内ならそのまま出す。
+ * 在庫0は stock=0 で行があり、画面側（ShopRef）で「在庫なし」として出す。
  */
 async function shopPrices(cardIds: number[]): Promise<Map<number, ShopPrice>> {
   const out = new Map<number, ShopPrice>();
@@ -227,17 +231,20 @@ async function shopPrices(cardIds: number[]): Promise<Map<number, ShopPrice>> {
     date: string;
   }>(
     `
-    with newest as (
-      select shop, max(date) as d from shop_prices group by shop
-    )
-    select p.card_pk, p.shop, p.price, p.stock, p.url, p.date::text as date
-      from shop_prices p
-      join newest n on n.shop = p.shop and n.d = p.date
-     where p.card_pk = any($1::int[])
-       and p.date >= (timezone('Asia/Tokyo', now())::date - 1)
-     order by p.price
+    select card_pk, shop, price, stock, url, date::text as date
+      from (
+        select p.*,
+               row_number() over (
+                 partition by p.card_pk, p.shop order by p.date desc
+               ) as rn
+          from shop_prices p
+         where p.card_pk = any($1::int[])
+           and p.date >= (timezone('Asia/Tokyo', now())::date - $2::int)
+      ) ranked
+     where rn = 1
+     order by price
     `,
-    [cardIds],
+    [cardIds, RECENT_PRICE_DAYS],
   );
   // 店が増えたときは、いちばん安い店を出す（order by price の先頭）
   for (const r of rows) {
