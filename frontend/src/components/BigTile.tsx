@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { effectivePrice } from "@/lib/effectivePrice";
 import { basisLabel, dayLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint, ShopPricePoint } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
@@ -53,10 +54,12 @@ export function BigTile({
   dense?: boolean;
 }) {
   const cond = shownCondition(card);
-  // フリマの今日の実績が無く、2週間以内の古い実績まで遡って出している状態
-  // （display_date が入る）。1人の古い値付けがそのまま見出しに見えて
-  // 安定しないため、ショップ参考価格があればそちらを使う（2026-10-05）。
-  const useShop = card.display_date !== null && card.shop_price !== null;
+  // サポートカードはショップ参考価格があれば常にそちらを使う
+  // （Yahoo!フリマにはほぼ在庫が無いため）。バトルカードは、フリマの
+  // 今日の実績が無く2週間以内の古い実績まで遡っている状態（display_date
+  // が入る）のときだけショップ参考価格に切り替える（2026-10-05）。
+  const useShop =
+    card.shop_price !== null && (card.card_type === "support" || card.display_date !== null);
   const hasPrice = useShop ? true : card.display_price !== null;
   const bySold = card.display_basis === "sold";
 

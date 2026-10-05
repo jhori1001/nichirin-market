@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchCards, fetchMiniHistories, fetchMiniShopHistories } from "@/lib/api";
+import { effectivePrice } from "@/lib/effectivePrice";
 import { SITE } from "@/lib/site";
 import { BigTile } from "@/components/BigTile";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -85,11 +86,9 @@ export default async function RankingPage({
     );
   }
 
-  // 載せるのは何らかの金額が出せるカードだけ（フリマが無ければショップ参考価格）。
+  // 載せるのは何らかの金額が出せるカードだけ（BigTile.effectivePrice と同じ基準）。
   // ホームの並びと揃えている。
-  const cards = res.data.items
-    .filter((c) => c.display_price !== null || c.shop_price !== null)
-    .slice(0, MAX);
+  const cards = res.data.items.filter((c) => effectivePrice(c) !== null).slice(0, MAX);
   const cardIds = cards.map((c) => c.id);
   const [historyRes, shopHistoryRes] = await Promise.all([
     fetchMiniHistories(cardIds, 30),

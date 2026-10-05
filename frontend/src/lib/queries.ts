@@ -6,6 +6,7 @@
 // ここは出来上がった結果を読むだけ。
 
 import { query } from "@/lib/db";
+import { effectivePrice } from "@/lib/effectivePrice";
 import type {
   BatchOut,
   CardListResponse,
@@ -697,11 +698,7 @@ export async function getCards(params: CardListParams = {}): Promise<CardListRes
 
   if (PRICE_SORTS.has(sort)) {
     const valueOf = (item: CardSummary): number | null => {
-      // フリマの相場が無くても、ショップ参考価格があれば並び替えに使う
-      // （BigTile の useShop と同じ基準。2026-10-05）
-      if (sort === "price_desc" || sort === "price_asc") {
-        return item.display_price ?? item.shop_price?.price ?? null;
-      }
+      if (sort === "price_desc" || sort === "price_asc") return effectivePrice(item);
       if (sort === "buyback_desc") return item.surugaya_buy_price;
       return item.diff_ratio;
     };
