@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { basisLabel, num, yen } from "@/lib/format";
-import type { CardSummary, PricePoint } from "@/lib/types";
+import type { CardSummary, PricePoint, ShopPricePoint } from "@/lib/types";
 import { BigTile, cardHref, shownCondition } from "@/components/BigTile";
 import { CardArt } from "@/components/CardThumb";
 import { isLandscape } from "@/lib/cardImage";
@@ -197,6 +197,7 @@ export function HomeView({
   parallels,
   overall,
   histories,
+  shopHistories,
   notice,
 }: {
   total: number;
@@ -213,6 +214,8 @@ export function HomeView({
   overall: CardSummary[];
   /** カードID → 直近の相場。高額カード（バトル）のグラフに使う */
   histories: Record<number, PricePoint[]>;
+  /** カードID → ショップ参考価格の推移。フリマの実績が無いタイルのグラフに使う */
+  shopHistories: Record<number, ShopPricePoint[]>;
   notice?: React.ReactNode;
 }) {
 
@@ -319,7 +322,12 @@ export function HomeView({
         ) : (
           <Carousel variant="snap-one">
             {topBattle.map((card) => (
-              <BigTile key={card.id} card={card} points={histories[card.id]} />
+              <BigTile
+                key={card.id}
+                card={card}
+                points={histories[card.id]}
+                shopPoints={shopHistories[card.id]}
+              />
             ))}
           </Carousel>
         )}
@@ -340,7 +348,12 @@ export function HomeView({
         ) : (
           <Carousel variant="snap-one">
             {topSupport.map((card) => (
-              <BigTile key={card.id} card={card} points={histories[card.id]} />
+              <BigTile
+                key={card.id}
+                card={card}
+                points={histories[card.id]}
+                shopPoints={shopHistories[card.id]}
+              />
             ))}
           </Carousel>
         )}

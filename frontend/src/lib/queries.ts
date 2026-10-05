@@ -19,6 +19,7 @@ import type {
   PricePoint,
   ShopPrice,
   ShopPriceHistoryResponse,
+  ShopPricePoint,
   SaleListingOut,
   SalesResponse,
 } from "@/lib/types";
@@ -286,6 +287,44 @@ export async function getShopPriceHistory(
     shop_label: SHOP_LABEL[shop] ?? shop,
     points: rows,
   };
+}
+
+/**
+ * カードショップの販売価格の日ごとの推移（複数カードぶんをまとめて）。
+ *
+ * getMiniHistories のショップ版。ホーム・ランキングのタイルで、フリマの
+ * 今日の相場が出せず古い実績しか無いカードのグラフを、ショップ参考価格に
+ * 差し替えるために使う（2026-10-05、サポートカードで「09/21時点」のような
+ * 古いフリマ1件が見出しに出て安定しないとの指摘）。
+ */
+export async function getMiniShopHistories(
+  cardIds: number[],
+  days = 30,
+  shop = "fullahead",
+): Promise<Record<number, ShopPricePoint[]>> {
+  if (cardIds.length === 0) return {};
+
+  const rows = await query<{
+    card_pk: number;
+    date: string;
+    price: number;
+    stock: number | null;
+  }>(
+    `select card_pk, date::text as date, price, stock
+       from shop_prices
+      where card_pk = any($1::int[])
+        and shop = $2
+        and date >= (timezone('Asia/Tokyo', now())::date - ($3::int - 1))
+      order by card_pk, date`,
+    [cardIds, shop, days],
+  );
+
+  const out: Record<number, ShopPricePoint[]> = {};
+  for (const r of rows) {
+    const list = out[r.card_pk] ?? (out[r.card_pk] = []);
+    list.push({ date: r.date, price: r.price, stock: r.stock });
+  }
+  return out;
 }
 
 /**

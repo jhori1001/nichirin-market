@@ -19,6 +19,7 @@ import type {
   PricePoint,
   SalesResponse,
   ShopPriceHistoryResponse,
+  ShopPricePoint,
 } from "@/lib/types";
 
 // ok を持たせているのは、TypeScript が error の真偽だけでは絞り込めないため
@@ -85,6 +86,7 @@ function cache<A extends unknown[], R>(name: string, fn: (...args: A) => Promise
 
 const getCards = cache("getCards", queries.getCards);
 const getMiniHistories = cache("getMiniHistories", queries.getMiniHistories);
+const getMiniShopHistories = cache("getMiniShopHistories", queries.getMiniShopHistories);
 const getCard = cache("getCard", queries.getCard);
 const getPriceHistory = cache("getPriceHistory", queries.getPriceHistory);
 const getShopPriceHistory = cache("getShopPriceHistory", queries.getShopPriceHistory);
@@ -118,6 +120,13 @@ export function fetchMiniHistories(
   days = 30,
 ): Promise<ApiResult<Record<number, PricePoint[]>>> {
   return attempt("ホームのグラフ", () => getMiniHistories(cardIds, days));
+}
+
+export function fetchMiniShopHistories(
+  cardIds: number[],
+  days = 30,
+): Promise<ApiResult<Record<number, ShopPricePoint[]>>> {
+  return attempt("ホームのショップ参考価格グラフ", () => getMiniShopHistories(cardIds, days));
 }
 
 export function fetchCard(identifier: string): Promise<ApiResult<CardSummary>> {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchCards, fetchMiniHistories } from "@/lib/api";
+import { fetchCards, fetchMiniHistories, fetchMiniShopHistories } from "@/lib/api";
 import { SITE } from "@/lib/site";
 import { BigTile } from "@/components/BigTile";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -87,11 +87,13 @@ export default async function RankingPage({
 
   // 載せるのは相場が出せているカードだけ。ホームの並びと揃えている。
   const cards = res.data.items.filter((c) => c.display_price !== null).slice(0, MAX);
-  const historyRes = await fetchMiniHistories(
-    cards.map((c) => c.id),
-    30,
-  );
+  const cardIds = cards.map((c) => c.id);
+  const [historyRes, shopHistoryRes] = await Promise.all([
+    fetchMiniHistories(cardIds, 30),
+    fetchMiniShopHistories(cardIds, 30),
+  ]);
   const histories = historyRes.data ?? {};
+  const shopHistories = shopHistoryRes.data ?? {};
 
   return (
     <>
@@ -121,7 +123,11 @@ export default async function RankingPage({
           {cards.map((card, i) => (
             <div key={card.id} className="big-grid-item">
               <span className={`big-grid-no ${i < 3 ? `medal-${i + 1}` : ""}`}>{i + 1}</span>
-              <BigTile card={card} points={histories[card.id]} />
+              <BigTile
+                card={card}
+                points={histories[card.id]}
+                shopPoints={shopHistories[card.id]}
+              />
             </div>
           ))}
         </div>

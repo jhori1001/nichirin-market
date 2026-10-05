@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchBatches, fetchCards, fetchMiniHistories } from "@/lib/api";
+import { fetchBatches, fetchCards, fetchMiniHistories, fetchMiniShopHistories } from "@/lib/api";
 import { dateLabel } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -82,10 +82,12 @@ export default async function DashboardPage() {
 
   // グラフを出すのは高額カード（バトル・サポート）だけなので、その分だけまとめて取る。
   // 30日分だと重くなるので、ホームは7日固定にする（2026-09-30）。
-  const historyRes = await fetchMiniHistories(
-    [...new Set([...topBattle, ...topSupport].map((c) => c.id))],
-    7,
-  );
+  const tileIds = [...new Set([...topBattle, ...topSupport].map((c) => c.id))];
+  const [historyRes, shopHistoryRes] = await Promise.all([
+    fetchMiniHistories(tileIds, 7),
+    // ショップ参考価格は低頻度（1日1値）なので、フリマより広めの期間で取る
+    fetchMiniShopHistories(tileIds, 30),
+  ]);
 
   const lastBatch = batchRes.data?.[0] ?? null;
   const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
@@ -105,6 +107,7 @@ export default async function DashboardPage() {
       parallels={parallels}
       overall={overall}
       histories={historyRes.data ?? {}}
+      shopHistories={shopHistoryRes.data ?? {}}
     />
   );
 }

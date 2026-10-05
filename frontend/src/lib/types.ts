@@ -90,7 +90,8 @@ export type CardSummary = {
 
   conditions: ConditionPrice[];
 
-  /** ショップ参考価格。値があっても、画面に出すのは display_price が無いときだけ */
+  /** ショップ参考価格。display_price が無いとき、またはフリマの今日の実績が無く
+   *  古い実績（display_date が入る）しか無いときに、画面に出す */
   shop_price: ShopPrice | null;
 };
 
