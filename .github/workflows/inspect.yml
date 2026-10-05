@@ -1621,3 +1621,28 @@ jobs:
                   print(f"  {r.date} 売れた平均={r.average_price} 販売中平均={r.average_asking_price} "
                         f"出品数={r.asking_count} 成約数={r.sample_count}")
           PY
+
+      - name: "fullahead全体の最新取得日と、A01-048個別の最新日のズレ確認"
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              overall = cx.execute(text(
+                  "select max(date) as d from shop_prices where shop = 'fullahead'"
+              )).scalar_one()
+              print(f"fullahead全体の最新取得日: {overall}")
+
+              card = cx.execute(text(
+                  "select id from cards where card_id = 'A01-048'"
+              )).scalar_one()
+              mine = cx.execute(text(
+                  "select max(date) as d from shop_prices where shop = 'fullahead' and card_pk = :pk"
+              ).bindparams(pk=card)).scalar_one()
+              print(f"A01-048個別の最新日: {mine}")
+              print("一致" if overall == mine else "ズレあり（これだと shopPrices() の一覧には出ない）")
+          PY
