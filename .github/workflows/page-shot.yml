@@ -119,34 +119,6 @@ jobs:
                 console.log("   " + k + ":", JSON.stringify(v));
               }
 
-              // 一時デバッグ: ショップ参考価格グラフの軸が消えて見える件の調査
-              // （2026-10-05、原因特定したら削除する）
-              const shopSvgDebug = await page.evaluate(() => {
-                const pick = (el) => {
-                  if (!el) return null;
-                  const svg = el.querySelector("svg");
-                  if (!svg) return { outer: null, box: el.getBoundingClientRect() };
-                  return {
-                    svgViewBox: svg.getAttribute("viewBox"),
-                    svgWH: [svg.getAttribute("width"), svg.getAttribute("height")],
-                    boxH: Math.round(el.getBoundingClientRect().height),
-                    axisTexts: [...svg.querySelectorAll(".recharts-cartesian-axis text")].map(
-                      (t) => t.textContent,
-                    ),
-                    outer: svg.outerHTML.slice(0, 3500),
-                  };
-                };
-                const detail = document.querySelector(".shop-ref-history");
-                const tileWithShop = [...document.querySelectorAll(".big-tile")].find((t) =>
-                  t.textContent.includes("某カードショップ"),
-                );
-                return {
-                  detail: pick(detail),
-                  tile: pick(tileWithShop ? tileWithShop.querySelector(".big-tile-chart") : null),
-                };
-              });
-              console.log("   [DEBUG shopSvg]", JSON.stringify(shopSvgDebug, null, 2));
-
               // アニメーションが実際に動いているか。止まった写真では分からないので、
               // 名前が付いているか・時間を置いて位置が変わるかを見る
               const motion = await page.evaluate(async () => {

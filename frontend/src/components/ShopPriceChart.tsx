@@ -81,29 +81,34 @@ export function ShopPriceChart({
                 <stop offset="100%" stopColor={ACCENT} stopOpacity={0} />
               </linearGradient>
             </defs>
+            {/* CartesianGrid/XAxis/YAxis をフラグメントでまとめて出し分けると、
+                recharts が軸をまったく認識せず（domainの指定が効かず、
+                軸の目盛りも出ない）描画されなかった。PriceChart と同じく、
+                1要素ずつ直接の子として置く */}
+            {!sparkline ? <CartesianGrid stroke="var(--border)" vertical={false} /> : null}
             {!sparkline ? (
-              <>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
-                  stroke="var(--border)"
-                  tickLine={false}
-                  minTickGap={narrow ? 30 : 16}
-                />
-                <YAxis
-                  domain={scale ? scale.domain : ["auto", "auto"]}
-                  ticks={scale?.ticks}
-                  tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
-                  stroke="var(--border)"
-                  tickLine={false}
-                  width={narrow ? 34 : 76}
-                  tickFormatter={(v: number) => (narrow ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)}
-                />
-              </>
-            ) : (
-              <YAxis domain={scale ? scale.domain : ["auto", "auto"]} hide />
-            )}
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
+                stroke="var(--border)"
+                tickLine={false}
+                minTickGap={narrow ? 30 : 16}
+              />
+            ) : null}
+            <YAxis
+              domain={scale ? scale.domain : ["auto", "auto"]}
+              ticks={sparkline ? undefined : scale?.ticks}
+              tick={sparkline ? undefined : { fontSize: narrow ? 9 : 11, fill: "var(--text-dim)" }}
+              stroke="var(--border)"
+              tickLine={false}
+              width={sparkline ? undefined : narrow ? 34 : 76}
+              tickFormatter={
+                sparkline
+                  ? undefined
+                  : (v: number) => (narrow ? shortYen(v) : `${v.toLocaleString("ja-JP")}円`)
+              }
+              hide={sparkline}
+            />
             {/* 金額の吹き出しは PriceChart と同じ理由で、大きいグラフだけ出す */}
             {showLegend ? (
             <Tooltip
