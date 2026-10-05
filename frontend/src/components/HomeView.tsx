@@ -9,8 +9,9 @@ import { Carousel } from "@/components/Carousel";
 const CARD_TYPE_LABEL: Record<string, string> = { battle: "バトル", support: "サポート" };
 
 /** 表に出す相場は販売中の平均。出品が3件に満たないカードは値を持たない
- *  （1人が付けた強気な値段が相場に見えてしまうため）。 */
-const priceOf = (c: CardSummary) => c.display_price;
+ *  （1人が付けた強気な値段が相場に見えてしまうため）。
+ *  フリマの相場が無ければショップ参考価格（page.tsx の effectivePrice と同じ基準）。 */
+const priceOf = (c: CardSummary) => c.display_price ?? c.shop_price?.price ?? null;
 
 function change7(card: CardSummary): number | null {
   return shownCondition(card)?.change_7d_amount ?? null;

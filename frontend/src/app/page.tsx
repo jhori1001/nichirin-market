@@ -52,11 +52,18 @@ export default async function DashboardPage() {
 
   // バトルとサポートは値段の桁が違うので、混ぜるとサポートが1枚も上位に出てこない。
   // 種類ごとに分けて、それぞれの高額カードを見せる。
-  const priceOf = (c: CardSummary) => c.display_price ?? 0;
+  //
+  // フリマの相場（display_price）が無くても、ショップ参考価格があれば
+  // タイルには金額が出せる（BigTile の useShop と同じ判断）。以前は
+  // display_price だけを基準にしていたため、フリマの出品が少ないサポート
+  // カードがランキングからごっそり抜け落ち、5枚のはずが2枚しか並ばない
+  // ことがあった（2026-10-05）。並び順も実際にタイルへ出す金額に揃える。
+  const effectivePrice = (c: CardSummary) => c.display_price ?? c.shop_price?.price ?? null;
+  const priceOf = (c: CardSummary) => effectivePrice(c) ?? 0;
   const byPrice = (a: CardSummary, b: CardSummary) => priceOf(b) - priceOf(a);
-  // ランキングに載せるのは、相場が出せているカードだけ（販売中の平均か、売れた価格の平均）。
+  // ランキングに載せるのは、何らかの金額が出せるカードだけ。
   // 出品が1〜2件の希望価格だけでは相場にしない。1人の値付けで順位が決まってしまう。
-  const priced = cards.filter((c) => c.display_price !== null);
+  const priced = cards.filter((c) => effectivePrice(c) !== null);
   const topBattle = priced
     .filter((c) => c.card_type !== "support")
     .sort(byPrice)

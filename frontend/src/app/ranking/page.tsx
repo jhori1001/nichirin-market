@@ -85,8 +85,11 @@ export default async function RankingPage({
     );
   }
 
-  // 載せるのは相場が出せているカードだけ。ホームの並びと揃えている。
-  const cards = res.data.items.filter((c) => c.display_price !== null).slice(0, MAX);
+  // 載せるのは何らかの金額が出せるカードだけ（フリマが無ければショップ参考価格）。
+  // ホームの並びと揃えている。
+  const cards = res.data.items
+    .filter((c) => c.display_price !== null || c.shop_price !== null)
+    .slice(0, MAX);
   const cardIds = cards.map((c) => c.id);
   const [historyRes, shopHistoryRes] = await Promise.all([
     fetchMiniHistories(cardIds, 30),
