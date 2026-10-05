@@ -114,28 +114,6 @@ jobs:
                   並びの高さ: heights,
                 };
               });
-              // 一時デバッグ: 軸フラグメント修正が効いているかだけ確認する
-              // （2026-10-05、確認したら削除する）
-              const axisCheck = await page.evaluate(() => {
-                const pick = (el) => {
-                  if (!el) return null;
-                  const svg = el.querySelector("svg");
-                  if (!svg) return null;
-                  return [...svg.querySelectorAll(".recharts-cartesian-axis text")].map(
-                    (t) => t.textContent,
-                  );
-                };
-                const detail = document.querySelector(".shop-ref-history");
-                const tileWithShop = [...document.querySelectorAll(".big-tile")].find((t) =>
-                  t.textContent.includes("某カードショップ"),
-                );
-                return {
-                  detailAxis: pick(detail),
-                  tileAxis: pick(tileWithShop ? tileWithShop.querySelector(".big-tile-chart") : null),
-                };
-              });
-              console.log("   [AXIS CHECK]", JSON.stringify(axisCheck));
-
               console.log("===", path);
               for (const [k, v] of Object.entries(counts)) {
                 console.log("   " + k + ":", JSON.stringify(v));
