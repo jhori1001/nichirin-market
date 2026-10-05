@@ -1580,3 +1580,44 @@ jobs:
                         f"found_card_ids={match.get('found_card_ids')} manual_exclude={manual}")
                   print(f"    {r.url}")
           PY
+
+      - name: "A01-048（栗花落カナヲ）のショップ参考価格切り替えが効かない件"
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+
+          from app.config import settings
+
+          eng = create_engine(settings.database_url)
+          with eng.connect() as cx:
+              card = cx.execute(text(
+                  "select id from cards where card_id = 'A01-048'"
+              )).scalar_one()
+
+              print("--- shop_prices（直近10件）---")
+              rows = cx.execute(text("""
+                  select date, shop, price, stock
+                    from shop_prices
+                   where card_pk = :pk
+                   order by date desc
+                   limit 10
+              """).bindparams(pk=card)).all()
+              print(f"{len(rows)}件")
+              for r in rows:
+                  print(f"  {r.date} {r.shop} {r.price}円 在庫{r.stock}")
+
+              print()
+              print("--- daily_prices（すべて, 直近10件）---")
+              rows2 = cx.execute(text("""
+                  select date, average_price, average_asking_price, asking_count, sample_count
+                    from daily_prices
+                   where card_pk = :pk and condition_grade = 'all'
+                   order by date desc
+                   limit 10
+              """).bindparams(pk=card)).all()
+              print(f"{len(rows2)}件")
+              for r in rows2:
+                  print(f"  {r.date} 売れた平均={r.average_price} 販売中平均={r.average_asking_price} "
+                        f"出品数={r.asking_count} 成約数={r.sample_count}")
+          PY
