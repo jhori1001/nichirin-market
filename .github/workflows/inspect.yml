@@ -303,6 +303,20 @@ jobs:
               for r in dp:
                   print(f"  {r.date}  平均 {r.average_price}  中央値 {r.median_price}  "
                         f"{r.sample_count}件  期間 {r.window_days}日")
+
+              # 一時: SNS投稿の「30日間比」用に、販売中の平均の推移を見る
+              # （確認後に削除する）
+              print()
+              print("一時: 販売中の平均の推移（直近35日）")
+              asking = cx.execute(text("""
+                  select date, average_asking_price
+                    from daily_prices
+                   where card_pk = :pk and condition_grade='mint'
+                     and date >= now()::date - 35
+                   order by date
+              """).bindparams(pk=card.id)).all()
+              for r in asking:
+                  print(f"  {r.date}  販売中平均 {r.average_asking_price}")
           PY
 
       - name: 状態ごとの相場
