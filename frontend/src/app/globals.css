@@ -3594,6 +3594,16 @@ th.num {
   background: var(--surface);
 }
 
+/* PCはページ幅いっぱいまで伸びて大きすぎたので、半分以下に抑える。
+   スマホ（下の狭い画面）はそのまま全幅を使う */
+@media (min-width: 820px) {
+  .goods-section {
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
 .goods-section > summary {
   cursor: pointer;
   list-style: none;
