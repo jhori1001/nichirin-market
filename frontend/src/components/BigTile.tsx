@@ -97,6 +97,7 @@ export function BigTile({
             <div className="price-asof">{dayLabel(card.display_date)}時点</div>
           ) : null}
           <div className="big-tile-diff">
+            {useShop ? null : <span className="big-tile-diff-label">前日比</span>}
             <Change
               amount={useShop ? null : card.diff_amount}
               ratio={useShop ? null : card.diff_ratio}
