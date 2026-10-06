@@ -1627,6 +1627,15 @@ th.num {
   display: none;
 }
 
+/* PCは5〜6枚が並んでも横幅に収まって余白が大きく空き、左に寄って見える。
+   "safe center" なら、万一入りきらない並び（カードが増えたときなど）でも
+   左端が隠れて掴めなくなることはない（収まらなければ start に戻る） */
+@media (min-width: 820px) {
+  .rank-carousel {
+    justify-content: safe center;
+  }
+}
+
 /* マウスで掴んで動かせるようにする。掴めることが分かるようカーソルを変える */
 @media (hover: hover) and (pointer: fine) {
   .rank-carousel {
