@@ -180,14 +180,36 @@ jobs:
           })();
           JS
 
-      - name: "一時デバッグ: 保護グッズ帯のPC幅を確認する（確認後に削除する）"
+      - name: "一時デバッグ: 保護グッズ帯・中央寄せ・前日比ラベルをPCで確認する（確認後に削除する）"
         run: |
           node - <<'JS'
           const { chromium } = require("playwright");
 
+          async function shoot(page, selector, label, afterScroll) {
+            const el = await page.$(selector);
+            if (!el) {
+              console.log(`   [${label}] 見つからず`);
+              return;
+            }
+            await el.scrollIntoViewIfNeeded();
+            await page.waitForTimeout(500);
+            if (afterScroll) await afterScroll(el);
+            const box = await el.boundingBox();
+            console.log(`   [${label} BOX]`, JSON.stringify(box));
+            const buf = await el.screenshot({ type: "jpeg", quality: 85 });
+            const b64 = buf.toString("base64");
+            console.log(`   [${label} B64 LEN]`, b64.length);
+            console.log(`   [${label} B64 BEGIN]`);
+            for (let i = 0; i < b64.length; i += 400) {
+              console.log(b64.slice(i, i + 400));
+            }
+            console.log(`   [${label} B64 END]`);
+          }
+
           (async () => {
             const browser = await chromium.launch();
             const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+
             await page.goto("http://127.0.0.1:3000/cards/A01-008", { waitUntil: "networkidle" });
             await page.evaluate(async () => {
               for (let y = 0; y < document.body.scrollHeight; y += 400) {
@@ -195,23 +217,19 @@ jobs:
                 await new Promise((r) => setTimeout(r, 60));
               }
             });
-            const el = await page.$(".goods-section");
-            if (el) {
-              await el.scrollIntoViewIfNeeded();
-              await page.waitForTimeout(500);
-              const box = await el.boundingBox();
-              console.log("   [GOODS BOX]", JSON.stringify(box));
-              const buf = await el.screenshot({ type: "jpeg", quality: 85 });
-              const b64 = buf.toString("base64");
-              console.log("   [GOODS B64 LEN]", b64.length);
-              console.log("   [GOODS B64 BEGIN]");
-              for (let i = 0; i < b64.length; i += 400) {
-                console.log(b64.slice(i, i + 400));
+            await shoot(page, ".goods-section", "GOODS");
+
+            await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle" });
+            await page.evaluate(async () => {
+              for (let y = 0; y < document.body.scrollHeight; y += 400) {
+                window.scrollTo(0, y);
+                await new Promise((r) => setTimeout(r, 60));
               }
-              console.log("   [GOODS B64 END]");
-            } else {
-              console.log("   [GOODS] 見つからず");
-            }
+              window.scrollTo(0, 0);
+            });
+            await page.waitForTimeout(1000);
+            await shoot(page, ".rank-section:has(.accent-down)", "LOSERS");
+
             await browser.close();
           })();
           JS
