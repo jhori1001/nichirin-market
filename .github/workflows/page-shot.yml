@@ -230,6 +230,23 @@ jobs:
             await page.waitForTimeout(1000);
             await shoot(page, ".rank-section:has(.accent-down)", "LOSERS");
 
+            const geom = await page.evaluate(() => {
+              const row = document.querySelector(".rank-section:has(.accent-down) .rank-carousel");
+              if (!row) return null;
+              const cs = getComputedStyle(row);
+              const rowBox = row.getBoundingClientRect();
+              const kids = [...row.children].map((c) => c.getBoundingClientRect());
+              return {
+                justifyContent: cs.justifyContent,
+                display: cs.display,
+                rowBox: { x: rowBox.x, width: rowBox.width },
+                firstChildX: kids[0]?.x,
+                lastChildRight: kids[kids.length - 1]?.right,
+                childCount: kids.length,
+              };
+            });
+            console.log("   [LOSERS GEOM]", JSON.stringify(geom));
+
             await browser.close();
           })();
           JS
