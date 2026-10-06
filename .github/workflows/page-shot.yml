@@ -247,6 +247,15 @@ jobs:
             });
             console.log("   [LOSERS GEOM]", JSON.stringify(geom));
 
+            await page.goto("http://127.0.0.1:3000/ranking", { waitUntil: "networkidle" });
+            await page.waitForTimeout(1000);
+            const diffText = await page.evaluate(() =>
+              [...document.querySelectorAll(".big-tile-diff")].slice(0, 5).map((el) =>
+                el.textContent?.replace(/\s+/g, " ").trim(),
+              ),
+            );
+            console.log("   [DIFF LABEL]", JSON.stringify(diffText));
+
             await browser.close();
           })();
           JS
