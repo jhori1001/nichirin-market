@@ -189,11 +189,12 @@ jobs:
             const browser = await chromium.launch();
             const page = await browser.newPage({ viewport: { width: 390, height: 1000 } });
             await page.goto("http://127.0.0.1:3000/cards/A01-008", { waitUntil: "networkidle" });
-            // <details> を開く
-            await page.evaluate(() => {
-              const d = document.querySelector(".shop-ref-history");
-              if (d) d.open = true;
-            });
+            // <details> を実際にクリックして開く（.open=true のJS代入は反映されなかった）
+            const summary = await page.$(".shop-ref-history > summary");
+            if (summary) {
+              await summary.scrollIntoViewIfNeeded();
+              await summary.click();
+            }
             await page.waitForTimeout(800);
             const geom = await page.evaluate(() => {
               const box = document.querySelector(".shop-ref-history .chart-box");
