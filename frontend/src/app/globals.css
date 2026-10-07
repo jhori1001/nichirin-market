@@ -3912,3 +3912,15 @@ th.num {
   background: var(--accent-soft);
   color: var(--accent-dark);
 }
+
+/* ショップ参考価格のグラフ（詳細ページ）は、金額と横並びの「店で見る」
+   ボタンぶん幅を取られて実測で幅223px前後しかなく、.detail-hero .chart-box
+   の高さ(210px/270px)をそのまま使うと縦長〜正方形になって見えていた
+   （2026-10-07、「横長にして」）。.detail-hero .chart-box と同じ
+   詳細度（2クラス）なので、後ろに書いて上書きする必要がある
+   （先に書くと .detail-hero .chart-box に負ける。.shop-ref-history
+   .chart-box が同じ理由で無効化されていたのと同じ罠）。 */
+.shop-ref-below .chart-box,
+.shop-ref-aside .chart-box {
+  height: 120px;
+}
