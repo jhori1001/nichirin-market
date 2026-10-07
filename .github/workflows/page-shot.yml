@@ -189,15 +189,17 @@ jobs:
             const browser = await chromium.launch();
             const page = await browser.newPage({ viewport: { width: 390, height: 1000 } });
             await page.goto("http://127.0.0.1:3000/cards/A01-008", { waitUntil: "networkidle" });
-            // <details> を実際にクリックして開く（.open=true のJS代入は反映されなかった）
-            const summary = await page.$(".shop-ref-history > summary");
+            // <details>は aside(PC用)/below(スマホ用)の2つがDOMに同時にあり、
+            // 片方はCSSで隠れている。.open=trueのJS代入は反映されなかったので
+            // 見えている方(below)のsummaryを実際にクリックして開く
+            const summary = await page.$(".shop-ref-below .shop-ref-history > summary");
             if (summary) {
               await summary.scrollIntoViewIfNeeded();
               await summary.click();
             }
             await page.waitForTimeout(800);
             const geom = await page.evaluate(() => {
-              const box = document.querySelector(".shop-ref-history .chart-box");
+              const box = document.querySelector(".shop-ref-below .shop-ref-history .chart-box");
               if (!box) return null;
               const r = box.getBoundingClientRect();
               const cs = getComputedStyle(box);
@@ -209,7 +211,7 @@ jobs:
               };
             });
             console.log("   [SHOP CHART GEOM]", JSON.stringify(geom));
-            const el = await page.$(".shop-ref-history");
+            const el = await page.$(".shop-ref-below .shop-ref-history");
             if (el) {
               await el.scrollIntoViewIfNeeded();
               await page.waitForTimeout(300);
