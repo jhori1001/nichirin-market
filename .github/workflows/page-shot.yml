@@ -180,54 +180,6 @@ jobs:
           })();
           JS
 
-      - name: "一時デバッグ: ショップ参考価格グラフの実寸を確認する（確認後に削除する）"
-        run: |
-          node - <<'JS'
-          const { chromium } = require("playwright");
-
-          (async () => {
-            const browser = await chromium.launch();
-            const page = await browser.newPage({ viewport: { width: 390, height: 1000 } });
-            await page.goto("http://127.0.0.1:3000/cards/A01-008", { waitUntil: "networkidle" });
-            // <details>は aside(PC用)/below(スマホ用)の2つがDOMに同時にあり、
-            // 片方はCSSで隠れている。.open=trueのJS代入は反映されなかったので
-            // 見えている方(below)のsummaryを実際にクリックして開く
-            const summary = await page.$(".shop-ref-below .shop-ref-history > summary");
-            if (summary) {
-              await summary.scrollIntoViewIfNeeded();
-              await summary.click();
-            }
-            await page.waitForTimeout(800);
-            const geom = await page.evaluate(() => {
-              const box = document.querySelector(".shop-ref-below .shop-ref-history .chart-box");
-              if (!box) return null;
-              const r = box.getBoundingClientRect();
-              const cs = getComputedStyle(box);
-              return {
-                width: r.width,
-                height: r.height,
-                cssWidth: cs.width,
-                cssHeight: cs.height,
-              };
-            });
-            console.log("   [SHOP CHART GEOM]", JSON.stringify(geom));
-            const el = await page.$(".shop-ref-below .shop-ref-history");
-            if (el) {
-              await el.scrollIntoViewIfNeeded();
-              await page.waitForTimeout(300);
-              const buf = await el.screenshot({ type: "jpeg", quality: 85 });
-              const b64 = buf.toString("base64");
-              console.log("   [SHOP CHART B64 LEN]", b64.length);
-              console.log("   [SHOP CHART B64 BEGIN]");
-              for (let i = 0; i < b64.length; i += 400) {
-                console.log(b64.slice(i, i + 400));
-              }
-              console.log("   [SHOP CHART B64 END]");
-            }
-            await browser.close();
-          })();
-          JS
-
       - uses: actions/upload-artifact@v4
         with:
           name: page-shots
