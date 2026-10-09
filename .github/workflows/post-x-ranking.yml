@@ -1,0 +1,53 @@
+name: Xにランキングを投稿する
+
+# 総合ランキング上位5件（前日比つき）をXに投稿する。
+# 数字はこの作業環境のDBからではなく、公開サイトの /api/x-ranking を読んで
+# 作る（サイトが実際に表示している数字と必ず一致させるため）。
+#
+# まず apply を外して投稿文だけ確認してから、apply を付けて本番投稿する。
+# 日次更新(daily-update.yml)にも同じ処理が入っていて、そちらは毎日自動で
+# 投稿する。こちらは任意のタイミングで手で試したいときに使う。
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "実際に投稿する（外すと投稿文の確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+      X_API_KEY: ${{ secrets.X_API_KEY }}
+      X_API_SECRET: ${{ secrets.X_API_SECRET }}
+      X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+      X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 投稿する
+        run: |
+          args=""
+          if [ "${{ inputs.apply }}" = "true" ]; then args="--apply"; fi
+          python -m app.jobs.post_x_ranking $args
