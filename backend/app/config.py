@@ -41,17 +41,6 @@ class Settings(BaseSettings):
     tz: str = "Asia/Tokyo"
     log_level: str = "INFO"
 
-    # --- サイト ---
-    site_url: str = "https://kadosoba.com"
-
-    # --- X（旧Twitter）投稿 ---
-    # X Developer Portal で作ったアプリの OAuth 1.0a 用キー（Read and Write 権限必須）。
-    # .env か GitHub Secrets から渡す。空のままだと post_x_ranking.py は投稿せず止まる
-    x_api_key: str = ""
-    x_api_secret: str = ""
-    x_access_token: str = ""
-    x_access_token_secret: str = ""
-
     @property
     def konami_card_list_url(self) -> str:
         return self.konami_base_url + self.konami_card_list_path
