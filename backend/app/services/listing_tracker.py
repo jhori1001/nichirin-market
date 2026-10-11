@@ -18,7 +18,6 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import logging
-import re
 from collections import defaultdict
 
 from sqlalchemy import and_, case, func, or_, select
@@ -194,16 +193,10 @@ def trackable_cards(db: Session, card_ids: list[str] | None = None) -> list[Card
 
 
 # 表示用に名前へ付けた飾り（「竈門禰豆子（プロモ）」の「（プロモ）」）を除く。
-# update_card_name.py でnameに飾りを付けても、出品者がそれを書くことは無い
-# （search_keyword_for は search_keywords を別に持つので既に対応済みだったが、
-# matching.evaluate_promo に渡す名前が card.name のままで、同じ理由で
-# 実在の出品（「冨岡義勇 プロモ」等）が軒並み除外される不具合があった。
-# ユーザーが実際のYahoo!フリマの出品スクショを見せて発覚、2026-10-11）。
-_DISPLAY_SUFFIX_RE = re.compile(r"[（(][^）()]*[）)]\s*$")
-
-
+# normalize.strip_display_suffix を参照（同じ不具合が matching.CardCriteria.
+# from_card 側にもあり、そちらも2026-10-11に直した）。
 def _match_name(card: Card) -> str:
-    return _DISPLAY_SUFFIX_RE.sub("", card.name or "").strip()
+    return normalize.strip_display_suffix(card.name)
 
 
 def trackable_promo_cards(db: Session) -> list[Card]:

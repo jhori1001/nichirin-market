@@ -74,6 +74,22 @@ def compact(text: str | None) -> str:
     return "".join(ch for ch in normalized if ch not in _SEPARATORS)
 
 
+_DISPLAY_SUFFIX_RE = re.compile(r"[（(][^）()]*[）)]\s*$")
+
+
+def strip_display_suffix(name: str | None) -> str:
+    """cards.name の末尾に付けた表示用の飾り（「竈門禰豆子（プロモ）」の
+    「（プロモ）」）を除く。
+
+    同じ図柄のカードが別に存在するなど、画面での見分けのためだけに付けた
+    文字列で、出品者が書くことは無い。出品タイトルとの一致判定（matching.py
+    のCardCriteria.name・evaluate_promoのcard_name）にcards.nameをそのまま
+    使うと、この飾りのせいで実在する出品まで軒並み不一致になる
+    （2026-10-11、竈門禰豆子「（プロモ）」付与後に発覚）。
+    """
+    return _DISPLAY_SUFFIX_RE.sub("", name or "").strip()
+
+
 def canonical_card_id(card_id: str | None) -> str | None:
     """A01001 / A01 001 などを A01-001 に揃える。"""
     if not card_id:

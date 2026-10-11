@@ -170,13 +170,14 @@ class CardCriteria:
         other_names: Iterable[str] = (),
         ambiguous: bool = False,
     ) -> "CardCriteria":
-        own = normalize.compact(card.name or "")
+        match_name = normalize.strip_display_suffix(card.name)
+        own = normalize.compact(match_name)
         own_signatures, other_signatures = card_signatures.for_card(
             normalize.canonical_card_id(card.card_id)
         )
         return cls(
             card_id=normalize.canonical_card_id(card.card_id),
-            name=card.name,
+            name=match_name,
             rarity=card.rarity,
             is_parallel=bool(card.is_parallel),
             search_keywords=card.search_keywords,
