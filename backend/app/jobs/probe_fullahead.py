@@ -37,7 +37,7 @@ ITEM_RE = re.compile(
     re.S,
 )
 STOCK_RE = re.compile(r'<span class="M_item-stock[^"]*"[^>]*>([^<]*)</span>')
-CARD_ID_RE = re.compile(r"^\s*(A\d{2}-\d{3})\s+(.*)$")
+CARD_ID_RE = re.compile(r"^\s*([AP]\d{2}-\d{3})\s+(.*)$")
 
 
 @dataclass

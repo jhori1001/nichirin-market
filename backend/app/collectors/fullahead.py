@@ -7,6 +7,8 @@
   ・GitHub のサーバーから普通に開ける（Cloudflare 等の確認は出ない）
   ・1ページ約50件・最大4ページ。商品名の先頭にカード番号（A01-001）が入っている
   ・文字コードは EUC-JP
+  ・プロモカード（P01-001形式）も同じ並びで出る可能性があるため、番号の
+    頭文字はA/P両方を許す（2026-10-11）
 
 礼儀
   ・名乗りを付ける（連絡先入り）。偽装しない
@@ -38,7 +40,7 @@ _ITEM_RE = re.compile(
     re.S,
 )
 _STOCK_RE = re.compile(r'<span class="M_item-stock[^"]*"[^>]*>([^<]*)</span>')
-_CARD_ID_RE = re.compile(r"^\s*(A\d{2}-\d{3})\s+(.*)$")
+_CARD_ID_RE = re.compile(r"^\s*([AP]\d{2}-\d{3})\s+(.*)$")
 
 
 @dataclass(frozen=True)
