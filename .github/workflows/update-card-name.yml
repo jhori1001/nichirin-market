@@ -10,8 +10,13 @@ on:
         description: "cards.id（内部id）"
         required: true
       new_name:
-        description: "新しい名前"
-        required: true
+        description: "新しい名前（表示用。空なら変更しない）"
+        required: false
+        default: ""
+      search_keywords:
+        description: "Yahoo!フリマの検索語（空なら変更しない。nameを飾ったときは必ず指定）"
+        required: false
+        default: ""
       apply:
         description: "実際に反映する（falseなら確認だけ）"
         type: boolean
@@ -48,7 +53,10 @@ jobs:
         env:
           ID: ${{ inputs.id }}
           NEW_NAME: ${{ inputs.new_name }}
+          SEARCH_KEYWORDS: ${{ inputs.search_keywords }}
         run: |
-          args=(--id "$ID" --new-name "$NEW_NAME")
+          args=(--id "$ID")
+          if [ -n "$NEW_NAME" ]; then args+=(--new-name "$NEW_NAME"); fi
+          if [ -n "$SEARCH_KEYWORDS" ]; then args+=(--search-keywords "$SEARCH_KEYWORDS"); fi
           if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi
           python -m app.jobs.update_card_name "${args[@]}"
