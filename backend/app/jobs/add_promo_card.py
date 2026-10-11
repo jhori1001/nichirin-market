@@ -2,8 +2,11 @@
 
 プロモカード（P01-001など）はKONAMI公式のカード一覧ページに載っておらず、
 crawl_konami.py の通常取り込みでは拾えない。konami_image_key も公式の
-画像URLから取れる値が無いので、"promo:<card_id>" という合成値を入れて
-unique制約を満たす。
+画像URLから取れる値が無いので、"promo:<card_id>" の md5（32桁16進数）を
+合成値として入れる。/img/cards/[key]/[file] が key を32桁16進数限定
+（KONAMIの画像URLのc=値の形）で検証しているため、合成値もその形に
+そろえる必要がある（単なる "promo:P01-001" のような文字列だと画像が
+常に404になる）。
 
 画像（card_images）は別。このジョブはカード情報（名前・ID・レアリティ・
 ステータス欄などの表記上の情報）だけを入れる。image_front_url は空のままなので、
@@ -22,6 +25,7 @@ unique制約を満たす。
 from __future__ import annotations
 
 import argparse
+import hashlib
 import logging
 
 from sqlalchemy import select
@@ -43,7 +47,7 @@ def run(
     is_parallel: bool,
     apply: bool,
 ) -> None:
-    konami_image_key = f"promo:{card_id}"
+    konami_image_key = hashlib.md5(f"promo:{card_id}".encode()).hexdigest()
 
     existing = db.scalar(
         select(Card).where((Card.card_id == card_id) | (Card.konami_image_key == konami_image_key))

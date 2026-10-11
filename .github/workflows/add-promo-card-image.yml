@@ -1,0 +1,64 @@
+name: プロモカードの画像を登録する
+
+# backend/tmp_promo_images/ に一時的にコミットした画像ファイルを読み、
+# card_images に登録する（CLAUDE.mdルール4の一時的な例外、2026-10-11ユーザー了承）。
+# konami_image_key が古い形（promo:<card_id>）のままなら、画像配信に使える
+# 32桁16進数の形に直す。
+
+on:
+  workflow_dispatch:
+    inputs:
+      card_id:
+        description: "例: P01-001"
+        required: true
+      front:
+        description: "表面の画像ファイル（backend/からの相対パス）"
+        required: false
+        default: ""
+      back:
+        description: "裏面の画像ファイル（backend/からの相対パス）"
+        required: false
+        default: ""
+      apply:
+        description: "実際に反映する（falseなら確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  add-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 登録する
+        env:
+          CARD_ID: ${{ inputs.card_id }}
+          FRONT: ${{ inputs.front }}
+          BACK: ${{ inputs.back }}
+        run: |
+          args=(--card-id "$CARD_ID")
+          if [ -n "$FRONT" ]; then args+=(--front "$FRONT"); fi
+          if [ -n "$BACK" ]; then args+=(--back "$BACK"); fi
+          if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi
+          python -m app.jobs.add_promo_card_image "${args[@]}"
