@@ -192,6 +192,26 @@ def trackable_cards(db: Session, card_ids: list[str] | None = None) -> list[Card
     return list(db.execute(stmt).scalars().all())
 
 
+def trackable_promo_cards(db: Session) -> list[Card]:
+    """カード番号が無いプロモカード（card_id IS NULL, rarity='PR'）。
+
+    通常の trackable_cards() とは意図的に別の巡回経路にする。番号前提の
+    判定（matching.evaluate）を一切使わず、matching.evaluate_promo で
+    「プロモ」「PR」の自己申告がある出品だけを拾う（2026-10-11）。
+    """
+    stmt = (
+        select(Card)
+        .where(
+            Card.is_active.is_(True),
+            Card.card_id.is_(None),
+            Card.rarity == "PR",
+            Card.name.is_not(None),
+        )
+        .order_by(Card.id)
+    )
+    return list(db.execute(stmt).scalars().all())
+
+
 # ---------------------------------------------------------------- 1. 販売中の記録
 
 
@@ -491,6 +511,103 @@ def scan_all(
         logger.info(
             "%s: %d件（採用 %d / 除外 %d）",
             card.card_id,
+            card_result.listings_found,
+            card_result.adopted,
+            card_result.excluded,
+        )
+    return total
+
+
+def scan_promo_card(
+    db: Session,
+    card: Card,
+    collector: YahooFleaCollector,
+    *,
+    max_pages: int,
+    now: dt.datetime,
+    source_code: str = SaleSource.YAHOO_FLEA,
+    mint_grades: tuple[str, ...] | None = None,
+    dry_run: bool = False,
+) -> ScanResult:
+    """カード番号が無いプロモカードの巡回。matching.evaluate_promo で判定する。
+
+    番号・弾・パラレル兄弟関係を前提にした sibling_price / series_price は
+    このカードには存在しない概念なので使わない。_bulk_upsert_open_listings
+    （保存部分）は scan_card と共用する。
+
+    dry_run=True のときは保存せず、何件採用されるかだけ数える
+    （新しい判定ルールなので、既存のrejudgeと同じく先に数えてから本番反映する）。
+    """
+    result = ScanResult(cards_processed=1)
+    keyword = search_keyword_for(card)
+
+    try:
+        listings = collector.search_all(keyword, max_pages=max_pages)
+    except (YahooFleaError, CrawlError) as exc:
+        logger.warning("検索に失敗しました card(プロモ)=%s: %s", card.name, exc)
+        result.failed_cards.append(card.name or "")
+        return result
+
+    result.listings_found = len(listings)
+    if not listings:
+        result.cards_without_hits.append(card.name or "")
+        return result
+
+    entries: list[tuple[FleaListing, matching.MatchResult]] = []
+    for listing in listings:
+        verdict = matching.evaluate_promo(title=listing.title, card_name=card.name or "")
+        entries.append((listing, verdict))
+        if verdict.is_adopted:
+            result.adopted += 1
+        else:
+            result.excluded += 1
+
+    if dry_run:
+        return result
+
+    inserted_count = _bulk_upsert_open_listings(
+        db,
+        card=card,
+        entries=entries,
+        now=now,
+        source_code=source_code,
+        mint_grades=mint_grades,
+    )
+    result.inserted = inserted_count
+    result.updated = len(entries) - inserted_count
+
+    return result
+
+
+def scan_all_promo(
+    db: Session,
+    collector: YahooFleaCollector,
+    *,
+    max_pages: int | None = None,
+    source_code: str = SaleSource.YAHOO_FLEA,
+    dry_run: bool = False,
+) -> ScanResult:
+    """trackable_promo_cards() を全部、scan_promo_card で巡回する。"""
+    pages = max_pages or int(settings_store.get_setting(db, "tracking.max_pages", 3))
+    mint_grades = tuple(
+        settings_store.get_setting(
+            db, "condition.mint_grades", list(conditions.DEFAULT_MINT_GRADES)
+        )
+    )
+    now = dt.datetime.now(dt.timezone.utc)
+
+    total = ScanResult()
+    for card in trackable_promo_cards(db):
+        card_result = scan_promo_card(
+            db, card, collector, max_pages=pages, now=now,
+            source_code=source_code, mint_grades=mint_grades, dry_run=dry_run,
+        )
+        total.merge(card_result)
+        if not dry_run:
+            db.commit()
+        logger.info(
+            "%s(プロモ): %d件（採用 %d / 除外 %d）",
+            card.name,
             card_result.listings_found,
             card_result.adopted,
             card_result.excluded,

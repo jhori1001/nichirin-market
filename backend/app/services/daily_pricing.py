@@ -422,10 +422,18 @@ def compute_all(
         lambda key, default: settings_store.get_setting(db, key, default)
     )
 
-    stmt = select(Card).where(Card.is_active.is_(True), Card.card_id.is_not(None))
+    # card_id が無いのは本来「カードマスタが未整備（crawl_konami.py直後、
+    # まだ手入力していない）」を表すので、本来はまだ値段を出さない。
+    # 例外は「番号が印字されていないプロモカード」（rarity='PR'）。
+    # こちらは未整備ではなく、番号自体がこのカードの属性として存在しない
+    # （listing_tracker.scan_all_promo が別経路で出品を拾う、2026-10-11）。
+    is_promo_without_number = and_(Card.card_id.is_(None), Card.rarity == "PR")
+    stmt = select(Card).where(
+        Card.is_active.is_(True), or_(Card.card_id.is_not(None), is_promo_without_number)
+    )
     if card_ids:
         stmt = stmt.where(Card.card_id.in_(card_ids))
-    cards = list(db.execute(stmt.order_by(Card.card_id)).scalars().all())
+    cards = list(db.execute(stmt.order_by(nulls_last(Card.card_id))).scalars().all())
 
     result = ComputeResult(target_date=target_date)
     if not cards:

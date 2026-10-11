@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 from collections.abc import Iterable
 from typing import Any
 
@@ -463,3 +464,55 @@ def evaluate(
         exclusion_reason=exclusion_reason,
         details=details,
     )
+
+
+# ---------------------------------------------------------------- プロモカード（番号なし）
+#
+# evaluate() は「プロモ」「PROMO」「ロケテ」等を強い除外語として扱う
+# （通常カードの番号・レアリティのまま配られるロケテスト版・先行配布版が、
+# 本来のカードの相場に紛れ込むのを防ぐため）。カード番号が印字されていない
+# プロモカード自体を拾いたいここでは、条件がちょうど逆になる。
+# evaluate() の重み・番号判定・弾判定（card_signatures・ambiguous等）は
+# カード番号の存在を前提にしており、番号が無いこのカードには使えないので、
+# evaluate() には一切手を入れず、完全に別の単純な判定をここに置く
+# （2026-10-11、冨岡義勇・竈門禰豆子のプロモ追加）。
+#
+# 採用条件（すべて満たす）:
+#   - 出品タイトルにカード名が含まれる
+#   - 出品タイトルに「プロモ」「PROMO」、またはレアリティ"PR"の単独表記がある
+#     （出品者自身の申告に限定する。文章だけでは区別が付かない「竈門禰豆子」
+#     とだけ書かれた出品の大半は、プロモではなく通常版なので拾わない）
+#   - セット・まとめ売り・コンプ・おまけ・フィギュア等の明らかな除外語が無い
+#     （evaluate()と同じ除外語を流用。"promo"自体はここでは正の判定材料
+#     なので除外語から外す）
+
+_PROMO_EXCLUDE_REASONS = tuple(r for r in NEGATIVE_KEYWORDS if r != "promo")
+_PR_TOKEN_RE = re.compile(r"(?<![A-Za-z])PR(?![A-Za-z])")
+
+
+def evaluate_promo(*, title: str | None, description: str | None = None, card_name: str) -> MatchResult:
+    haystack = normalize.normalize_for_search(f"{title or ''} {description or ''}")
+    details: dict[str, Any] = {}
+
+    name_match = normalize.contains_name(haystack, card_name)
+    details["name_match"] = name_match
+
+    has_promo_word = _keyword_hit(haystack, "プロモ") or _keyword_hit(haystack.upper(), "PROMO")
+    has_pr_token = bool(_PR_TOKEN_RE.search(haystack.upper()))
+    details["promo_marker"] = has_promo_word or has_pr_token
+
+    if not name_match or not (has_promo_word or has_pr_token):
+        return MatchResult(
+            score=0, is_adopted=False, exclusion_reason="no_promo_marker", details=details
+        )
+
+    reasons: list[str] = []
+    for reason in _PROMO_EXCLUDE_REASONS:
+        if any(_keyword_hit(haystack, keyword) for keyword in NEGATIVE_KEYWORDS[reason]):
+            reasons.append(reason)
+    if reasons:
+        return MatchResult(
+            score=0, is_adopted=False, exclusion_reason=reasons[0], details=details | {"reasons": reasons}
+        )
+
+    return MatchResult(score=100, is_adopted=True, exclusion_reason=None, details=details)
