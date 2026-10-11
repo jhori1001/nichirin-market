@@ -50,11 +50,15 @@ const TTL = 3600;
  */
 const dataVersion = perRequest(async (): Promise<string> => {
   try {
-    // フリマの相場（daily_prices）と、ショップの販売価格（shop_prices）の、
-    // どちらが更新されても版が変わるようにする。
+    // フリマの相場（daily_prices）・ショップの販売価格（shop_prices）・
+    // カードマスタ（cards）の、どれが更新されても版が変わるようにする。
     // 以前は daily_prices だけを見ていたので、ショップ価格を取り込んでも版が変わらず、
-    // 取り込む前の古い保存結果（ショップ価格が入っていない形）が最大1時間使われ続けた。
-    // shop_prices は、表がまだ無い環境でも止まらないよう、別に引いて空なら無視する。
+    // 取り込む前の古い保存結果（ショップ価格が入っていない形）が最大1時間使われ続けた
+    // （shop_prices を追加）。同じ理由で、プロモカードの手動追加・画像登録・
+    // 名前修正をしても版が変わらず、画面が「画像なし」のまま1時間残る不具合が
+    // あった（2026-10-11、ユーザー指摘で発覚。cards を追加）。
+    // shop_prices・cards は、表がまだ無い環境でも止まらないよう、別に引いて
+    // 空なら無視する。
     const rows = await query<{ v: string | null }>(
       "select max(updated_at)::text as v from daily_prices",
     );
@@ -67,7 +71,16 @@ const dataVersion = perRequest(async (): Promise<string> => {
     } catch {
       // 表が無い・読めないときは、ショップ側の版は無いものとして扱う
     }
-    return `${rows[0]?.v ?? "none"}|${shopVersion}`;
+    let cardsVersion = "";
+    try {
+      const cards = await query<{ v: string | null }>(
+        "select max(updated_at)::text as v from cards",
+      );
+      cardsVersion = cards[0]?.v ?? "";
+    } catch {
+      // 同上
+    }
+    return `${rows[0]?.v ?? "none"}|${shopVersion}|${cardsVersion}`;
   } catch {
     // 版が取れなくても表示は止めない。そのときは時間だけで入れ替わる
     return "unknown";
