@@ -511,6 +511,15 @@ def evaluate_promo(*, title: str | None, description: str | None = None, card_na
     for reason in _PROMO_EXCLUDE_REASONS:
         if any(_keyword_hit(haystack, keyword) for keyword in NEGATIVE_KEYWORDS[reason]):
             reasons.append(reason)
+
+    # evaluate() と同じ「N枚」判定（BULK_QUANTITY_THRESHOLD以上なら複数枚売り）。
+    # 「セット」「まとめ」などの語を伴わない「冨岡義勇 プロモ 3枚」のような
+    # 出品もここで落とす（2026-10-11、ユーザー指摘「3枚売りとか、まとめ売りは除外して」）。
+    quantity = normalize.extract_max_quantity(haystack)
+    details["max_quantity"] = quantity
+    if quantity is not None and quantity >= BULK_QUANTITY_THRESHOLD and "bulk" not in reasons:
+        reasons.append("bulk")
+
     if reasons:
         return MatchResult(
             score=0, is_adopted=False, exclusion_reason=reasons[0], details=details | {"reasons": reasons}

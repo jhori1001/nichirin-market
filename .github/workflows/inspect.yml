@@ -1784,3 +1784,61 @@ jobs:
               for l, r in newly_excluded[:15]:
                   print(f"  {r.exclusion_reason} {l.price:>7}円 {(l.title or '')[:60]}")
           PY
+
+      - name: "冨岡義勇プロモ「N枚」除外追加の見込み（書き込みなし・再走査はしない）"
+        # evaluate_promo()にevaluate()と同じ「N枚」判定を追加した修正
+        # （2026-10-11、ユーザー指摘「3枚売りとか、まとめ売りは除外して」）が、
+        # 冨岡義勇プロモに既に保存済みの出品をどう変えるかを、保存済み
+        # タイトルへその場でevaluate_promo()を呼ぶだけで確かめる。
+        # ネットワークアクセス・DB書き込みなし。CLAUDE.mdルール3対応。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, select
+          from sqlalchemy.orm import Session
+          from app.config import settings
+          from app.models import Card, SaleListing
+          from app.services import matching, normalize
+
+          eng = create_engine(settings.database_url)
+          with Session(eng) as db:
+              card = db.scalar(select(Card).where(Card.name == "冨岡義勇（プロモ）"))
+              if not card:
+                  print("冨岡義勇（プロモ）が見つかりません")
+                  raise SystemExit(0)
+
+              match_name = normalize.strip_display_suffix(card.name)
+              listings = db.scalars(
+                  select(SaleListing).where(
+                      SaleListing.card_pk == card.id, SaleListing.source == "yahoo_flea"
+                  )
+              ).all()
+              print(f"保存済みの出品: {len(listings)}件")
+
+              before_adopted = sum(1 for l in listings if l.is_adopted)
+              after_results = [
+                  matching.evaluate_promo(
+                      title=l.title, description=l.description_excerpt, card_name=match_name
+                  )
+                  for l in listings
+              ]
+              after_adopted = sum(1 for r in after_results if r.is_adopted)
+              print(f"修正前(保存されているis_adopted): 採用{before_adopted} / 除外{len(listings) - before_adopted}")
+              print(f"修正後(いまのevaluate_promoで再評価): 採用{after_adopted} / 除外{len(listings) - after_adopted}")
+
+              newly_excluded = [
+                  (l, r) for l, r in zip(listings, after_results)
+                  if not r.is_adopted and l.is_adopted
+              ]
+              print(f"採用→除外に変わるもの（N枚判定で落ちるはず）: {len(newly_excluded)}件")
+              for l, r in newly_excluded[:20]:
+                  print(f"  {r.exclusion_reason} {l.price:>7}円 {(l.title or '')[:60]}")
+
+              newly_adopted = [
+                  (l, r) for l, r in zip(listings, after_results)
+                  if r.is_adopted and not l.is_adopted
+              ]
+              print(f"除外→採用に変わるもの（想定外。0件のはず）: {len(newly_adopted)}件")
+              for l, r in newly_adopted[:20]:
+                  print(f"  {l.price:>7}円 {(l.title or '')[:60]}")
+          PY
