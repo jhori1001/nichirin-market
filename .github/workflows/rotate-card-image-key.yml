@@ -1,0 +1,65 @@
+name: カード画像のURLを作り直す
+
+# 画像配信(/img/cards/[key]/[file])はkonami_image_key単位でCDNに
+# 最大30日キャッシュされる。中身だけを直した後、古いキャッシュを踏まない
+# よう、konami_image_keyを作り直してURLを変える。
+
+on:
+  workflow_dispatch:
+    inputs:
+      card_id:
+        description: "例: P01-001。カード番号が無いカードは空にして--nameを使う"
+        required: false
+        default: ""
+      name:
+        description: "card_idが無いカードの検索キー"
+        required: false
+        default: ""
+      rarity:
+        description: "--nameで探すときの絞り込み"
+        required: false
+        default: ""
+      apply:
+        description: "実際に反映する（falseなら確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 作り直す
+        env:
+          CARD_ID: ${{ inputs.card_id }}
+          NAME: ${{ inputs.name }}
+          RARITY: ${{ inputs.rarity }}
+        run: |
+          args=()
+          if [ -n "$CARD_ID" ]; then args+=(--card-id "$CARD_ID"); fi
+          if [ -n "$NAME" ]; then args+=(--name "$NAME"); fi
+          if [ -n "$RARITY" ]; then args+=(--rarity "$RARITY"); fi
+          if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi
+          python -m app.jobs.rotate_card_image_key "${args[@]}"
