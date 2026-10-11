@@ -18,6 +18,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import logging
+import re
 from collections import defaultdict
 
 from sqlalchemy import and_, case, func, or_, select
@@ -190,6 +191,19 @@ def trackable_cards(db: Session, card_ids: list[str] | None = None) -> list[Card
     if card_ids:
         stmt = stmt.where(Card.card_id.in_(card_ids))
     return list(db.execute(stmt).scalars().all())
+
+
+# 表示用に名前へ付けた飾り（「竈門禰豆子（プロモ）」の「（プロモ）」）を除く。
+# update_card_name.py でnameに飾りを付けても、出品者がそれを書くことは無い
+# （search_keyword_for は search_keywords を別に持つので既に対応済みだったが、
+# matching.evaluate_promo に渡す名前が card.name のままで、同じ理由で
+# 実在の出品（「冨岡義勇 プロモ」等）が軒並み除外される不具合があった。
+# ユーザーが実際のYahoo!フリマの出品スクショを見せて発覚、2026-10-11）。
+_DISPLAY_SUFFIX_RE = re.compile(r"[（(][^）()]*[）)]\s*$")
+
+
+def _match_name(card: Card) -> str:
+    return _DISPLAY_SUFFIX_RE.sub("", card.name or "").strip()
 
 
 def trackable_promo_cards(db: Session) -> list[Card]:
@@ -553,9 +567,10 @@ def scan_promo_card(
         result.cards_without_hits.append(card.name or "")
         return result
 
+    match_name = _match_name(card)
     entries: list[tuple[FleaListing, matching.MatchResult]] = []
     for listing in listings:
-        verdict = matching.evaluate_promo(title=listing.title, card_name=card.name or "")
+        verdict = matching.evaluate_promo(title=listing.title, card_name=match_name)
         entries.append((listing, verdict))
         if verdict.is_adopted:
             result.adopted += 1
