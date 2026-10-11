@@ -1724,3 +1724,63 @@ jobs:
               print(f"A01-048個別の最新日: {mine}")
               print("一致" if overall == mine else "ズレあり（これだと shopPrices() の一覧には出ない）")
           PY
+
+      - name: "P01-001「（プロモ）」除去修正の見込み（書き込みなし・再走査はしない）"
+        # matching.CardCriteria.from_card() の表示用サフィックス除去（2026-10-11）
+        # が、P01-001に既に保存済みの出品（以前の再走査で65件・採用0件だったもの）
+        # をどう変えるかを、保存済みタイトルに対してその場でevaluate()を
+        # 呼ぶだけで確かめる（ネットワークアクセスなし・DB書き込みなし）。
+        # CLAUDE.mdルール3（判定ルールを変えたら先に数えるだけで流す）に対応。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine
+          from sqlalchemy.orm import Session
+          from sqlalchemy import select, text
+          from app.config import settings
+          from app.models import Card, SaleListing
+          from app.services import matching
+
+          eng = create_engine(settings.database_url)
+          with Session(eng) as db:
+              card = db.scalar(select(Card).where(Card.card_id == "P01-001"))
+              if not card:
+                  print("P01-001が見つかりません")
+                  raise SystemExit(0)
+
+              print(f"card.name={card.name!r} card_id={card.card_id} rarity={card.rarity}")
+              criteria = matching.CardCriteria.from_card(card)
+              print(f"修正後のcriteria.name={criteria.name!r}")
+
+              listings = db.scalars(
+                  select(SaleListing).where(
+                      SaleListing.card_pk == card.id, SaleListing.source == "yahoo_flea"
+                  )
+              ).all()
+              print(f"保存済みの出品: {len(listings)}件")
+
+              before_adopted = sum(1 for l in listings if l.is_adopted)
+              after_results = [
+                  matching.evaluate(criteria, title=l.title, description=l.description_excerpt)
+                  for l in listings
+              ]
+              after_adopted = sum(1 for r in after_results if r.is_adopted)
+              print(f"修正前(保存されているis_adopted): 採用{before_adopted} / 除外{len(listings) - before_adopted}")
+              print(f"修正後(いまのCardCriteriaで再評価): 採用{after_adopted} / 除外{len(listings) - after_adopted}")
+
+              newly_adopted = [
+                  (l, r) for l, r in zip(listings, after_results)
+                  if r.is_adopted and not l.is_adopted
+              ]
+              print(f"除外→採用に変わるもの: {len(newly_adopted)}件（上限15）")
+              for l, r in newly_adopted[:15]:
+                  print(f"  {r.score:>4}点 {l.price:>7}円 {(l.title or '')[:60]}")
+
+              newly_excluded = [
+                  (l, r) for l, r in zip(listings, after_results)
+                  if not r.is_adopted and l.is_adopted
+              ]
+              print(f"採用→除外に変わるもの: {len(newly_excluded)}件（上限15）")
+              for l, r in newly_excluded[:15]:
+                  print(f"  {r.exclusion_reason} {l.price:>7}円 {(l.title or '')[:60]}")
+          PY
