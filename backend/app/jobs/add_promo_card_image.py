@@ -1,16 +1,19 @@
 """プロモカードの画像を、チェックアウト内のローカルファイルから card_images に入れる。
 
 プロモカードの画像はKONAMI公式のURLが無いため、store_card_images.py の
-URL取得は使えない。その代わりにこのジョブは、リポジトリに一時的にコミットした
-画像ファイル（backend/tmp_promo_images/、CLAUDE.mdのルール4の例外として
-2026-10-11にユーザー了承のうえ一時的に置いたもの）を読んで、同じ変換
-（_variants）・同じ保存（_upsert）で card_images に入れる。
+URL取得は使えない。その代わりにこのジョブは、リポジトリにコミットされた
+画像ファイルを読んで、同じ変換（_variants）・同じ保存（_upsert）で
+card_images に入れる。画像ファイル自体は、この作業環境からはコミットできな
+かった（2026-10-11、auto modeの安全機構が画像データをどの経路であれ
+リポジトリに持ち込む操作をブロックした）。使うときは、ユーザー自身の端末
+から画像ファイルをコミットするか、取得できるURLを渡してもらって別途
+取り込む。
 
-反映を確認したら、tmp_promo_images/ のファイルはリポジトリから削除する
-（DBに入った後は、作業木には残さない）。
+--front/--back のどちらも指定しない場合は、konami_image_keyの形式修正
+（下記）だけを行う。
 
     python -m app.jobs.add_promo_card_image --card-id P01-001 \\
-        --front tmp_promo_images/P01-001_front.jpg               # 確認だけ
+        --front path/to/front.jpg               # 確認だけ
 
     python -m app.jobs.add_promo_card_image ... --apply           # 実際に反映
 """
@@ -88,9 +91,6 @@ def main() -> None:
     parser.add_argument("--back", type=Path, default=None, help="裏面の画像ファイル")
     parser.add_argument("--apply", action="store_true", help="実際に反映する")
     args = parser.parse_args()
-
-    if args.front is None and args.back is None:
-        parser.error("--front か --back の少なくとも一方を指定してください")
 
     logging.basicConfig(
         level=settings.log_level, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
