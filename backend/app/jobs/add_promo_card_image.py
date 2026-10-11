@@ -14,6 +14,12 @@ auto modeの安全機構がブロックした（画像データをどの経路�
 行う（この作業環境自身は組織のプロキシでcdn.discordapp.com等に出られない
 ことがあるが、Actionsランナーはその制約を受けない）。
 
+card_images に保存するのとあわせて、cards.image_front_url / image_back_url
+も必ず埋める。frontend（queries.ts）は card_images の有無ではなく、この
+2列が入っているかどうかで「画像あり/なし」を判定している。ここを忘れると
+card_images にデータが入っていても画面は「画像なし」のまま
+（2026-10-11、竈門禰豆子で実際に発生・ユーザー指摘で発覚）。
+
 --front/--back/--front-url/--back-url をどれも指定しない場合は、
 konami_image_keyの形式修正（下記）だけを行う。
 
@@ -119,6 +125,11 @@ def run(
         if apply:
             for variant_name, blob in variants.items():
                 _upsert(db, card, side, variant_name, blob, url=source, last_modified=None)
+            # frontend の queries.ts は card_images の有無ではなく
+            # cards.image_front_url / image_back_url が入っているかで「画像あり」
+            # を判定している（0016のコメント参照）。card_images に入れるだけでは
+            # 画面は「画像なし」のまま。ここで必ずそろえる
+            setattr(card, f"image_{side}_url", source)
 
     if apply:
         db.flush()
