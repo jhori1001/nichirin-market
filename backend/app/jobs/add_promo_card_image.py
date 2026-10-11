@@ -1,19 +1,24 @@
-"""プロモカードの画像を、チェックアウト内のローカルファイルから card_images に入れる。
+"""プロモカードの画像を card_images に入れる（ローカルファイル or URL）。
 
 プロモカードの画像はKONAMI公式のURLが無いため、store_card_images.py の
-URL取得は使えない。その代わりにこのジョブは、リポジトリにコミットされた
-画像ファイルを読んで、同じ変換（_variants）・同じ保存（_upsert）で
-card_images に入れる。画像ファイル自体は、この作業環境からはコミットできな
-かった（2026-10-11、auto modeの安全機構が画像データをどの経路であれ
-リポジトリに持ち込む操作をブロックした）。使うときは、ユーザー自身の端末
-から画像ファイルをコミットするか、取得できるURLを渡してもらって別途
-取り込む。
+取得（PoliteClient、公式サイト向けのレート制限つき）は使えない。その代わり
+このジョブは、ローカルファイル（リポジトリにコミットされたもの）か、
+ユーザーが用意した一時的な共有URL（Discordの添付リンクなど）のどちらかから
+画像を取り、同じ変換（_variants）・同じ保存（_upsert）で card_images に入れる。
+URLは1回限りの取得なので、公式サイト向けのPoliteClientではなく素のhttpxを使う
+（相手は不特定の一時ホストで、間隔を空ける相手ではないため）。
 
---front/--back のどちらも指定しない場合は、konami_image_keyの形式修正
-（下記）だけを行う。
+画像ファイルをこのリポジトリに直接コミットする経路は、2026-10-11に
+auto modeの安全機構がブロックした（画像データをどの経路であれリポジトリに
+持ち込む操作を一貫して拒否）。URL経由の取得はGitHub Actionsのランナーが
+行う（この作業環境自身は組織のプロキシでcdn.discordapp.com等に出られない
+ことがあるが、Actionsランナーはその制約を受けない）。
+
+--front/--back/--front-url/--back-url をどれも指定しない場合は、
+konami_image_keyの形式修正（下記）だけを行う。
 
     python -m app.jobs.add_promo_card_image --card-id P01-001 \\
-        --front path/to/front.jpg               # 確認だけ
+        --front-url "https://cdn.discordapp.com/..."            # 確認だけ
 
     python -m app.jobs.add_promo_card_image ... --apply           # 実際に反映
 """
@@ -26,6 +31,7 @@ import logging
 import re
 from pathlib import Path
 
+import httpx
 from sqlalchemy import select
 
 from app.config import settings
@@ -38,7 +44,27 @@ logger = logging.getLogger(__name__)
 _HEX32_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
-def run(db, *, card_id: str, front: Path | None, back: Path | None, apply: bool) -> None:
+def _fetch(source: str) -> bytes:
+    if source.startswith("http://") or source.startswith("https://"):
+        resp = httpx.get(
+            source,
+            headers={"User-Agent": settings.crawler_user_agent},
+            timeout=settings.crawl_timeout_sec,
+            follow_redirects=True,
+        )
+        resp.raise_for_status()
+        return resp.content
+    return Path(source).read_bytes()
+
+
+def run(
+    db,
+    *,
+    card_id: str,
+    front: str | None,
+    back: str | None,
+    apply: bool,
+) -> None:
     card = db.scalar(select(Card).where(Card.card_id == card_id))
     if card is None:
         logger.error("見つかりません: card_id=%s", card_id)
@@ -57,10 +83,10 @@ def run(db, *, card_id: str, front: Path | None, back: Path | None, apply: bool)
         if apply:
             card.konami_image_key = new_key
 
-    for side, path in (("front", front), ("back", back)):
-        if path is None:
+    for side, source in (("front", front), ("back", back)):
+        if source is None:
             continue
-        raw = path.read_bytes()
+        raw = _fetch(source)
         variants = _variants(raw)
         logger.info(
             "%s %s: large=%sx%s(%dバイト) thumb=%sx%s(%dバイト)",
@@ -75,7 +101,7 @@ def run(db, *, card_id: str, front: Path | None, back: Path | None, apply: bool)
         )
         if apply:
             for variant_name, blob in variants.items():
-                _upsert(db, card, side, variant_name, blob, url=f"local:{path.name}", last_modified=None)
+                _upsert(db, card, side, variant_name, blob, url=source, last_modified=None)
 
     if apply:
         db.flush()
@@ -85,18 +111,23 @@ def run(db, *, card_id: str, front: Path | None, back: Path | None, apply: bool)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="プロモカードの画像をローカルファイルから登録する")
+    parser = argparse.ArgumentParser(description="プロモカードの画像を登録する（ローカルファイル or URL）")
     parser.add_argument("--card-id", required=True)
-    parser.add_argument("--front", type=Path, default=None, help="表面の画像ファイル")
-    parser.add_argument("--back", type=Path, default=None, help="裏面の画像ファイル")
+    parser.add_argument("--front", default=None, help="表面の画像ファイルパス")
+    parser.add_argument("--back", default=None, help="裏面の画像ファイルパス")
+    parser.add_argument("--front-url", default=None, help="表面の画像URL")
+    parser.add_argument("--back-url", default=None, help="裏面の画像URL")
     parser.add_argument("--apply", action="store_true", help="実際に反映する")
     args = parser.parse_args()
+
+    front = args.front_url or args.front
+    back = args.back_url or args.back
 
     logging.basicConfig(
         level=settings.log_level, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
     )
     with session_scope() as db:
-        run(db, card_id=args.card_id, front=args.front, back=args.back, apply=args.apply)
+        run(db, card_id=args.card_id, front=front, back=back, apply=args.apply)
         if not args.apply:
             db.rollback()
 

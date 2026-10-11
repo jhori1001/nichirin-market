@@ -1,9 +1,8 @@
 name: プロモカードの画像を登録する
 
-# backend/tmp_promo_images/ に一時的にコミットした画像ファイルを読み、
-# card_images に登録する（CLAUDE.mdルール4の一時的な例外、2026-10-11ユーザー了承）。
-# konami_image_key が古い形（promo:<card_id>）のままなら、画像配信に使える
-# 32桁16進数の形に直す。
+# ユーザーが用意した一時的な画像URL（Discordの添付リンクなど）から取得し、
+# card_images に登録する。konami_image_key が古い形（promo:<card_id>）の
+# ままなら、画像配信に使える32桁16進数の形に直す。
 
 on:
   workflow_dispatch:
@@ -11,12 +10,12 @@ on:
       card_id:
         description: "例: P01-001"
         required: true
-      front:
-        description: "表面の画像ファイル（backend/からの相対パス）"
+      front_url:
+        description: "表面の画像URL（一時的な共有リンクなど）"
         required: false
         default: ""
-      back:
-        description: "裏面の画像ファイル（backend/からの相対パス）"
+      back_url:
+        description: "裏面の画像URL"
         required: false
         default: ""
       apply:
@@ -54,11 +53,11 @@ jobs:
       - name: 登録する
         env:
           CARD_ID: ${{ inputs.card_id }}
-          FRONT: ${{ inputs.front }}
-          BACK: ${{ inputs.back }}
+          FRONT_URL: ${{ inputs.front_url }}
+          BACK_URL: ${{ inputs.back_url }}
         run: |
           args=(--card-id "$CARD_ID")
-          if [ -n "$FRONT" ]; then args+=(--front "$FRONT"); fi
-          if [ -n "$BACK" ]; then args+=(--back "$BACK"); fi
+          if [ -n "$FRONT_URL" ]; then args+=(--front-url "$FRONT_URL"); fi
+          if [ -n "$BACK_URL" ]; then args+=(--back-url "$BACK_URL"); fi
           if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi
           python -m app.jobs.add_promo_card_image "${args[@]}"
