@@ -74,7 +74,11 @@ export function BigTile({
       <div className="chip-row big-tile-chips">
         <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
         {card.rarity ? (
-          <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>{card.rarity}</span>
+          <span
+            className={`badge ${card.rarity === "UR" ? "badge-ur" : ""} ${card.rarity === "PR" ? "badge-pr" : ""}`}
+          >
+            {card.rarity}
+          </span>
         ) : null}
         {card.is_parallel ? <span className="badge badge-parallel">パラレル</span> : null}
       </div>

@@ -255,7 +255,9 @@ export default async function CardDetailPage({
             <div className="chip-row">
               <span className="badge mono">{card.card_id ?? "ID未設定"}</span>
               {card.rarity ? (
-                <span className={`badge ${card.rarity === "UR" ? "badge-ur" : ""}`}>
+                <span
+                  className={`badge ${card.rarity === "UR" ? "badge-ur" : ""} ${card.rarity === "PR" ? "badge-pr" : ""}`}
+                >
                   {card.rarity}
                 </span>
               ) : null}

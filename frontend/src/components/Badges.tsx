@@ -5,7 +5,11 @@ export function RarityBadge({ rarity, isParallel }: { rarity: string | null; isP
   return (
     <>
       {rarity ? (
-        <span className={`badge ${rarity === "UR" ? "badge-ur" : ""}`}>{rarity}</span>
+        <span
+          className={`badge ${rarity === "UR" ? "badge-ur" : ""} ${rarity === "PR" ? "badge-pr" : ""}`}
+        >
+          {rarity}
+        </span>
       ) : null}
       {isParallel ? <span className="badge badge-parallel">パラレル</span> : null}
     </>

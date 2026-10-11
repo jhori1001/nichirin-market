@@ -262,6 +262,11 @@ main {
   color: #fff;
 }
 
+.card-art .rarity-chip.pr {
+  background: #1c1d22;
+  color: #ffd76a;
+}
+
 .card-art .parallel-chip {
   position: absolute;
   top: 7px;
@@ -808,6 +813,10 @@ button:active {
 .badge-ur {
   background: var(--accent);
   color: #fff;
+}
+.badge-pr {
+  background: #1c1d22;
+  color: #ffd76a;
 }
 .badge-parallel {
   background: #1c1d22;

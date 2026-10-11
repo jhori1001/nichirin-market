@@ -49,7 +49,11 @@ export function CardArt({
       )}
       {src ? <Watermark /> : null}
       {showChips && card.rarity ? (
-        <span className={`rarity-chip ${card.rarity === "UR" ? "ur" : ""}`}>{card.rarity}</span>
+        <span
+          className={`rarity-chip ${card.rarity === "UR" ? "ur" : ""} ${card.rarity === "PR" ? "pr" : ""}`}
+        >
+          {card.rarity}
+        </span>
       ) : null}
       {showChips && card.is_parallel ? <span className="parallel-chip">パラレル</span> : null}
     </div>

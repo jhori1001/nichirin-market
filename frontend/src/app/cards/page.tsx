@@ -114,7 +114,7 @@ export default async function CardsPage({
   }
 
   const all = allRes.data?.items ?? [];
-  const rarityOptions = ["UR", "SR", "R", "C"].filter((r) => all.some((c) => c.rarity === r));
+  const rarityOptions = ["UR", "SR", "R", "C", "PR"].filter((r) => all.some((c) => c.rarity === r));
   // 弾は決め打ちにしない。2弾が追加されれば自動で選択肢に出る
   const seriesOptions = [...new Set(all.map((c) => c.series).filter(Boolean))].sort() as string[];
 

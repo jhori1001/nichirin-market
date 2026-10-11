@@ -1,0 +1,118 @@
+"""プロモカードを手で1枚、cards に追加する。
+
+プロモカード（P01-001など）はKONAMI公式のカード一覧ページに載っておらず、
+crawl_konami.py の通常取り込みでは拾えない。konami_image_key も公式の
+画像URLから取れる値が無いので、"promo:<card_id>" という合成値を入れて
+unique制約を満たす。
+
+画像（card_images）は別。このジョブはカード情報（名前・ID・レアリティ・
+ステータス欄などの表記上の情報）だけを入れる。image_front_url は空のままなので、
+画面には「画像なし」のプレースホルダーで出る（0016と同じ、サポート済みの状態）。
+
+    python -m app.jobs.add_promo_card \\
+        --card-id P01-001 --name "竈門禰豆子" --battle-type 力 --rarity PR   # 確認だけ
+
+    python -m app.jobs.add_promo_card ... --apply   # 実際に反映
+
+なお体力・攻撃力・防御力・技名などカード面の数値情報は cards に列が無く、
+このジョブでは入れない（既存のCard取り込みも同様に持っていない）。
+
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+
+from sqlalchemy import select
+
+from app.config import settings
+from app.db import session_scope
+from app.models import Card, CardType
+
+logger = logging.getLogger(__name__)
+
+
+def run(
+    db,
+    *,
+    card_id: str,
+    name: str,
+    battle_type: str | None,
+    rarity: str,
+    is_parallel: bool,
+    apply: bool,
+) -> None:
+    konami_image_key = f"promo:{card_id}"
+
+    existing = db.scalar(
+        select(Card).where((Card.card_id == card_id) | (Card.konami_image_key == konami_image_key))
+    )
+    if existing is not None:
+        logger.error(
+            "すでに存在します: id=%s card_id=%s konami_image_key=%s",
+            existing.id,
+            existing.card_id,
+            existing.konami_image_key,
+        )
+        return
+
+    card = Card(
+        konami_image_key=konami_image_key,
+        card_type=CardType.BATTLE,
+        battle_type=battle_type,
+        rarity=rarity,
+        series=None,
+        card_id=card_id,
+        name=name,
+        is_parallel=is_parallel,
+        is_active=True,
+    )
+
+    logger.info(
+        "追加予定: card_id=%s name=%s battle_type=%s rarity=%s is_parallel=%s konami_image_key=%s",
+        card_id,
+        name,
+        battle_type,
+        rarity,
+        is_parallel,
+        konami_image_key,
+    )
+
+    if apply:
+        db.add(card)
+        db.flush()
+        logger.info("追加しました: id=%s", card.id)
+    else:
+        logger.info("（確認だけ。--apply を付けると実際に追加する）")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="プロモカードを手で1枚、cards に追加する")
+    parser.add_argument("--card-id", required=True, help="例: P01-001")
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--battle-type", default=None, help="例: 力・弐・壱・藤（表記があれば）")
+    parser.add_argument("--rarity", default="PR")
+    parser.add_argument("--is-parallel", action="store_true")
+    parser.add_argument("--apply", action="store_true", help="実際に反映する")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=settings.log_level, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
+    )
+    with session_scope() as db:
+        run(
+            db,
+            card_id=args.card_id,
+            name=args.name,
+            battle_type=args.battle_type,
+            rarity=args.rarity,
+            is_parallel=args.is_parallel,
+            apply=args.apply,
+        )
+        if not args.apply:
+            db.rollback()
+
+
+if __name__ == "__main__":
+    main()
