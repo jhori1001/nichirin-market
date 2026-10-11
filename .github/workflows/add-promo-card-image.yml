@@ -8,8 +8,17 @@ on:
   workflow_dispatch:
     inputs:
       card_id:
-        description: "例: P01-001"
-        required: true
+        description: "例: P01-001。カード番号が無いカードは空にして--nameを使う"
+        required: false
+        default: ""
+      name:
+        description: "card_idが無いカードの検索キー（+rarityで一意）"
+        required: false
+        default: ""
+      rarity:
+        description: "--nameで探すときの絞り込み"
+        required: false
+        default: "PR"
       front_url:
         description: "表面の画像URL（一時的な共有リンクなど）"
         required: false
@@ -53,10 +62,14 @@ jobs:
       - name: 登録する
         env:
           CARD_ID: ${{ inputs.card_id }}
+          NAME: ${{ inputs.name }}
+          RARITY: ${{ inputs.rarity }}
           FRONT_URL: ${{ inputs.front_url }}
           BACK_URL: ${{ inputs.back_url }}
         run: |
-          args=(--card-id "$CARD_ID")
+          args=(--rarity "$RARITY")
+          if [ -n "$CARD_ID" ]; then args+=(--card-id "$CARD_ID"); fi
+          if [ -n "$NAME" ]; then args+=(--name "$NAME"); fi
           if [ -n "$FRONT_URL" ]; then args+=(--front-url "$FRONT_URL"); fi
           if [ -n "$BACK_URL" ]; then args+=(--back-url "$BACK_URL"); fi
           if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi

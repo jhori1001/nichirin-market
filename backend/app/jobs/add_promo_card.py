@@ -8,12 +8,22 @@ crawl_konami.py の通常取り込みでは拾えない。konami_image_key も�
 そろえる必要がある（単なる "promo:P01-001" のような文字列だと画像が
 常に404になる）。
 
+カードによってはカード番号自体が印字されていない（2026-10-11、冨岡義勇の
+プロモで確認）。その場合は --card-id を省略する。card_id は cards.card_id
+で NULL 許容・unique なので登録はできるが、add_promo_card_image.py 側の
+検索キーが無くなるため、konami_image_key は "promo:<name>:<rarity>" の
+md5 にする（name+rarityで一意という前提。同名同レアのプロモが複数出たら
+衝突するが、起きたときに考える）。
+
 画像（card_images）は別。このジョブはカード情報（名前・ID・レアリティ・
 ステータス欄などの表記上の情報）だけを入れる。image_front_url は空のままなので、
 画面には「画像なし」のプレースホルダーで出る（0016と同じ、サポート済みの状態）。
 
     python -m app.jobs.add_promo_card \\
         --card-id P01-001 --name "竈門禰豆子" --battle-type 力 --rarity PR   # 確認だけ
+
+    python -m app.jobs.add_promo_card --name "冨岡義勇" --battle-type 力 \\
+        --rarity PR   # card_idが無いカード
 
     python -m app.jobs.add_promo_card ... --apply   # 実際に反映
 
@@ -40,18 +50,19 @@ logger = logging.getLogger(__name__)
 def run(
     db,
     *,
-    card_id: str,
+    card_id: str | None,
     name: str,
     battle_type: str | None,
     rarity: str,
     is_parallel: bool,
     apply: bool,
 ) -> None:
-    konami_image_key = hashlib.md5(f"promo:{card_id}".encode()).hexdigest()
+    key_source = card_id if card_id else f"{name}:{rarity}"
+    konami_image_key = hashlib.md5(f"promo:{key_source}".encode()).hexdigest()
 
-    existing = db.scalar(
-        select(Card).where((Card.card_id == card_id) | (Card.konami_image_key == konami_image_key))
-    )
+    existing = db.scalar(select(Card).where(Card.konami_image_key == konami_image_key))
+    if existing is None and card_id:
+        existing = db.scalar(select(Card).where(Card.card_id == card_id))
     if existing is not None:
         logger.error(
             "すでに存在します: id=%s card_id=%s konami_image_key=%s",
@@ -93,7 +104,7 @@ def run(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="プロモカードを手で1枚、cards に追加する")
-    parser.add_argument("--card-id", required=True, help="例: P01-001")
+    parser.add_argument("--card-id", default=None, help="例: P01-001（印字が無ければ省略可）")
     parser.add_argument("--name", required=True)
     parser.add_argument("--battle-type", default=None, help="例: 力・弐・壱・藤（表記があれば）")
     parser.add_argument("--rarity", default="PR")

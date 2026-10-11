@@ -10,8 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       card_id:
-        description: "例: P01-001"
-        required: true
+        description: "例: P01-001。カード番号の印字が無ければ空のまま"
+        required: false
+        default: ""
       name:
         description: "カード名"
         required: true
@@ -67,7 +68,8 @@ jobs:
           BATTLE_TYPE: ${{ inputs.battle_type }}
           RARITY: ${{ inputs.rarity }}
         run: |
-          args=(--card-id "$CARD_ID" --name "$NAME" --rarity "$RARITY")
+          args=(--name "$NAME" --rarity "$RARITY")
+          if [ -n "$CARD_ID" ]; then args+=(--card-id "$CARD_ID"); fi
           if [ -n "$BATTLE_TYPE" ]; then args+=(--battle-type "$BATTLE_TYPE"); fi
           if [ "${{ inputs.is_parallel }}" = "true" ]; then args+=(--is-parallel); fi
           if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi

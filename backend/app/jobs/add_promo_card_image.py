@@ -17,8 +17,15 @@ auto modeの安全機構がブロックした（画像データをどの経路�
 --front/--back/--front-url/--back-url をどれも指定しない場合は、
 konami_image_keyの形式修正（下記）だけを行う。
 
+カード番号が無いカード（add_promo_card.pyを--card-id無しで登録したもの）は
+--card-idの代わりに--name（+--rarity、既定PR）で探す。add_promo_card.pyと
+同じ「name+rarityで一意」という前提。
+
     python -m app.jobs.add_promo_card_image --card-id P01-001 \\
         --front-url "https://cdn.discordapp.com/..."            # 確認だけ
+
+    python -m app.jobs.add_promo_card_image --name "冨岡義勇" \\
+        --front-url "https://cdn.discordapp.com/..."            # card_idが無いカード
 
     python -m app.jobs.add_promo_card_image ... --apply           # 実際に反映
 """
@@ -60,21 +67,31 @@ def _fetch(source: str) -> bytes:
 def run(
     db,
     *,
-    card_id: str,
+    card_id: str | None,
+    name: str | None,
+    rarity: str,
     front: str | None,
     back: str | None,
     apply: bool,
 ) -> None:
-    card = db.scalar(select(Card).where(Card.card_id == card_id))
+    if card_id:
+        card = db.scalar(select(Card).where(Card.card_id == card_id))
+        key_source = card_id
+        label = f"card_id={card_id}"
+    else:
+        card = db.scalar(select(Card).where(Card.name == name, Card.rarity == rarity))
+        key_source = f"{name}:{rarity}"
+        label = f"name={name} rarity={rarity}"
+
     if card is None:
-        logger.error("見つかりません: card_id=%s", card_id)
+        logger.error("見つかりません: %s", label)
         return
 
     # /img/cards/[key]/[file] は key を32桁16進数限定で検証している。
     # add_promo_card.py の古い実行で "promo:<card_id>" のような形で入れていた
     # 場合はここで直す（新しいadd_promo_card.pyはmd5で最初から32桁16進数にする）。
     if not _HEX32_RE.match(card.konami_image_key):
-        new_key = hashlib.md5(f"promo:{card_id}".encode()).hexdigest()
+        new_key = hashlib.md5(f"promo:{key_source}".encode()).hexdigest()
         logger.info(
             "konami_image_keyを画像配信に使える形へ修正: %s -> %s",
             card.konami_image_key,
@@ -90,7 +107,7 @@ def run(
         variants = _variants(raw)
         logger.info(
             "%s %s: large=%sx%s(%dバイト) thumb=%sx%s(%dバイト)",
-            card_id,
+            label,
             side,
             variants["large"][1],
             variants["large"][2],
@@ -105,20 +122,25 @@ def run(
 
     if apply:
         db.flush()
-        logger.info("反映しました: card_id=%s", card_id)
+        logger.info("反映しました: %s", label)
     else:
         logger.info("（確認だけ。--apply を付けると実際に反映する）")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="プロモカードの画像を登録する（ローカルファイル or URL）")
-    parser.add_argument("--card-id", required=True)
+    parser.add_argument("--card-id", default=None, help="カード番号。無いカードは--nameを使う")
+    parser.add_argument("--name", default=None, help="--card-idが無いときの検索キー")
+    parser.add_argument("--rarity", default="PR", help="--nameで探すときの絞り込み")
     parser.add_argument("--front", default=None, help="表面の画像ファイルパス")
     parser.add_argument("--back", default=None, help="裏面の画像ファイルパス")
     parser.add_argument("--front-url", default=None, help="表面の画像URL")
     parser.add_argument("--back-url", default=None, help="裏面の画像URL")
     parser.add_argument("--apply", action="store_true", help="実際に反映する")
     args = parser.parse_args()
+
+    if not args.card_id and not args.name:
+        parser.error("--card-id か --name のどちらかを指定してください")
 
     front = args.front_url or args.front
     back = args.back_url or args.back
@@ -127,7 +149,15 @@ def main() -> None:
         level=settings.log_level, format="%(asctime)s %(levelname)-5s [%(name)s] %(message)s"
     )
     with session_scope() as db:
-        run(db, card_id=args.card_id, front=front, back=back, apply=args.apply)
+        run(
+            db,
+            card_id=args.card_id,
+            name=args.name,
+            rarity=args.rarity,
+            front=front,
+            back=back,
+            apply=args.apply,
+        )
         if not args.apply:
             db.rollback()
 
