@@ -13,6 +13,10 @@ on:
         description: "詳しく見たいカード番号（例 A01-008）。空なら全体だけ"
         required: false
         default: ""
+      card_name:
+        description: "番号の無いプロモカードを名前で詳しく見たいとき（例 冨岡義勇）"
+        required: false
+        default: ""
 
 jobs:
   inspect:
@@ -871,6 +875,80 @@ jobs:
                    where exists (select 1 from sale_listings l where l.card_pk=c.id)
               """)).one()
               print(f"■ 出品が紐づいている有効カード: {r.active_with_listings}枚")
+          PY
+
+      - name: 名前で指定したカードの明細（番号無しプロモ用）
+        # card_id が無いプロモカード（冨岡義勇など）は card_id では調べられないので、
+        # name で直接見るための調査（2026-10-11、義勇の相場が反映されない件の調査）
+        continue-on-error: true
+        if: inputs.card_name != ''
+        env:
+          CARD_NAME: ${{ inputs.card_name }}
+        run: |
+          python - <<'PY'
+          import os
+          from sqlalchemy import create_engine, text
+          from app.config import settings
+
+          name = os.environ["CARD_NAME"].strip()
+          eng = create_engine(settings.database_url)
+
+          with eng.connect() as cx:
+              cards = cx.execute(text("""
+                  select id, card_id, name, rarity, is_active, is_parallel,
+                         search_keywords, image_front_url, image_back_url
+                    from cards where name = :n or name like :n2
+              """), {"n": name, "n2": f"{name}%"}).all()
+
+              if not cards:
+                  print(f"「{name}」に一致するカードが見つかりません")
+                  raise SystemExit(0)
+
+              for card in cards:
+                  print(f"=== id={card.id} card_id={card.card_id} name={card.name!r} "
+                        f"rarity={card.rarity} active={card.is_active} parallel={card.is_parallel}")
+                  print(f"    search_keywords={card.search_keywords!r}")
+                  print(f"    image_front_url={'あり' if card.image_front_url else 'なし'} "
+                        f"image_back_url={'あり' if card.image_back_url else 'なし'}")
+
+                  listings = cx.execute(text("""
+                      select listing_status, is_adopted, exclusion_reason, count(*) n
+                        from sale_listings where card_pk = :pk
+                       group by 1,2,3 order by 1,2
+                  """), {"pk": card.id}).all()
+                  print(f"    sale_listings の内訳:")
+                  if not listings:
+                      print("      （出品データが1件もありません）")
+                  for r in listings:
+                      print(f"      status={r.listing_status:<5} adopted={r.is_adopted} "
+                            f"reason={r.exclusion_reason or '-':<16} {r.n}件")
+
+                  sample = cx.execute(text("""
+                      select listing_status, is_adopted, exclusion_reason, price,
+                             match_score, left(title, 60) as title
+                        from sale_listings where card_pk = :pk and source='yahoo_flea'
+                       order by first_seen_at desc limit 10
+                  """), {"pk": card.id}).all()
+                  print(f"    直近の出品（最大10件）:")
+                  for r in sample:
+                      state = "採用" if r.is_adopted else f"除外({r.exclusion_reason})"
+                      print(f"      {state:<16} {r.listing_status:<5} {str(r.price or '-'):>7}円 "
+                            f"{r.match_score if r.match_score is not None else '-':>3}点  {r.title}")
+
+                  dp = cx.execute(text("""
+                      select date, source, condition_grade, average_price, median_price,
+                             sample_count, average_asking_price, lowest_asking_price, asking_count
+                        from daily_prices where card_pk = :pk
+                       order by date desc limit 5
+                  """), {"pk": card.id}).all()
+                  print(f"    daily_prices（最新5件）:")
+                  if not dp:
+                      print("      （相場データがありません）")
+                  for r in dp:
+                      print(f"      {r.date} {r.source:<10} {r.condition_grade:<5} "
+                            f"成約平均={r.average_price} 成約中央値={r.median_price} 成約件数={r.sample_count} "
+                            f"販売中平均={r.average_asking_price} 販売中最安={r.lowest_asking_price} 販売中件数={r.asking_count}")
+                  print()
           PY
 
       - name: 名前未入力カードの一覧（CSV用）
