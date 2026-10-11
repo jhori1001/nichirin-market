@@ -1,0 +1,54 @@
+name: カード名を直す
+
+# 同じ図柄のカードが別に存在するなど、名前だけでは見分けが付かないときに
+# 1件だけ手で直す手動ワークフロー。
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "cards.id（内部id）"
+        required: true
+      new_name:
+        description: "新しい名前"
+        required: true
+      apply:
+        description: "実際に反映する（falseなら確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 直す
+        env:
+          ID: ${{ inputs.id }}
+          NEW_NAME: ${{ inputs.new_name }}
+        run: |
+          args=(--id "$ID" --new-name "$NEW_NAME")
+          if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi
+          python -m app.jobs.update_card_name "${args[@]}"
