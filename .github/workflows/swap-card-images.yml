@@ -1,0 +1,61 @@
+name: 入れ替わったカード画像を直す
+
+# 2枚のカードの間で画像データが入れ替わって登録されてしまったときに、
+# card_images の中身（画像バイト列）だけを side・variant ごとに入れ替える。
+# card_pk は変えない（一意制約があるため）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      name_a:
+        description: "入れ替わっているカードの名前（1枚目）"
+        required: true
+      name_b:
+        description: "入れ替わっているカードの名前（2枚目）"
+        required: true
+      rarity:
+        description: "同名カードが複数あるときの絞り込み（空なら絞らない）"
+        required: false
+        default: ""
+      apply:
+        description: "実際に反映する（falseなら確認だけ）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 入れ替える
+        env:
+          NAME_A: ${{ inputs.name_a }}
+          NAME_B: ${{ inputs.name_b }}
+          RARITY: ${{ inputs.rarity }}
+        run: |
+          args=(--name-a "$NAME_A" --name-b "$NAME_B")
+          if [ -n "$RARITY" ]; then args+=(--rarity "$RARITY"); fi
+          if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi
+          python -m app.jobs.swap_card_images "${args[@]}"
