@@ -1,9 +1,21 @@
 import Link from "next/link";
 import type { CardSummary } from "@/lib/types";
 import { cardHref } from "@/components/BigTile";
+import { dayLabel, stripDisplaySuffix } from "@/lib/format";
+
+/** レアリティの読み。PRは「プロモ」の方が伝わるので、ここだけ言い換える。 */
+const RARITY_WORD: Record<string, string> = { PR: "プロモ" };
+
+/** 「10/11 冨岡義勇 プロモを追加しました」のような1件ぶんの文。 */
+function noticeText(card: CardSummary): string {
+  const name = stripDisplaySuffix(card.name) || "（名称未入力）";
+  const rarity = card.rarity ? (RARITY_WORD[card.rarity] ?? card.rarity) : null;
+  const tag = [card.series, rarity].filter(Boolean).join(" ");
+  return `${dayLabel(card.first_seen_at)} ${name}${tag ? ` ${tag}` : ""}を追加しました`;
+}
 
 /**
- * ホームの「お知らせ」。新しく追加されたカードだけを、カード名・弾・レアリティで知らせる。
+ * ホームの「お知らせ」。新しく追加されたカードだけを文で知らせる。
  *
  * 他のランキングと同じ見出し（section-head）にして、中身は右から左へ流れる
  * ループ（.auto-marquee、パラレルカードの横流れと同じ仕組みを再利用）。
@@ -26,11 +38,7 @@ export function NewCardsNotice({ cards }: { cards: CardSummary[] }) {
             >
               {cards.map((card) => (
                 <Link key={card.id} href={cardHref(card)} className="new-cards-item">
-                  <span className="new-cards-name">{card.name ?? "（名称未入力）"}</span>
-                  <span className="new-cards-meta">
-                    {[card.series, card.rarity].filter(Boolean).join(" ・ ")}
-                  </span>
-                  <span className="new-cards-tag">追加</span>
+                  {noticeText(card)}
                 </Link>
               ))}
             </div>

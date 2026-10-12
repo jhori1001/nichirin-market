@@ -28,6 +28,13 @@ export function dayLabel(value: string | null | undefined): string {
   return d.toLocaleDateString("ja-JP", { month: "2-digit", day: "2-digit" });
 }
 
+/** cards.name の末尾に付けた表示用の飾り（「竈門禰豆子（プロモ）」の「（プロモ）」）を除く。
+ *  backend/app/services/normalize.py の strip_display_suffix と同じ正規表現。 */
+export function stripDisplaySuffix(name: string | null | undefined): string {
+  if (!name) return "";
+  return name.replace(/[（(][^）()]*[）)]\s*$/, "").trim();
+}
+
 export function cardLabel(name: string | null, cardId: string | null, key: string): string {
   if (name && cardId) return `${cardId} ${name}`;
   if (name) return name;
