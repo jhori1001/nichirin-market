@@ -6,6 +6,7 @@ import type { CardSummary } from "@/lib/types";
 import { effectivePrice } from "@/lib/effectivePrice";
 import { ErrorBox } from "@/components/ErrorBox";
 import { HomeView } from "@/components/HomeView";
+import { NewCardsNotice } from "@/components/NewCardsNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,12 @@ export const metadata: Metadata = {
 // 画面に収まる枚数をそろえてある
 const RANK_SIZE = 5;
 const CHANGE_RANK_SIZE = 5;
+
+// お知らせに出す「新しく追加されたカード」の対象期間と上限枚数。
+// cards.first_seen_at はカードを初めてDBに入れた日時（以後更新されない）なので、
+// 「追加されたカード」の目印として使える。
+const NEW_CARD_WINDOW_DAYS = 14;
+const NEW_CARD_NOTICE_LIMIT = 8;
 
 // ホームの「更新状態」。毎日の更新が動いていれば Active。
 // 一部の取得に失敗しても、更新自体は動いていて数字も出ているので Active のまま。
@@ -96,6 +103,12 @@ export default async function DashboardPage() {
   const lastBatch = batchRes.data?.[0] ?? null;
   const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
 
+  const newCardCutoff = Date.now() - NEW_CARD_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const newCards = [...cards]
+    .filter((c) => new Date(c.first_seen_at).getTime() >= newCardCutoff)
+    .sort((a, b) => new Date(b.first_seen_at).getTime() - new Date(a.first_seen_at).getTime())
+    .slice(0, NEW_CARD_NOTICE_LIMIT);
+
   return (
     <HomeView
       total={cardsRes.data.total}
@@ -112,6 +125,7 @@ export default async function DashboardPage() {
       overall={overall}
       histories={historyRes.data ?? {}}
       shopHistories={shopHistoryRes.data ?? {}}
+      notice={<NewCardsNotice cards={newCards} />}
     />
   );
 }
