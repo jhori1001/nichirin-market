@@ -88,6 +88,17 @@ def main() -> None:
             if "manual_exclude" in raw:
                 continue
 
+            # カード番号の無いプロモカード（card_id無し・rarity=PR）は、
+            # evaluate() ではなく別の判定（matching.evaluate_promo、
+            # listing_tracker.scan_all_promo 経由）を使う。evaluate() は
+            # 「プロモ」「PROMO」を除外キーワードとして扱うため
+            # （ロケテスト・先行配布版を通常カードの相場から除くための仕組み）、
+            # ここで evaluate() にかけると本来採用すべきプロモ自身の出品まで
+            # 軒並み除外されてしまう（2026-10-12、毎晩のrejudgeで冨岡義勇
+            # プロモの相場が消える不具合として発覚）。
+            if card.card_id is None:
+                continue
+
             # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、
             # このカードで確定できるので、これまでどおり採用したままにする。
             ambiguous = listing_tracker.is_ambiguous(
