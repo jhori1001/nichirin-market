@@ -105,6 +105,17 @@ jobs:
                 const heights = [...document.querySelectorAll(".rank-carousel.snap-one")].map((row) =>
                   [...row.children].map((c) => Math.round(c.getBoundingClientRect().height)),
                 );
+                // お知らせの見出し「お知らせ」が1行に収まっているか
+                // （flexの縮小で折り返されると、高さが行の高さの2倍近くになる。
+                // 2026-10-13、実機で二重に欠けて見える不具合として発覚）
+                const noticeHeading = document.querySelector(".new-cards-heading-marquee");
+                let noticeHeadingLines = null;
+                if (noticeHeading) {
+                  const lh = parseFloat(getComputedStyle(noticeHeading).lineHeight);
+                  const h = noticeHeading.getBoundingClientRect().height;
+                  noticeHeadingLines = Number.isFinite(lh) && lh > 0 ? Math.round((h / lh) * 10) / 10 : null;
+                }
+                const noticeItem = document.querySelector(".new-cards-item");
                 return {
                   大きいタイル: n(".big-tile:not(.more-tile)"),
                   グラフの枠: n(".big-tile-chart"),
@@ -112,6 +123,11 @@ jobs:
                   記録待ち: n(".chart-empty"),
                   すべて見る: n(".more-tile"),
                   並びの高さ: heights,
+                  "お知らせ見出しの行数(1.0なら1行)": noticeHeadingLines,
+                  "お知らせ件数": n(".new-cards-item"),
+                  "お知らせのリンク矢印": noticeItem
+                    ? getComputedStyle(noticeItem, "::after").content
+                    : null,
                 };
               });
               console.log("===", path);
