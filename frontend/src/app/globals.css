@@ -951,19 +951,27 @@ th.num {
   color: var(--text-dim);
 }
 
-/* お知らせ（NewCardsNotice）。中身のカード一覧は枠の無い文で、リンクだと
-   分かるよう末尾に「›」を添える（section-moreと同じ考え方）。 */
+/* お知らせ（NewCardsNotice）。1行ごとの枠は無く、リンクだと分かるよう
+   末尾に「›」を添える（section-moreと同じ考え方）。1行ずつの枠は無くても
+   見出しとの間・行同士の間がもっと要るとの指摘（2026-10-13）を受け、
+   全体を1枚のカード（surface・padding）で囲んで余白を持たせた。 */
 .new-cards-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
+  margin-top: 2px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .new-cards-item {
   display: block;
   color: var(--text);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .new-cards-item::after {
