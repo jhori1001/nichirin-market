@@ -951,8 +951,21 @@ th.num {
   color: var(--text-dim);
 }
 
-/* お知らせ（NewCardsNotice）。右から左へ流れるループは
-   .auto-marquee（パラレルカードの横流れ）をそのまま再利用している。 */
+/* お知らせ（NewCardsNotice）。右から左へ流れるループは見出しの文字
+   「お知らせ」自体に付ける（.auto-marquee、パラレルカードの横流れと
+   同じ仕組みを再利用）。中身のカード一覧は普通の静かな並びにする。 */
+.new-cards-heading-marquee {
+  display: inline-flex;
+  width: 76px;
+  vertical-align: middle;
+}
+
+.new-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .new-cards-item {
   flex: 0 0 auto;
   display: block;
