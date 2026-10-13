@@ -953,30 +953,47 @@ th.num {
 
 /* お知らせ（NewCardsNotice）。右から左へ流れるループは見出しの文字
    「お知らせ」自体に付ける（.auto-marquee、パラレルカードの横流れと
-   同じ仕組みを再利用）。中身のカード一覧は普通の静かな並びにする。 */
+   同じ仕組みを再利用）。中身のカード一覧は枠の無い文で、リンクだと
+   分かるよう末尾に「›」を添える（section-moreと同じ考え方）。 */
 .new-cards-heading-marquee {
   display: inline-flex;
   width: 76px;
   vertical-align: middle;
+  overflow: hidden;
+}
+
+/* 見出しの幅(76px)より中身（複製2つぶん）が広いとき、flexの縮小で
+   文字が折り返されてしまう（2026-10-13、実機で二重に欠けて見える不具合
+   として発覚）。トラックを縮めさせず、はみ出した分はoverflow:hiddenで
+   隠れたままループさせる。 */
+.new-cards-heading-marquee .auto-marquee-track {
+  flex-shrink: 0;
 }
 
 .new-cards-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .new-cards-item {
-  flex: 0 0 auto;
   display: block;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
   color: var(--text);
   text-decoration: none;
-  white-space: nowrap;
   font-size: 13px;
+}
+
+.new-cards-item::after {
+  content: " ›";
+  font-weight: 800;
+  color: var(--text-dim);
+}
+
+@media (hover: hover) {
+  .new-cards-item:hover,
+  .new-cards-item:hover::after {
+    color: var(--accent);
+  }
 }
 
 .empty {
@@ -2670,6 +2687,7 @@ th.num {
 .auto-marquee-copy {
   display: flex;
   gap: 12px;
+  white-space: nowrap;
 }
 
 @keyframes auto-marquee-scroll {
