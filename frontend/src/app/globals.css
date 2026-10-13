@@ -951,25 +951,8 @@ th.num {
   color: var(--text-dim);
 }
 
-/* お知らせ（NewCardsNotice）。右から左へ流れるループは見出しの文字
-   「お知らせ」自体に付ける（.auto-marquee、パラレルカードの横流れと
-   同じ仕組みを再利用）。中身のカード一覧は枠の無い文で、リンクだと
+/* お知らせ（NewCardsNotice）。中身のカード一覧は枠の無い文で、リンクだと
    分かるよう末尾に「›」を添える（section-moreと同じ考え方）。 */
-.new-cards-heading-marquee {
-  display: inline-flex;
-  width: 76px;
-  vertical-align: middle;
-  overflow: hidden;
-}
-
-/* 見出しの幅(76px)より中身（複製2つぶん）が広いとき、flexの縮小で
-   文字が折り返されてしまう（2026-10-13、実機で二重に欠けて見える不具合
-   として発覚）。トラックを縮めさせず、はみ出した分はoverflow:hiddenで
-   隠れたままループさせる。 */
-.new-cards-heading-marquee .auto-marquee-track {
-  flex-shrink: 0;
-}
-
 .new-cards-row {
   display: flex;
   flex-direction: column;
