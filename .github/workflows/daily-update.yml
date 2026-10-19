@@ -110,8 +110,20 @@ jobs:
       # SR・UR だけ巡回し、R・Cは店の参考価格（ショップ参考価格）に任せる。
       # フロント側は既に「相場が無ければ店の参考価格」を表示する作りなので、
       # ここを絞るだけで反映される（フロントには手を入れない）。
+      # PR（カード番号ありのプロモ。例: P01-001）は枚数が少ないので、
+      # この絞り込みの対象外にして毎晩拾う（listing_tracker.scan_all参照）。
       - name: Yahoo!フリマの出品を追跡（相場の計算はあとで）
         run: python -m app.jobs.track_yahoo_flea --no-compute --high-rarity-only
+
+      # カード番号の無いプロモ（例: 冨岡義勇）は上の track_yahoo_flea の対象外
+      # （card_id が無いため）なので、別の判定（matching.evaluate_promo）を
+      # 使うこちらで毎晩拾う。相場計算はしない（あとで他のカードぶんと
+      # まとめて1回で行う）。失敗しても他のカードの更新は止めない
+      # （2026-10-19、P01-001・冨岡義勇プロモの相場が1週間以上更新されて
+      # いなかった件への対応で、自動更新に組み込んだ）。
+      - name: プロモカード（番号無し）の出品を追跡
+        continue-on-error: true
+        run: python -m app.jobs.track_yahoo_flea_promo --no-compute
 
       # 絵で弾を見分ける処理（resolve_by_image）は止めている。
       # 2026-09-18、1弾パラレルに2弾の出品を2件入れていた。パラレルは箔の

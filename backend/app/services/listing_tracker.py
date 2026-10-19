@@ -494,7 +494,14 @@ def scan_all(
     if high_rarity_only:
         # R・C は成約データがほとんど無く（60枚中36枚）、店の参考価格に任せる。
         # 巡回対象を SR・UR だけに絞り、毎日の巡回時間を減らす。
-        cards = [c for c in cards if c.rarity in matching.HIGH_CONFIDENCE_RARITIES]
+        # PR（カード番号ありのプロモ。例: P01-001）は枚数が少なく毎晩回しても
+        # 負担にならないため、絞り込みの対象外にして毎晩拾う
+        # （2026-10-19、P01-001の相場が8日間更新されていなかった件への対応）。
+        cards = [
+            c
+            for c in cards
+            if c.rarity in matching.HIGH_CONFIDENCE_RARITIES or c.rarity == "PR"
+        ]
 
     total = ScanResult()
     for card in cards:
