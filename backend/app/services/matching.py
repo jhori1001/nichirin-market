@@ -451,6 +451,15 @@ def evaluate(
 
     # --- 減点: セット / まとめ / コンプ / デッキ -------------------------
     for reason, keywords in NEGATIVE_KEYWORDS.items():
+        if reason == "promo" and criteria.rarity == "PR":
+            # 「プロモ」除外語は、通常カードと同じ番号のまま配られた
+            # ロケテスト版・先行配布版を弾くためのもの。このカード自身が
+            # プロモ（rarity=PR、例: P01-001）のときは、出品者が「プロモ」
+            # 「PR」と書くのは自己申告であり除外理由にならない。これが
+            # 無いと、カード番号ありのPRカードの本物の出品が軒並み除外
+            # されてしまう（2026-10-21、P01-001を毎晩の巡回に加えた際に
+            # 発覚。ユーザー報告「出品されてるのに、データとれてきてない」）。
+            continue
         if any(_keyword_hit(haystack, keyword) for keyword in keywords):
             score += weight[reason]
             reasons.append(reason)
