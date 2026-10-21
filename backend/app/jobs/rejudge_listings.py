@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from app.db import session_scope
 from app.models import Card, SaleListing
-from app.services import listing_tracker, matching, series_price, sibling_price
+from app.services import listing_tracker, matching, normalize, series_price, sibling_price
 from app.services.sales_ingest import MatchingConfig
 
 logger = logging.getLogger(__name__)
@@ -89,45 +89,60 @@ def main() -> None:
                 continue
 
             # カード番号の無いプロモカード（card_id無し・rarity=PR）は、
-            # evaluate() ではなく別の判定（matching.evaluate_promo、
-            # listing_tracker.scan_all_promo 経由）を使う。evaluate() は
-            # 「プロモ」「PROMO」を除外キーワードとして扱うため
+            # evaluate() ではなく別の判定（matching.evaluate_promo）を使う。
+            # evaluate() は「プロモ」「PROMO」を除外キーワードとして扱うため
             # （ロケテスト・先行配布版を通常カードの相場から除くための仕組み）、
             # ここで evaluate() にかけると本来採用すべきプロモ自身の出品まで
             # 軒並み除外されてしまう（2026-10-12、毎晩のrejudgeで冨岡義勇
             # プロモの相場が消える不具合として発覚）。
+            #
+            # ただし、このカード自身の判定を一切付け直さないと、巡回側
+            # （scan_all_promo）が新しく見つけた出品にしか新ルールが効かない。
+            # 巡回の保存処理（_bulk_upsert_open_listings）は「スコアが上がる
+            # ときだけ上書きする」仕組み（複数カードの検索に同じ出品がヒット
+            # したときに、より合うカードを勝たせるため）なので、ルールを
+            # 厳しくして採用→除外にしたい変更（例: PSA・ARS鑑定品の除外）は
+            # 巡回を何度回しても反映されない。ここで evaluate_promo を使って
+            # 付け直す（2026-10-21、冨岡義勇プロモのARS10鑑定品出品が、
+            # 除外ルール追加後も巡回を回しても採用のままだった不具合への対応）。
             if card.card_id is None:
-                continue
-
-            # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、
-            # このカードで確定できるので、これまでどおり採用したままにする。
-            ambiguous = listing_tracker.is_ambiguous(
-                cutoffs, listing.card_pk, listing.first_seen_at
-            )
-            if ambiguous:
-                ambiguous_listings += 1
-            criteria = matching.CardCriteria.from_card(
-                card, other_names=all_names, ambiguous=ambiguous
-            )
-            verdict = matching.evaluate(
-                criteria,
-                title=listing.title,
-                description=listing.description_excerpt,
-                weights=config.weights,
-                threshold=config.threshold,
-                rarity_mismatch_excludes=config.rarity_mismatch_excludes,
-            )
-            verdict = sibling_price.apply(
-                verdict,
-                listing.price,
-                sibling_refs.get(listing.card_pk),
-                sold=listing.listing_status == "sold",
-            )
-            verdict = series_price.apply(
-                verdict,
-                listing.price,
-                series_refs.get(listing.card_pk),
-            )
+                if card.rarity != "PR":
+                    continue
+                verdict = matching.evaluate_promo(
+                    title=listing.title,
+                    description=listing.description_excerpt,
+                    card_name=normalize.strip_display_suffix(card.name),
+                )
+            else:
+                # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、
+                # このカードで確定できるので、これまでどおり採用したままにする。
+                ambiguous = listing_tracker.is_ambiguous(
+                    cutoffs, listing.card_pk, listing.first_seen_at
+                )
+                if ambiguous:
+                    ambiguous_listings += 1
+                criteria = matching.CardCriteria.from_card(
+                    card, other_names=all_names, ambiguous=ambiguous
+                )
+                verdict = matching.evaluate(
+                    criteria,
+                    title=listing.title,
+                    description=listing.description_excerpt,
+                    weights=config.weights,
+                    threshold=config.threshold,
+                    rarity_mismatch_excludes=config.rarity_mismatch_excludes,
+                )
+                verdict = sibling_price.apply(
+                    verdict,
+                    listing.price,
+                    sibling_refs.get(listing.card_pk),
+                    sold=listing.listing_status == "sold",
+                )
+                verdict = series_price.apply(
+                    verdict,
+                    listing.price,
+                    series_refs.get(listing.card_pk),
+                )
             if (
                 verdict.is_adopted == listing.is_adopted
                 and verdict.exclusion_reason == listing.exclusion_reason
@@ -154,7 +169,7 @@ def main() -> None:
                 to_adopted += 1
                 if len(flipped_in) < 15:
                     flipped_in.append(
-                        f"{card.card_id} {listing.exclusion_reason} "
+                        f"{card.card_id or card.name} {listing.exclusion_reason} "
                         f"{listing.price}円 {(listing.title or '')[:60]}"
                     )
 
