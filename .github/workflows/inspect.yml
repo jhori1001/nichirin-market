@@ -1842,3 +1842,74 @@ jobs:
               for l, r in newly_adopted[:20]:
                   print(f"  {l.price:>7}円 {(l.title or '')[:60]}")
           PY
+
+      - name: "PSA・ARS（鑑定品）除外追加の見込み（書き込みなし・再走査はしない・全カード対象）"
+        # matching.pyにPSA・ARSの除外語を追加した修正
+        # （ユーザー指摘「PSA10 ARS10とかかれてるやつは対象外にする」、
+        # 冨岡義勇プロモの出品に混ざっていた）が、DB全体の保存済み出品を
+        # どう変えるかを確かめる。evaluate()は全カード共通の判定ルールなので、
+        # 義勇だけでなく全カードぶんを対象にする。ネットワークアクセス・
+        # DB書き込みなし。CLAUDE.mdルール3対応。
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, select
+          from sqlalchemy.orm import Session
+          from app.config import settings
+          from app.models import Card, SaleListing
+          from app.services import matching, normalize
+
+          eng = create_engine(settings.database_url)
+          with Session(eng) as db:
+              cards = {c.id: c for c in db.scalars(select(Card)).all()}
+              all_names = tuple({c.name for c in cards.values() if c.name})
+
+              listings = db.scalars(
+                  select(SaleListing).where(SaleListing.source == "yahoo_flea")
+              ).all()
+              print(f"対象(yahoo_flea) {len(listings)}件")
+
+              newly_excluded = []
+              newly_adopted = []
+              for listing in listings:
+                  card = cards.get(listing.card_pk)
+                  if card is None:
+                      continue
+                  raw = listing.raw if isinstance(listing.raw, dict) else {}
+                  if "image_match" in raw or "manual_exclude" in raw:
+                      continue
+                  if card.card_id is None:
+                      # 番号無しプロモは evaluate_promo の対象（上のステップで別途確認済み）
+                      continue
+                  criteria = matching.CardCriteria.from_card(card, other_names=all_names)
+                  verdict = matching.evaluate(
+                      criteria, title=listing.title, description=listing.description_excerpt
+                  )
+                  if listing.is_adopted and not verdict.is_adopted and verdict.exclusion_reason == "graded":
+                      newly_excluded.append((card, listing))
+                  elif not listing.is_adopted and verdict.is_adopted and listing.exclusion_reason == "graded":
+                      newly_adopted.append((card, listing))
+
+              print(f"採用→除外に変わるもの（PSA・ARSで落ちるはず）: {len(newly_excluded)}件")
+              for card, l in newly_excluded[:30]:
+                  print(f"  {card.card_id} {l.price:>7}円 {(l.title or '')[:70]}")
+
+              print(f"除外→採用に変わるもの（想定外。0件のはず）: {len(newly_adopted)}件")
+              for card, l in newly_adopted[:30]:
+                  print(f"  {card.card_id} {l.price:>7}円 {(l.title or '')[:70]}")
+
+              # PSA・ARSの誤検出さがし。採用のままのタイトルにこれらの文字が
+              # 紛れていないか（単語の一部として誤爆していないか）を見る
+              print()
+              print("■ 採用中でPSA・ARSを含むタイトル（誤検出さがし、無ければ0件）")
+              suspicious = [
+                  (cards.get(l.card_pk), l) for l in listings
+                  if l.is_adopted and l.title
+                  and ("PSA" in normalize.normalize_for_search(l.title)
+                       or "ARS" in normalize.normalize_for_search(l.title))
+              ]
+              print(f"  {len(suspicious)}件")
+              for card, l in suspicious[:20]:
+                  cid = card.card_id if card else "?"
+                  print(f"  {cid} {l.price:>7}円 {(l.title or '')[:70]}")
+          PY
