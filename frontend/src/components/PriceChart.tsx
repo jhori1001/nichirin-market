@@ -213,6 +213,10 @@ export function PriceChart({
     if (hasAnyValue(rows[i])) lastIndex = i;
   }
   const plotted = firstIndex < 0 ? rows : rows.slice(firstIndex, lastIndex + 1);
+  // 90日・180日・365日のように点が多い期間は、丸を並べると線がつぶれて
+  // 見えなくなる（ユーザー指摘「90日分貯まったら...みにくい」）。
+  // 幅が広いグラフ（narrowでない）でも、点の数で丸を消す
+  const manyPoints = plotted.length > 40;
   const values = shown.flatMap((key) =>
     rows.map((r) => r[key]).filter((v): v is number => v !== null),
   );
@@ -308,8 +312,10 @@ export function PriceChart({
                 fill={`url(#${fillId(key)})`}
                 dot={
                   // 狭い枠に30日ぶんの丸を並べると、線が丸で埋まって形が見えない。
-                  // 1日しか無いときだけは、点を出さないと何も描かれない。
-                  narrow && !singlePoint
+                  // 広い枠でも、90日・180日・365日のように点数が多いと同じことが
+                  // 起きるので、点の数でも消す。1日しか無いときだけは、
+                  // 点を出さないと何も描かれない。
+                  !singlePoint && (narrow || manyPoints)
                     ? false
                     : {
                         r: singlePoint ? 5 : 3.5,
