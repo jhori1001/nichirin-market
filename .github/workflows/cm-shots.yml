@@ -13,6 +13,11 @@ name: CM用の画面写真（base64でログに出す・一時）
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "この1枚だけ撮る（HOME/CARD/CARDS/RANKING）。空なら全部"
+        required: false
+        default: ""
 
 jobs:
   shot:
@@ -55,17 +60,21 @@ jobs:
           echo "起動できませんでした"; cat /tmp/next.log; exit 1
 
       - name: 撮ってbase64でログに出す
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           npm i --no-save playwright@1.49.1
           node - <<'JS'
           const { chromium } = require("playwright");
 
-          const targets = [
+          const all = [
             { key: "HOME", path: "/", scrollTo: 650 },
             { key: "CARD", path: "/cards/A01-002", scrollTo: 420 },
             { key: "CARDS", path: "/cards", scrollTo: 300 },
             { key: "RANKING", path: "/ranking", scrollTo: 300 },
           ];
+          const only = (process.env.ONLY || "").trim();
+          const targets = only ? all.filter((t) => t.key === only) : all;
 
           (async () => {
             const browser = await chromium.launch();
