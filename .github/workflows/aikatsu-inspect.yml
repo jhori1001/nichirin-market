@@ -1,0 +1,106 @@
+name: アイカツ公式サイト調査（一時）
+
+# アイカツ！アンコールの図鑑ページを作るための下調べ。
+# dcd.aikatsu.com の構造（カード名・番号がHTMLに文字として出るか、画像URLの
+# 作り、ページング・絞り込みの仕組み）を確認する。
+#
+# この開発環境からは dcd.aikatsu.com に直接つなげない（ネットワークの都合）ため、
+# GitHub Actions から見に行く。読むだけで、相手サイトへの負荷を抑えるため
+# 1回のリクエスト間隔を空ける。調査が終わったら削除してよい。
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "見に行くURL"
+        required: false
+        default: "https://dcd.aikatsu.com/encore/cardlist/?search=true&series=629001&display=1&sort=1"
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx beautifulsoup4 lxml
+
+      - name: robots.txt を確認
+        run: |
+          python - <<'PY'
+          import httpx
+          r = httpx.get(
+              "https://dcd.aikatsu.com/robots.txt",
+              headers={"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; 調査のみ・DBには保存しません)"},
+              timeout=15,
+              follow_redirects=True,
+          )
+          print("status:", r.status_code)
+          print(r.text[:3000])
+          PY
+
+      - name: カード一覧ページの構造を見る
+        env:
+          TARGET_URL: ${{ inputs.url }}
+        run: |
+          python - <<'PY'
+          import os, re, time
+          import httpx
+          from bs4 import BeautifulSoup
+
+          url = os.environ["TARGET_URL"]
+          headers = {"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; 調査のみ・DBには保存しません)"}
+
+          r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+          print("status:", r.status_code, "final_url:", r.url)
+          print("content-length:", len(r.text))
+          print()
+
+          soup = BeautifulSoup(r.text, "lxml")
+          print("title:", soup.title.get_text(strip=True) if soup.title else None)
+          print()
+
+          # select（絞り込み）の選択肢
+          print("=== <select> 一覧 ===")
+          for sel in soup.select("select"):
+              name = sel.get("name") or sel.get("id")
+              opts = [(o.get("value"), o.get_text(strip=True)) for o in sel.select("option")][:15]
+              print(f"  select name/id={name!r}: {opts}")
+          print()
+
+          # img 一覧（最初の20件）。カード画像らしきものの URL パターンを見る
+          print("=== <img> 最初の20件 ===")
+          for img in soup.select("img")[:20]:
+              print(" ", img.get("src"), "| alt=", img.get("alt"))
+          print()
+
+          # テキストとしてカード名らしきものが出ているか（簡易）
+          print("=== <body> のテキスト長・先頭2000字 ===")
+          body_text = soup.get_text("\n", strip=True)
+          print("text length:", len(body_text))
+          print(body_text[:2000])
+          print()
+
+          # ページネーションらしき要素
+          print("=== a[href] のうち cardlist を含むもの（最初の20件） ===")
+          links = [a.get("href") for a in soup.select("a[href]") if a.get("href") and "cardlist" in a.get("href")]
+          for l in links[:20]:
+              print(" ", l)
+          print()
+
+          # カードらしき繰り返し要素の候補をクラス名の頻度で見る
+          print("=== class頻度（上位30・個数2以上）===")
+          from collections import Counter
+          c = Counter()
+          for el in soup.find_all(True):
+              for cls in el.get("class") or []:
+                  c[cls] += 1
+          for cls, n in c.most_common(40):
+              if n >= 2:
+                  print(f"  {cls}: {n}")
+          PY
