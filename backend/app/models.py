@@ -487,3 +487,86 @@ class ShopFetchLog(Base):
     __table_args__ = (
         UniqueConstraint("shop", "date", name="uq_shop_fetch_logs_shop_date"),
     )
+
+
+class AikatsuCard(Base):
+    """アイカツ！アンコールのカード図鑑（0020）。
+
+    鬼滅（Card）とは別ゲームなので別テーブルにする。公式サイト
+    (dcd.aikatsu.com) のHTMLにはカード名・アイドル名が文字として存在せず、
+    画像ファイル名（例: "E1-01_PR"）しか自動取得できない。カード名などは
+    鬼滅の card_id / name と同じく、取り込み後に手入力で埋める想定。
+
+    いまのところ価格追跡（Yahoo!フリマ巡回・判定）はせず、図鑑（一覧・画像）
+    のみ。
+    """
+
+    __tablename__ = "aikatsu_cards"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+    # 公式由来（自動取得できる）。画像ファイル名そのもの（例: "E1-01_PR"）
+    official_code: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    series_code: Mapped[str | None] = mapped_column(String(16))
+    card_number: Mapped[str | None] = mapped_column(String(16))
+    code_suffix: Mapped[str | None] = mapped_column(String(16))
+    image_front_url: Mapped[str | None] = mapped_column(Text)
+    image_back_url: Mapped[str | None] = mapped_column(Text)
+    official_url: Mapped[str | None] = mapped_column(Text)
+
+    # 手入力で埋める
+    name: Mapped[str | None] = mapped_column(String(128))
+    idol_name: Mapped[str | None] = mapped_column(String(64))
+    rarity: Mapped[str | None] = mapped_column(String(16))
+    is_parallel: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    first_seen_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_seen_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (Index("ix_aikatsu_cards_series_code", "series_code"),)
+
+
+class AikatsuCardImage(Base):
+    """アイカツカードの画像本体（card_images と同じ考え方。0020）。
+
+    自前のDBに置き、見に来た人のブラウザには公式サーバーを叩かせない。
+    """
+
+    __tablename__ = "aikatsu_card_images"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    card_pk: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("aikatsu_cards.id", ondelete="CASCADE"), nullable=False
+    )
+    side: Mapped[str] = mapped_column(String(8), nullable=False)  # front / back
+    variant: Mapped[str] = mapped_column(String(8), nullable=False)  # thumb / large
+    content_type: Mapped[str] = mapped_column(String(32), nullable=False, default="image/webp")
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    source_last_modified: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "card_pk", "side", "variant", name="uq_aikatsu_card_images_card_side_variant"
+        ),
+        CheckConstraint("side in ('front', 'back')", name="ck_aikatsu_card_images_side"),
+        CheckConstraint("variant in ('thumb', 'large')", name="ck_aikatsu_card_images_variant"),
+    )
