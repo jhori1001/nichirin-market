@@ -36,7 +36,7 @@ jobs:
           import httpx
           r = httpx.get(
               "https://dcd.aikatsu.com/robots.txt",
-              headers={"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; 調査のみ・DBには保存しません)"},
+              headers={"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; research only)"},
               timeout=15,
               follow_redirects=True,
           )
@@ -54,7 +54,7 @@ jobs:
           from bs4 import BeautifulSoup
 
           url = os.environ["TARGET_URL"]
-          headers = {"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; 調査のみ・DBには保存しません)"}
+          headers = {"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; research only)"}
 
           r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
           print("status:", r.status_code, "final_url:", r.url)
