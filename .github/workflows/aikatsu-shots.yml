@@ -8,6 +8,11 @@ name: アイカツページの画面写真（base64でログに出す・一時�
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "この1枚だけ撮る（LIST/DETAIL）。空なら両方"
+        required: false
+        default: ""
 
 jobs:
   shot:
@@ -47,15 +52,19 @@ jobs:
           echo "起動できませんでした"; cat /tmp/next.log; exit 1
 
       - name: 撮ってbase64でログに出す
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           npm i --no-save playwright@1.49.1
           node - <<'JS'
           const { chromium } = require("playwright");
 
-          const targets = [
+          const all = [
             { key: "LIST", path: "/aikatsu/cards" },
             { key: "DETAIL", path: "/aikatsu/cards/E1-01_PR" },
           ];
+          const only = (process.env.ONLY || "").trim();
+          const targets = only ? all.filter((t) => t.key === only) : all;
 
           (async () => {
             const browser = await chromium.launch();
