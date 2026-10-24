@@ -104,3 +104,75 @@ jobs:
               if n >= 2:
                   print(f"  {cls}: {n}")
           PY
+
+      - name: カード1枚ぶんの要素を詳しく見る
+        env:
+          TARGET_URL: ${{ inputs.url }}
+        run: |
+          python - <<'PY'
+          import os
+          import httpx
+          from bs4 import BeautifulSoup
+
+          url = os.environ["TARGET_URL"]
+          headers = {"User-Agent": "kadosoba-dev/1.0 (+wanc0968@gmail.com; research only)"}
+          r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+          soup = BeautifulSoup(r.text, "lxml")
+
+          items = soup.select(".cardList__item")
+          print(f"cardList__item 件数: {len(items)}")
+          print()
+          print("=== 1枚目のHTML（そのまま） ===")
+          print(items[0].prettify()[:3000] if items else "（無し）")
+          print()
+
+          modals = soup.select(".cardModal")
+          print(f"cardModal 件数: {len(modals)}")
+          print()
+          print("=== 1枚目のcardModalのHTML（そのまま） ===")
+          print(modals[0].prettify()[:3000] if modals else "（無し）")
+          print()
+
+          # レアリティ違いのカードも1枚確認（E1-の末尾がPR以外のものを探す）
+          print("=== alt属性の末尾サフィックス頻度（レアリティ記号の推定） ===")
+          from collections import Counter
+          suf = Counter()
+          for img in soup.select(".cardList__img img"):
+              alt = img.get("alt") or ""
+              parts = alt.split("_")
+              if len(parts) >= 2:
+                  suf[parts[-1]] += 1
+              else:
+                  suf["(無し)"] += 1
+          print(dict(suf))
+          print()
+
+          print("=== data-* 属性を持つ要素のサンプル（最初の5件、cardList__item） ===")
+          for it in items[:5]:
+              print(" ", {k: v for k, v in it.attrs.items() if k.startswith("data-")})
+
+          print()
+          print("=== ページネーション関連の要素 ===")
+          for el in soup.select("[class*=pag], [class*=Pag], nav"):
+              print(" ", el.name, el.get("class"), (el.get_text(" ", strip=True) or "")[:100])
+
+          print()
+          print("=== <script> タグの数・外部srcの一覧 ===")
+          scripts = soup.select("script")
+          print("script数:", len(scripts))
+          for s in scripts:
+              src = s.get("src")
+              if src:
+                  print("  src:", src)
+
+          print()
+          print("=== インラインscriptの中に cardlist や json らしき手がかりがあるか ===")
+          for s in scripts:
+              if s.get("src"):
+                  continue
+              text = s.get_text()
+              if any(k in text for k in ("cardlist", "cardList", "series", "window.")):
+                  print("  ---")
+                  print(" ", text[:500])
+          PY
+
