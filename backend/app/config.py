@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     # --- クロール挙動 ---
     konami_interval_sec: float = 3.0
+    aikatsu_interval_sec: float = 3.0
     yahoo_flea_interval_sec: float = 3.0
     # 画像は別ホスト(CDN)なので一覧ページより短い間隔でよい
     konami_image_interval_sec: float = 1.0

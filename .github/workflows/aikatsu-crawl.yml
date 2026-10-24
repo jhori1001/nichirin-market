@@ -1,0 +1,54 @@
+name: アイカツ！アンコールのカードを取り込む
+
+# 公式サイト(dcd.aikatsu.com)からカード一覧と画像を取り込み、図鑑用の
+# aikatsu_cards / aikatsu_card_images を更新する。まだ新しいパイプラインなので
+# 手動実行のみ（daily-update.ymlには組み込んでいない）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "数えるだけ（保存しない）"
+        required: false
+        default: "true"
+      skip_images:
+        description: "画像は取らない（カード情報だけ）"
+        required: false
+        default: "false"
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+      CRAWLER_USER_AGENT: ${{ secrets.CRAWLER_UA }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: 取り込む
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="--dry-run"
+          else
+            ARGS=""
+          fi
+          if [ "${{ inputs.skip_images }}" = "true" ]; then
+            ARGS="$ARGS --skip-images"
+          fi
+          python -m app.jobs.crawl_aikatsu $ARGS
