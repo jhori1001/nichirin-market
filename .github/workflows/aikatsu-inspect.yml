@@ -174,5 +174,22 @@ jobs:
               if any(k in text for k in ("cardlist", "cardList", "series", "window.")):
                   print("  ---")
                   print(" ", text[:500])
+
+          print()
+          print("=== dropdown の中身（弾数・プロモ等の実際の値） ===")
+          for dd in soup.select(".dropdown"):
+              label = dd.get("data-label") or dd.select_one(".dropdown__txt")
+              label_text = label.get_text(strip=True) if hasattr(label, "get_text") else label
+              print(f"  --- dropdown label={label_text!r} ---")
+              for opt in dd.select(".dropdown__option, .dropdown__item"):
+                  attrs = {k: v for k, v in opt.attrs.items() if k != "class"}
+                  print("   ", attrs, "|", opt.get_text(strip=True)[:40])
+
+          print()
+          print("=== formのaction・method、絞り込みform要素 ===")
+          for form in soup.select("form"):
+              print("  form action=", form.get("action"), "method=", form.get("method"))
+              for inp in form.select("input, button"):
+                  print("   ", inp.name, {k: v for k, v in inp.attrs.items() if k != "class"})
           PY
 
