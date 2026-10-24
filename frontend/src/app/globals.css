@@ -866,6 +866,27 @@ button:active {
   gap: 6px;
 }
 
+.breadcrumb {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin: 0 0 4px;
+}
+
+.breadcrumb a {
+  color: var(--text-dim);
+}
+
+.card-detail-art-row {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.card-detail-art-row .card-art {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .kv {
   display: grid;
   grid-template-columns: auto 1fr;
