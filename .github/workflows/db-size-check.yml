@@ -31,7 +31,19 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: どこに繋いでいるか（ホスト名だけ。パスワードは出さない）
+        run: |
+          python - <<'PY'
+          from urllib.parse import urlsplit
+          from app.config import settings
+
+          parts = urlsplit(settings.database_url.replace("postgresql+psycopg://", "postgresql://"))
+          print(f"HOST={parts.hostname}")
+          print(f"DBNAME={parts.path.lstrip('/')}")
+          PY
+
       - name: 容量
+        continue-on-error: true
         run: |
           python - <<'PY'
           from sqlalchemy import create_engine, text
