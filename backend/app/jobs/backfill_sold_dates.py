@@ -23,7 +23,6 @@ import argparse
 import logging
 
 from app.collectors.yahoo_flea import YahooFleaCollector
-from app.db import session_scope
 from app.jobs.runner import batch_run
 from app.models import LogStatus, SaleSource
 from app.services import listing_tracker
@@ -36,8 +35,7 @@ JOB_NAME = "backfill_sold_dates"
 def run(*, limit: int = 400) -> dict:
     with batch_run(JOB_NAME) as ctx:
         with YahooFleaCollector() as collector:
-            with session_scope() as db:
-                result = listing_tracker.backfill_sold_dates(db, collector, limit=limit)
+            result = listing_tracker.backfill_sold_dates(collector, limit=limit)
             requests = collector.request_count
 
         ctx.log(

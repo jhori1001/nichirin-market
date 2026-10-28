@@ -1,0 +1,49 @@
+name: 成約日の埋め直しを少数件でテスト（一時）
+
+# backfill_sold_dates.py のDB接続パターンを変更した（2026-10-28、開きっぱなし
+# →読む/書くの2回だけに分離）。本番の日次更新に組み込む前に、まず少数件で
+# 正しく動く・DB接続時間が短くなることを確認するための一時ワークフロー。
+# 確認が終わったら削除してよい。
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "確認する件数（小さめ推奨）"
+        required: false
+        default: "10"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CRAWLER_USER_AGENT: ${{ secrets.CRAWLER_UA }}
+      TZ: Asia/Tokyo
+      PYTHONIOENCODING: utf-8
+      LOG_LEVEL: INFO
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: 実行して時間を測る
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          echo "開始: $(date '+%H:%M:%S')"
+          python -m app.jobs.backfill_sold_dates --limit "$LIMIT"
+          echo "終了: $(date '+%H:%M:%S')"

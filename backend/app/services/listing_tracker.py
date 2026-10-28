@@ -20,12 +20,13 @@ import datetime as dt
 import logging
 from collections import defaultdict
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.collectors.http import CrawlError
 from app.collectors.yahoo_flea import FleaListing, YahooFleaCollector, YahooFleaError
+from app.db import session_scope
 from app.models import Card, ListingStatus, SaleListing, SaleSource
 from app.services import (
     conditions,
@@ -735,7 +736,6 @@ class BackfillResult:
 
 
 def backfill_sold_dates(
-    db: Session,
     collector: YahooFleaCollector,
     *,
     source_code: str = SaleSource.YAHOO_FLEA,
@@ -750,34 +750,41 @@ def backfill_sold_dates(
     商品ページ /item/<id> は robots.txt で許可されているので、そこから
     最終更新日を取って本物の成約日に直す。1回流せば済む後始末処理で、
     以降に増える分は「販売中→売却済み」の観測で確定するため対象にならない。
+
+    DBへは「対象を読む」「結果をまとめて書く」の2回しか繋がない。商品ページを
+    1件ずつ見に行く巡回（既定3秒間隔、500件で実測25分前後）の間はDBに一切
+    繋がない。以前はDB接続を開きっぱなしでこの巡回を回しており、
+    （1）待ち時間までまるごとNeonの起動時間として課金され、
+    （2）まとめてコミットすると数分間ずっと処理の途中になり、Neonに接続を
+    切られる（20件おきのコミットでも実際に切られたことがある。2026-09-28）
+    という2つの問題があった。巡回結果はメモリに貯めておき、終わってから
+    新しい接続でまとめて書くことで両方解決する（2026-10-28）。
     """
-    stmt = (
-        select(SaleListing)
-        .where(
-            SaleListing.source == source_code,
-            SaleListing.listing_status == ListingStatus.SOLD,
-            SaleListing.sold_at_confirmed.is_(False),
+    with session_scope() as db:
+        stmt = (
+            select(SaleListing.id, SaleListing.external_id)
+            .where(
+                SaleListing.source == source_code,
+                SaleListing.listing_status == ListingStatus.SOLD,
+                SaleListing.sold_at_confirmed.is_(False),
+            )
+            .order_by(SaleListing.id)
+            .limit(limit)
         )
-        .order_by(SaleListing.id)
-        .limit(limit)
-    )
-    targets = list(db.execute(stmt).scalars().all())
+        targets = db.execute(stmt).all()
 
     result = BackfillResult(targets=len(targets))
     logger.info("成約日を埋め直す対象: %d 件", len(targets))
 
-    for listing in targets:
-        # 商品ページを1件ずつ見に行くので、まとめてコミットすると数分間
-        # ずっと処理の途中になり、Neonに接続を切られる（resolve_stale と
-        # 同じ理由の対策。20件おきのコミットでも実際に切られたことがある
-        # ため、1件ごとに揃える。2026-09-28）。
-        db.commit()
+    fixes: list[dict] = []
+
+    for listing_id, external_id in targets:
         result.checked += 1
         try:
-            detail = collector.fetch_item(listing.external_id)
+            detail = collector.fetch_item(external_id)
         except Exception as exc:  # noqa: BLE001 - 1件の失敗で止めない
             result.errors += 1
-            logger.warning("商品ページの取得に失敗 item=%s: %s", listing.external_id, exc)
+            logger.warning("商品ページの取得に失敗 item=%s: %s", external_id, exc)
             continue
 
         if detail is None:
@@ -787,9 +794,14 @@ def backfill_sold_dates(
             continue
 
         if detail.update_date is not None:
-            listing.sold_at = detail.update_date
-            listing.sold_at_confirmed = True
-            listing.raw_status = detail.status
+            fixes.append(
+                {
+                    "id": listing_id,
+                    "sold_at": detail.update_date,
+                    "sold_at_confirmed": True,
+                    "raw_status": detail.status,
+                }
+            )
             result.fixed += 1
         else:
             result.unresolved += 1
@@ -797,7 +809,12 @@ def backfill_sold_dates(
         if result.checked % 20 == 0:
             logger.info("  %d / %d 件（確定 %d）", result.checked, len(targets), result.fixed)
 
-    db.commit()
+    if fixes:
+        # id（主キー）を含む辞書のリストをそのまま渡すと、SQLAlchemy 2.0 の
+        # ORM一括UPDATEとして1回のラウンドトリップでまとめて更新される。
+        with session_scope() as db:
+            db.execute(update(SaleListing), fixes)
+
     logger.info(
         "成約日の埋め直し: 確定 %d / ページ消失 %d / 日付なし %d / 失敗 %d",
         result.fixed,
