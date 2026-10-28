@@ -52,7 +52,19 @@ export function middleware(request: NextRequest) {
   // ただし管理画面（/admin、2026-10-04に復活）は、運営の判断材料が載るため
   // 公開後も必ずBasic認証をかける。SITE.isPublic を false に戻せば、
   // サイト全体を元の限定公開（Basic認証＋noindex）にすぐ戻せる。
-  if (SITE.isPublic && !admin) return NextResponse.next();
+  if (SITE.isPublic && !admin) {
+    const res = NextResponse.next();
+    // 同じURLへの連打（bot・不正アクセス含む）がそのままDB(Neonのコンピュート
+    // 時間)を叩かないよう、Vercelのエッジでいったん受け止める。
+    // 中身は全員共通（ログイン無し・個人化無し）なので誰に対しても同じものを
+    // 返してよい。5分だけ新しいリクエストをエッジのキャッシュで答え、
+    // その裏で最大30分までは「ちょっと古いまま出しつつ、裏で更新」する
+    // （stale-while-revalidate）。相場は日次更新なので、数分の遅れは実害が無い。
+    if (request.method === "GET") {
+      res.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=1800");
+    }
+    return res;
+  }
 
   const user = process.env.BASIC_AUTH_USER;
   const password = process.env.BASIC_AUTH_PASSWORD;
