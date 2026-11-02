@@ -34,21 +34,39 @@ export type ApiResult<T> =
  * ページを開くたびにシンガポールのDBへ何往復もしていて、そのぶんだけ
  * 表示が遅れていた。1ページで6〜9本の問い合わせが走る。
  * データが変わったときの入れ替えは下の「版」が受け持つので、長めでよい。
+ *
+ * 1時間 → 6時間（2026-11-02）。期限が切れるたびにDBが起こされ、
+ * Neon は一度起きると5分は動き続けて課金されるため。
  */
-const TTL = 3600;
+const TTL = 6 * 3600;
+
+/**
+ * 「版」を確かめ直す間隔（秒）。
+ *
+ * 以前は版をページを開くたびに引いていた（下の perRequest は1回の表示の中で
+ * 使い回すだけ）。そのため、ほかの結果をいくら使い回しても、人やロボットが
+ * 数分おきに来るだけで毎回DBへ3本の問い合わせが飛び、Neon が一日中眠らず
+ * 動き続けていた（2026-11-01〜02 の監視グラフで、ほぼ常時稼働・1日半で
+ * 5.85 CU時間。ページは Next.js が private, no-store を付けるため、
+ * middleware の s-maxage も効いていなかった）。
+ * 版そのものも30分は使い回す。夜の更新が画面に出るのが最大30分遅れるだけで、
+ * 日次の相場なので実害は無い。
+ */
+const VERSION_TTL = 30 * 60;
 
 /**
  * データの版。daily_prices が最後に書き換わった時刻。
  *
  * 使い回す結果の鍵にこれを混ぜる。毎晩の更新や、手で入れ直した直後でも
- * 版が変わるので、古い結果を返さない。
+ * 版が変わるので、古い結果を返さない（版自体は VERSION_TTL ごとに確かめ直すので、
+ * 反映は最大30分遅れる）。
  *
  * 以前は時間だけで入れ替えていた。しかも期限切れの1回目は古い結果を返して
  * 裏で作り直す仕組みのため、入れ直したあとも2回開くまで古い数字が出ていた。
  *
  * 軽い問い合わせ1本だけで、1回の表示につき1回しか引かない。
  */
-const dataVersion = perRequest(async (): Promise<string> => {
+const readDataVersion = unstable_cache(async (): Promise<string> => {
   try {
     // フリマの相場（daily_prices）・ショップの販売価格（shop_prices）・
     // カードマスタ（cards）の、どれが更新されても版が変わるようにする。
@@ -85,7 +103,9 @@ const dataVersion = perRequest(async (): Promise<string> => {
     // 版が取れなくても表示は止めない。そのときは時間だけで入れ替わる
     return "unknown";
   }
-});
+}, ["dataVersion"], { revalidate: VERSION_TTL });
+
+const dataVersion = perRequest(() => readDataVersion());
 
 /** 結果を使い回す。版と引数がそのまま鍵の一部になる（Next.js が面倒を見る） */
 function cache<A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>, ttl = TTL) {
@@ -105,8 +125,9 @@ const getPriceHistory = cache("getPriceHistory", queries.getPriceHistory);
 const getShopPriceHistory = cache("getShopPriceHistory", queries.getShopPriceHistory);
 const getSales = cache("getSales", queries.getSales);
 const getMasterStatus = cache("getMasterStatus", queries.getMasterStatus);
-// 「最終更新」は管理画面でも見る。実行した直後に古い表示が残ると困るので短め
-const getBatches = cache("getBatches", queries.getBatches, 60);
+// 「最終更新」（ホームの更新状態）。以前は60秒で、ホームが開かれるたびに
+// ほぼ毎回DBを起こしていたので、版と同じ30分にする（2026-11-02）
+const getBatches = cache("getBatches", queries.getBatches, VERSION_TTL);
 
 /** DBが落ちていてもページ全体が500にならないよう、必ず結果オブジェクトで返す。 */
 async function attempt<T>(what: string, run: () => Promise<T | null>): Promise<ApiResult<T>> {

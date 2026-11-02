@@ -60,6 +60,10 @@ export function middleware(request: NextRequest) {
     // 返してよい。5分だけ新しいリクエストをエッジのキャッシュで答え、
     // その裏で最大30分までは「ちょっと古いまま出しつつ、裏で更新」する
     // （stale-while-revalidate）。相場は日次更新なので、数分の遅れは実害が無い。
+    // ※ ページ（動的に作る画面）には効いていない。Next.js が応答時に
+    //   private, no-store で上書きするため（2026-11-02、応答ヘッダーで確認。
+    //   効いていたのは robots.txt などだけ）。DBを起こす回数は lib/api.ts の
+    //   使い回し（版を30分・結果を6時間）で抑えている。
     if (request.method === "GET") {
       res.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=1800");
     }
