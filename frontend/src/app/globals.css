@@ -1250,7 +1250,8 @@ th.num {
     display: flex;
     width: 100%;
   }
-  .detail-price .segmented a {
+  .detail-price .segmented a,
+  .detail-price .segmented button {
     flex: 1;
     padding: 7px 2px;
     font-size: 12px;

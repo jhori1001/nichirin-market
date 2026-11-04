@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchCard, fetchPriceHistory, fetchSales, fetchShopPriceHistory } from "@/lib/api";
+import { notFound } from "next/navigation";
+import {
+  fetchCard,
+  fetchPriceHistory,
+  fetchSales,
+  fetchShopPriceHistory,
+  type ApiResult,
+} from "@/lib/api";
 import {
   basisLabel,
   CARD_TYPE_LABEL,
-  dayLabel,
   mercariSearchUrl,
   yahooSearchUrl,
-  num,
-  pickCondition,
   searchKeyword,
   yen,
 } from "@/lib/format";
@@ -16,16 +20,25 @@ import { SITE } from "@/lib/site";
 import type { CardSummary, PriceHistoryResponse, SalesResponse, ShopPricePoint } from "@/lib/types";
 import { isLandscape } from "@/lib/cardImage";
 import { CardArtFlip } from "@/components/CardArtFlip";
-import { DiffCell, MiniChange } from "@/components/Badges";
-import { PriceSection } from "@/components/PriceSection";
+import { Suspense } from "react";
 import { ShopPriceSection } from "@/components/ShopPriceSection";
-import { ConditionTabs } from "@/components/ConditionTabs";
+import { DetailPrice, DetailPriceFromUrl, type HistoryByCondition } from "@/components/DetailPrice";
 import { SalesTable } from "@/components/SalesTable";
-import { ErrorBox } from "@/components/ErrorBox";
 import { OwnStepper } from "@/components/OwnStepper";
 import { ProtectionGoods } from "@/components/ProtectionGoods";
 
-export const dynamic = "force-dynamic";
+// 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
+// 初めて開かれたカードはそのとき作って保存し、以後は作り置きを出す。
+// 状態・期間の切り替え（?condition= / ?range=）はブラウザ側（DetailPrice）で行う。
+export const dynamic = "force-static";
+export const revalidate = false;
+export const dynamicParams = true;
+
+// 作り置きは、最初に開かれたとき（毎日の更新のあとは、更新の最後に全カードを
+// 1回ずつ開いて作らせる）に作る。ビルドの時点ではDBを読まない
+export async function generateStaticParams() {
+  return [];
+}
 
 /** 検索結果に出すタイトルと説明。カードごとに変える。 */
 export async function generateMetadata({
@@ -67,27 +80,6 @@ export async function generateMetadata({
   };
 }
 
-
-const RANGES: [string, string][] = [
-  ["7d", "7日"],
-  ["30d", "30日"],
-  ["90d", "90日"],
-  ["all", "全期間"],
-];
-
-// 状態が混ざると相場がぶれるので、既定は「美品」を見せる
-const CONDITIONS: [string, string][] = [
-  ["mint", "美品"],
-  ["damaged", "傷あり"],
-  ["all", "すべて"],
-];
-
-type SearchParams = Record<string, string | string[] | undefined>;
-
-function first(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) return value[0] ?? "";
-  return value ?? "";
-}
 
 /**
  * ショップの販売価格の枠。相場ではなく店の定価なので、店名・在庫・店へのリンクを添える。
@@ -150,35 +142,28 @@ function ShopRef({
 
 export default async function CardDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<SearchParams>;
 }) {
-  const { id } = await params;
-  const sp = await searchParams;
-  const range = RANGES.some(([r]) => r === first(sp.range)) ? first(sp.range) : "30d";
-  const condition = CONDITIONS.some(([c]) => c === first(sp.condition))
-    ? first(sp.condition)
-    : "mint";
+  const { id: rawId } = await params;
+  // 作り置きのときは URL の符号化（%E3...）のまま来ることがあるので戻す
+  const id = decodeURIComponent(rawId);
 
   const cardRes = await fetchCard(id);
   if (!cardRes.ok) {
-    return (
-      <>
-        <Link href="/cards" className="backlink">
-          ← カード一覧
-        </Link>
-        <ErrorBox error={cardRes.error} />
-      </>
-    );
+    // 無いカードは「見つかりません」。DBに繋がらないなどの失敗は例外にして、
+    // エラー表示のページを作り置きしない（前の日の作り置きが出続ける）
+    if (cardRes.missing) notFound();
+    throw new Error(cardRes.error);
   }
   const card = cardRes.data;
 
-  const [pricesRes, salesRes, shopHistoryRes] = await Promise.all([
-    // 期間の絞り込みはブラウザ側で行うので、ここでは全期間をまとめて取る。
-    // 1カードの履歴は日数ぶんしかなく軽いため、都度サーバーへ行くより速い。
-    fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition }),
+  const [mintRes, damagedRes, allRes, salesRes, shopHistoryRes] = await Promise.all([
+    // 期間・状態の切り替えはブラウザ側で行うので、3つの状態の全期間をまとめて取る。
+    // 1カードの履歴は日数ぶんしかなく軽い
+    fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition: "mint" }),
+    fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition: "damaged" }),
+    fetchPriceHistory(id, { range: "all", source: "yahoo_flea", condition: "all" }),
     // 内訳の表は画面側で絞り込むので、状態を限定せずまとめて取る。
     // 除外したものは持ってこない（何を落としたかが集計のやり方を明かすため）
     fetchSales(id, { include_excluded: false, limit: 200, source: "yahoo_flea" }),
@@ -187,16 +172,19 @@ export default async function CardDetailPage({
     fetchShopPriceHistory(id),
   ]);
 
-  const points = pricesRes.data?.points ?? [];
-  const latest = points.at(-1) ?? null;
-  const sales = salesRes.data;
-  const shopHistory = shopHistoryRes.data?.points ?? [];
-
-  const current = pickCondition(card.conditions, condition);
-  // 大きく出すのは販売中の平均。出品が3件に満たなければ売れた価格の平均。
-  const shownPrice = current?.display_price ?? null;
-  const hasPrice = shownPrice !== null;
-  const bySold = current?.display_basis === "sold";
+  // 記録が無いだけなら空として扱う。取れなかったときは例外（作り置きを更新しない）
+  function okOrEmpty<T>(res: ApiResult<T>): T | null {
+    if (res.ok) return res.data;
+    if (res.missing) return null;
+    throw new Error(res.error);
+  }
+  const histories: HistoryByCondition = {
+    mint: { points: okOrEmpty(mintRes)?.points ?? [], error: null },
+    damaged: { points: okOrEmpty(damagedRes)?.points ?? [], error: null },
+    all: { points: okOrEmpty(allRes)?.points ?? [], error: null },
+  };
+  const sales = okOrEmpty(salesRes);
+  const shopHistory = okOrEmpty(shopHistoryRes)?.points ?? [];
 
   // 判定に使った値はブラウザへ渡さない。表に出していなくても、
   // ページの中身として送れば読み取れてしまう
@@ -206,12 +194,16 @@ export default async function CardDetailPage({
 
   const keyword = searchKeyword(card);
 
-  function href(next: { range?: string; condition?: string }) {
-    const q = new URLSearchParams();
-    q.set("range", next.range ?? range);
-    q.set("condition", next.condition ?? condition);
-    return `/cards/${encodeURIComponent(id)}?${q.toString()}`;
-  }
+  const priceProps = {
+    card,
+    histories,
+    shopAside: card.shop_price ? (
+      <ShopRef shop={card.shop_price} variant="aside" history={shopHistory} />
+    ) : null,
+    shopBelow: card.shop_price ? (
+      <ShopRef shop={card.shop_price} variant="below" history={shopHistory} />
+    ) : null,
+  };
 
   return (
     <>
@@ -298,88 +290,11 @@ export default async function CardDetailPage({
           </a>
         </div>
 
-        <div className="detail-price">
-          {/* 状態の切り替え。美品と傷ありで相場は別に集計している */}
-          <ConditionTabs cardId={id} range={range} options={CONDITIONS} current={condition} />
-
-          <div className={`panel ${card.shop_price ? "has-shop" : ""}`}>
-            <div className="price-main">
-            {/* 状態はすぐ上のタブで示しているので、ここでは繰り返さない */}
-            <div className="stat-label">{basisLabel(current?.display_basis)}</div>
-            <div className={`price-hero ${hasPrice ? "" : "no-data"}`}>{hasPrice ? yen(shownPrice) : "データ無"}</div>
-            {current?.display_date ? (
-              <div className="price-asof">
-                {dayLabel(current.display_date)}時点の相場（本日は出品・取引が不足）
-              </div>
-            ) : null}
-
-            <div style={{ marginTop: 8 }} className="chip-row">
-              {hasPrice && current ? (
-                <DiffCell
-                  amount={current.diff_amount}
-                  ratio={current.diff_ratio}
-                  label={current.diff_label}
-                />
-              ) : null}
-            </div>
-
-            {hasPrice ? (
-              <div className="stat-mini-row">
-                <div className="stat-mini-item">
-                  <span className="stat-mini-label">{bySold ? "取引件数" : "出品数"}</span>
-                  <span className="stat-mini-value">
-                    {num((bySold ? current?.sample_count : current?.asking_count) ?? 0)}件
-                  </span>
-                </div>
-                <div className="stat-mini-item">
-                  <span className="stat-mini-label">7日間</span>
-                  <MiniChange
-                    amount={current?.change_7d_amount ?? null}
-                    ratio={current?.change_7d_ratio ?? null}
-                  />
-                </div>
-                <div className="stat-mini-item">
-                  <span className="stat-mini-label">30日間</span>
-                  <MiniChange
-                    amount={current?.change_30d_amount ?? null}
-                    ratio={current?.change_30d_ratio ?? null}
-                  />
-                </div>
-              </div>
-            ) : null}
-
-            {bySold ? (
-              <div className="stat-note" style={{ marginTop: 10 }}>
-                販売中の出品が3件未満のため、売れた価格の平均を表示
-              </div>
-            ) : null}
-            {!hasPrice ? (
-              <div className="stat-note" style={{ marginTop: 10 }}>
-                {current?.asking_count
-                  ? `出品中 ${current.asking_count}件（相場の表示は3件以上から）`
-                  : "現在1件も出品されていません"}
-              </div>
-            ) : null}
-            </div>
-
-            {/* PC幅だけ、パネルの右端に置く（狭いときは CSS で隠れ、グラフの下に出る） */}
-            {card.shop_price ? (
-              <ShopRef shop={card.shop_price} variant="aside" history={shopHistory} />
-            ) : null}
-          </div>
-
-        </div>
-
-        {/* グラフは独立させる。スマホでは [画像｜価格] の下に全幅で置き、
-            カードとグラフが1画面に収まるようにするため。 */}
-        <div className="detail-chart">
-          <PriceSection points={points} initialRange={range} error={pricesRes.error} />
-
-          {/* PC幅ではパネルの右端に出す（下の aside）。狭い画面では、パネルの外・グラフのすぐ下 */}
-          {card.shop_price ? (
-            <ShopRef shop={card.shop_price} variant="below" history={shopHistory} />
-          ) : null}
-        </div>
+        {/* 作り置きのHTMLには「美品・30日」を入れておく。ブラウザで開くと
+            URL の ?condition= / ?range= に合わせて切り替わる */}
+        <Suspense fallback={<DetailPrice {...priceProps} />}>
+          <DetailPriceFromUrl {...priceProps} />
+        </Suspense>
       </div>
 
       {/* 相場とグラフを見終わった直後、一番関心が高いタイミングで出す */}
@@ -390,9 +305,7 @@ export default async function CardDetailPage({
       </h2>
 
 
-      {salesRes.error ? (
-        <ErrorBox error={salesRes.error} />
-      ) : publicSales.length === 0 ? (
+      {publicSales.length === 0 ? (
         <div className="empty">この カードの出品はまだ見つかっていません。</div>
       ) : (
         <SalesTable items={publicSales} />

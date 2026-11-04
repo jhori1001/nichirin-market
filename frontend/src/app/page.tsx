@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchBatches, fetchCards, fetchMiniHistories, fetchMiniShopHistories } from "@/lib/api";
+import { fetchAllCards, fetchBatches, fetchMiniHistories, fetchMiniShopHistories, orThrow } from "@/lib/api";
 import { dateLabel } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { effectivePrice } from "@/lib/effectivePrice";
-import { ErrorBox } from "@/components/ErrorBox";
 import { HomeView } from "@/components/HomeView";
 import { NewCardsNotice } from "@/components/NewCardsNotice";
 
-export const dynamic = "force-dynamic";
+// 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
+// 見に来た人やロボットが来てもDBは起きない。作り直しは /api/revalidate が行う。
+export const dynamic = "force-static";
+export const revalidate = false;
 
 // 同じ中身が別のURLでも開ける（末尾スラッシュなど）ときに、
 // どれを本物として数えるかを検索エンジンに伝える
@@ -40,22 +42,16 @@ const BATCH_STATUS_LABEL: Record<string, string> = {
 export default async function DashboardPage() {
   const [cardsRes, batchRes] = await Promise.all([
     // タイルに7日・30日の変動を出すので long_term を付ける（クエリが2本増える）
-    fetchCards({ per_page: 200, sort: "card_id", long_term: true }),
+    fetchAllCards({ sort: "card_id", long_term: true }),
     // 「最終更新」は毎日の追跡の結果を出す。手で流した別の処理まで拾うと、
     // それが失敗しただけでホームが「失敗」になってしまう
     fetchBatches(1, "track_yahoo_flea"),
   ]);
 
-  if (!cardsRes.ok) {
-    return (
-      <>
-        <h1 className="page-title">ホーム</h1>
-        <ErrorBox error={cardsRes.error} />
-      </>
-    );
-  }
+  // 取れなければ作り置きを更新しない（前の日のページが出続ける）
+  orThrow(batchRes);
 
-  const cards = cardsRes.data.items;
+  const cards = orThrow(cardsRes);
   const withDiff = cards.filter((c) => c.diff_ratio !== null);
 
   // バトルとサポートは値段の桁が違うので、混ぜるとサポートが1枚も上位に出てこない。
@@ -111,7 +107,7 @@ export default async function DashboardPage() {
 
   return (
     <HomeView
-      total={cardsRes.data.total}
+      total={cards.length}
       totalAsking={totalAsking}
       batchLabel={
         lastBatch ? (BATCH_STATUS_LABEL[lastBatch.status] ?? "確認中") : "未実行"
@@ -123,8 +119,8 @@ export default async function DashboardPage() {
       losers={losers}
       parallels={parallels}
       overall={overall}
-      histories={historyRes.data ?? {}}
-      shopHistories={shopHistoryRes.data ?? {}}
+      histories={orThrow(historyRes)}
+      shopHistories={orThrow(shopHistoryRes)}
       notice={<NewCardsNotice cards={newCards} />}
     />
   );

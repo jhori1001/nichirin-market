@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { fetchCards } from "@/lib/api";
-import { ErrorBox } from "@/components/ErrorBox";
+import { fetchAllCards, orThrow } from "@/lib/api";
 import { MyListView } from "@/components/MyListView";
 
-export const dynamic = "force-dynamic";
+// 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
+// 持っているカードはブラウザの中にあるので、サーバーで作り直す必要は元々無い。
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export const metadata: Metadata = {
   title: "マイカードリスト｜カドソバ",
@@ -19,7 +21,8 @@ export const metadata: Metadata = {
  * ここでは全カードの相場を渡すだけにして、絞り込みと合計は画面側でやる。
  */
 export default async function MyListPage() {
-  const res = await fetchCards({ per_page: 200, sort: "card_id", long_term: true });
+  // 取れなければ作り置きを更新しない（前の日のページが出続ける）
+  const cards = orThrow(await fetchAllCards({ sort: "card_id", long_term: true }));
 
   return (
     <>
@@ -29,7 +32,7 @@ export default async function MyListPage() {
         </h1>
       </div>
 
-      {res.ok ? <MyListView cards={res.data.items} /> : <ErrorBox error={res.error} />}
+      <MyListView cards={cards} />
 
       <div className="home-note">
         登録した内容は、この端末のブラウザの中だけに保存しています。当サイトのサーバーには送っていません。

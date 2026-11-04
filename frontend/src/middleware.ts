@@ -54,19 +54,11 @@ export function middleware(request: NextRequest) {
   // サイト全体を元の限定公開（Basic認証＋noindex）にすぐ戻せる。
   if (SITE.isPublic && !admin) {
     const res = NextResponse.next();
-    // 同じURLへの連打（bot・不正アクセス含む）がそのままDB(Neonのコンピュート
-    // 時間)を叩かないよう、Vercelのエッジでいったん受け止める。
-    // 中身は全員共通（ログイン無し・個人化無し）なので誰に対しても同じものを
-    // 返してよい。5分だけ新しいリクエストをエッジのキャッシュで答え、
-    // その裏で最大30分までは「ちょっと古いまま出しつつ、裏で更新」する
-    // （stale-while-revalidate）。相場は日次更新なので、数分の遅れは実害が無い。
-    // ※ ページ（動的に作る画面）には効いていない。Next.js が応答時に
-    //   private, no-store で上書きするため（2026-11-02、応答ヘッダーで確認。
-    //   効いていたのは robots.txt などだけ）。DBを起こす回数は lib/api.ts の
-    //   使い回し（版を30分・結果を6時間）で抑えている。
-    if (request.method === "GET") {
-      res.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=1800");
-    }
+    // 以前はここで Cache-Control（s-maxage=300）を付けていたが、ページには
+    // 効いていなかった（Next.js が private, no-store で上書きしていた）。
+    // 2026-11-04 から公開ページは毎日の更新のあとに1回だけ作る形
+    // （docs/03_todo.md の F2）にしたので、配信の使い回しは Next.js / Vercel の
+    // 作り置き（ISR）に任せる。ここで上書きすると、作り置きの持ち方を邪魔する。
     return res;
   }
 

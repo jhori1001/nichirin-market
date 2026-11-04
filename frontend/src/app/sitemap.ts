@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { fetchCards } from "@/lib/api";
+import { fetchAllCards } from "@/lib/api";
 import { SITE } from "@/lib/site";
 import { PAGES } from "@/lib/site";
 
@@ -9,7 +9,8 @@ import { PAGES } from "@/lib/site";
  * カードのページは検索から直接来てほしい入口なので、全部載せる。
  * 相場は毎日変わるので、更新日は今日にしておく。
  */
-export const revalidate = 3600;
+// ページと同じく、毎日の更新のあとに /api/revalidate が作り直す（それまでは作り置き）
+export const revalidate = false;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -27,10 +28,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // DBに繋がらないときでも固定ページだけは返す（サイトマップ全体を落とさない）
-  const res = await fetchCards({ per_page: 200, sort: "card_id" });
+  const res = await fetchAllCards({ sort: "card_id" });
   if (!res.ok) return fixed;
 
-  const cards = res.data.items.map((card) => ({
+  const cards = res.data.map((card) => ({
     url: `${SITE.url}/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`,
     lastModified: card.price_date ? new Date(card.price_date) : now,
     changeFrequency: "daily" as const,

@@ -26,7 +26,21 @@ import type {
 // （空文字も string なので data の null を除外できない）。
 export type ApiResult<T> =
   | { ok: true; data: T; error: null }
-  | { ok: false; data: null; error: string };
+  | { ok: false; data: null; error: string; missing?: boolean };
+
+/**
+ * 作り置きのページ用。取れなかったら例外にする。
+ *
+ * 公開ページは毎日の更新のあとに1回だけ作って保存する（F2、2026-11-04）。
+ * DBが一時的に落ちているときにエラー表示のまま作ると、それが次の更新まで
+ * 丸1日出続けてしまう。例外にすれば、作り直しは失敗扱いになり、
+ * 前の日の作り置きがそのまま出続ける（初めて作るページなら、次に開いたときに
+ * もう一度作り直す）。
+ */
+export function orThrow<T>(res: ApiResult<T>): T {
+  if (!res.ok) throw new Error(res.error);
+  return res.data;
+}
 
 /**
  * 同じ問い合わせの結果を使い回す時間（秒）。
@@ -37,8 +51,11 @@ export type ApiResult<T> =
  *
  * 1時間 → 6時間（2026-11-02）。期限が切れるたびにDBが起こされ、
  * Neon は一度起きると5分は動き続けて課金されるため。
+ * 6時間 → 25時間（2026-11-04）。ページを毎日の更新のあとに作り直す形（F2）に
+ * したので、入れ替えは札（DATA_TAG）で行う。時間は、作り直しの合図が
+ * 届かなかった日の保険（ページの作り直しの間隔もこれに揃う）。
  */
-const TTL = 6 * 3600;
+const TTL = 25 * 3600;
 
 /**
  * 「版」を確かめ直す間隔（秒）。
@@ -51,8 +68,18 @@ const TTL = 6 * 3600;
  * middleware の s-maxage も効いていなかった）。
  * 版そのものも30分は使い回す。夜の更新が画面に出るのが最大30分遅れるだけで、
  * 日次の相場なので実害は無い。
+ * 30分 → 25時間（2026-11-04、F2）。入れ替えは札（DATA_TAG）で行う。
  */
-const VERSION_TTL = 30 * 60;
+const VERSION_TTL = 25 * 3600;
+
+/**
+ * 使い回している結果すべてに付ける札。
+ *
+ * 2026-11-04 から、公開ページは「毎日の更新のあとに1回だけ作り、あとは作り置きを
+ * 出す」形にした（docs/03_todo.md の F2）。毎日の更新の最後に /api/revalidate が
+ * この札ごと捨てて、ページを作り直させる。時間（TTL）での入れ替えは保険。
+ */
+export const DATA_TAG = "kadosoba-data";
 
 /**
  * データの版。daily_prices が最後に書き換わった時刻。
@@ -103,7 +130,7 @@ const readDataVersion = unstable_cache(async (): Promise<string> => {
     // 版が取れなくても表示は止めない。そのときは時間だけで入れ替わる
     return "unknown";
   }
-}, ["dataVersion"], { revalidate: VERSION_TTL });
+}, ["dataVersion"], { revalidate: VERSION_TTL, tags: [DATA_TAG] });
 
 const dataVersion = perRequest(() => readDataVersion());
 
@@ -112,7 +139,7 @@ function cache<A extends unknown[], R>(name: string, fn: (...args: A) => Promise
   const cached = unstable_cache(
     (_version: string, ...args: A) => fn(...args),
     [name],
-    { revalidate: ttl },
+    { revalidate: ttl, tags: [DATA_TAG] },
   );
   return async (...args: A): Promise<R> => cached(await dataVersion(), ...args);
 }
@@ -126,7 +153,7 @@ const getShopPriceHistory = cache("getShopPriceHistory", queries.getShopPriceHis
 const getSales = cache("getSales", queries.getSales);
 const getMasterStatus = cache("getMasterStatus", queries.getMasterStatus);
 // 「最終更新」（ホームの更新状態）。以前は60秒で、ホームが開かれるたびに
-// ほぼ毎回DBを起こしていたので、版と同じ30分にする（2026-11-02）
+// ほぼ毎回DBを起こしていたので、版と同じにする（2026-11-02。F2 以後は25時間）
 const getBatches = cache("getBatches", queries.getBatches, VERSION_TTL);
 
 /** DBが落ちていてもページ全体が500にならないよう、必ず結果オブジェクトで返す。 */
@@ -134,7 +161,7 @@ async function attempt<T>(what: string, run: () => Promise<T | null>): Promise<A
   try {
     const data = await run();
     if (data === null) {
-      return { ok: false, data: null, error: `${what}が見つかりません` };
+      return { ok: false, data: null, error: `${what}が見つかりません`, missing: true };
     }
     return { ok: true, data, error: null };
   } catch (e) {
@@ -147,6 +174,26 @@ async function attempt<T>(what: string, run: () => Promise<T | null>): Promise<A
 
 export function fetchCards(params: queries.CardListParams = {}): Promise<ApiResult<CardListResponse>> {
   return attempt("カード一覧", () => getCards(params));
+}
+
+/**
+ * 条件に合うカードを全部取る（1回200枚までなので、足りなければ続きを取る）。
+ *
+ * 一覧・ランキングの絞り込みや並び替えは、作り置きのページの上でブラウザ側で
+ * 行うため、全カードを1回で渡す必要がある。
+ */
+export function fetchAllCards(
+  params: Omit<queries.CardListParams, "page" | "per_page"> = {},
+): Promise<ApiResult<CardSummary[]>> {
+  return attempt("カード一覧", async () => {
+    const items: CardSummary[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const res = await getCards({ ...params, page, per_page: 200 });
+      items.push(...res.items);
+      if (items.length >= res.total || res.items.length === 0) break;
+    }
+    return items;
+  });
 }
 
 export function fetchMiniHistories(

@@ -48,3 +48,13 @@ jobs:
           else
             python -m app.jobs.store_card_images
           fi
+
+      # サイトの作り置きのページを作り直させる（docs/03_todo.md の F2）。
+      # 公開ページは毎日の更新のあとに1回だけ作り、あとは作り置きを出す形なので、
+      # DBの中身を変えたらここで作り直しの合図を送り、全ページを1回ずつ開く。
+      # 数えるだけ（dry_run）や、反映しない（apply=false）ときは流さない。
+      # 失敗しても、ページは前の作り置きのまま出続ける（壊れはしない）。
+      - name: サイトのページを作り直す
+        if: ${{ !cancelled() && inputs.dry_run != true && inputs.dry_run != 'true' && inputs.apply != false && inputs.apply != 'false' }}
+        continue-on-error: true
+        run: python -m app.jobs.revalidate_site
