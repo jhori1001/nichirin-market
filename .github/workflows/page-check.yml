@@ -153,3 +153,21 @@ jobs:
           support_html=$(curl -s "http://127.0.0.1:3000/ranking?type=support")
           shop_tiles=$(echo "$support_html" | grep -o '某カードショップ' | wc -l)
           echo "ショップ参考価格に切り替わってるタイル数: $shop_tiles"
+
+      # 作り直しの合図（/api/revalidate）が通るか。鍵は DATABASE_URL のパスワードから作る
+      # （backend/app/jobs/revalidate_site.py と frontend/src/app/api/revalidate/route.ts）。
+      # 合図のあとも各ページが開けるかを見る。鍵が無い・違うときは 403 になることも確かめる
+      - name: 作り直しの合図を試す
+        working-directory: backend
+        env:
+          SITE_URL: http://127.0.0.1:3000
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3000/api/revalidate -H 'x-revalidate-key: wrong')
+          echo "鍵が違うとき: HTTP $code（403 なら正しい）"
+          python -m app.jobs.revalidate_site --no-warm
+          for path in / /cards /ranking "/cards/${CARD_ID:-A01-008}" /sitemap.xml; do
+            for i in 1 2; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$path")
+              echo "合図のあと $path ($i回目): HTTP $code"
+            done
+          done
