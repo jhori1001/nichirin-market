@@ -106,7 +106,14 @@ jobs:
                   [...row.children].map((c) => Math.round(c.getBoundingClientRect().height)),
                 );
                 const noticeItem = document.querySelector(".new-cards-item");
+                const text = (sel) => document.querySelector(sel)?.textContent?.trim() ?? null;
                 return {
+                  // URL の条件（?rarity= ?type= ?condition=）がブラウザ側で効いているか（F2）
+                  カード一覧の枚数: n(".card-tile"),
+                  一覧の件数表示: text(".page-sub"),
+                  ランキングのタブ: text(".rank-tab.current"),
+                  状態タブ: text(".detail-price .segmented .active"),
+                  期間タブ: text(".range-tabs .active"),
                   大きいタイル: n(".big-tile:not(.more-tile)"),
                   グラフの枠: n(".big-tile-chart"),
                   描かれたグラフ: n(".big-tile-chart svg.recharts-surface"),

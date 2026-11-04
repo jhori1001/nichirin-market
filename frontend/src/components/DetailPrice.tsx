@@ -1,11 +1,11 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { basisLabel, dayLabel, num, pickCondition, yen } from "@/lib/format";
 import type { CardSummary, PricePoint } from "@/lib/types";
 import { DiffCell, MiniChange } from "@/components/Badges";
 import { PriceSection } from "@/components/PriceSection";
+import { useUrlParams } from "@/lib/useUrlParams";
 
 /**
  * 詳細ページの「状態タブ・相場のパネル・価格推移のグラフ」。
@@ -38,12 +38,16 @@ type Props = {
 };
 
 export function DetailPriceFromUrl(props: Props) {
-  const params = useSearchParams();
+  const params = useUrlParams();
+  const condition = params.get("condition");
+  const range = params.get("range");
   return (
     <DetailPrice
+      // URL の条件が読めたら（組み立て直後のあと）作り直して、その条件で開く
+      key={`${condition ?? ""}|${range ?? ""}`}
       {...props}
-      initialCondition={params.get("condition")}
-      initialRange={params.get("range")}
+      initialCondition={condition}
+      initialRange={range}
     />
   );
 }

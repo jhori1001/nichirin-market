@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import type { CardSummary, PricePoint, ShopPricePoint } from "@/lib/types";
 import { BigTile } from "@/components/BigTile";
+import { useUrlParams } from "@/lib/useUrlParams";
 
 /**
  * ランキングの中身（タブの切り替え）。
@@ -30,7 +30,7 @@ function pickType(value: string | null | undefined): TabKey {
 }
 
 export function RankingFromUrl(props: RankingProps) {
-  const params = useSearchParams();
+  const params = useUrlParams();
   return <RankingView {...props} type={params.get("type")} />;
 }
 

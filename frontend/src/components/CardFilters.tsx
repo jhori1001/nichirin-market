@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useUrlParams } from "@/lib/useUrlParams";
 import { SortSheet, type SortOption } from "@/components/SortSheet";
 
 /** 並び順。使うものだけに絞ってある。
@@ -26,8 +27,11 @@ export function CardFilters({
   seriesOptions?: string[];
 }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
+  // 作り置きのページ（F2）なので、組み立て直後は条件なしで描き、そのあと URL に合わせる
+  const params = useUrlParams();
+  const [q, setQ] = useState("");
+  const urlQ = params.get("q") ?? "";
+  useEffect(() => setQ(urlQ), [urlQ]);
 
   function apply(next: Record<string, string>) {
     const sp = new URLSearchParams(params.toString());

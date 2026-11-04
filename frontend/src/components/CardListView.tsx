@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { effectivePrice } from "@/lib/effectivePrice";
 import { CONDITION_LABEL, num, pickCondition, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
+import { useUrlParams } from "@/lib/useUrlParams";
 
 /**
  * カード一覧の中身（絞り込み・並び替え・ページ送り）。
@@ -105,7 +105,7 @@ function sortCards(cards: CardSummary[], sort: string): CardSummary[] {
 
 /** URLの条件で絞り込み・並び替え・ページを切る。 */
 export function CardListFromUrl({ cards }: { cards: CardSummary[] }) {
-  const params = useSearchParams();
+  const params = useUrlParams();
   return <CardListView cards={cards} params={params} />;
 }
 
@@ -115,7 +115,7 @@ export function CardListView({
 }: {
   cards: CardSummary[];
   /** 無いとき（作り置きのページそのもの）は条件なし・1ページ目 */
-  params?: URLSearchParams | ReturnType<typeof useSearchParams> | null;
+  params?: ReturnType<typeof useUrlParams> | null;
 }) {
   const get = (key: string) => params?.get(key) ?? "";
   const q = get("q").toLowerCase();
