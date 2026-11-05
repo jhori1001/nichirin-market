@@ -171,3 +171,14 @@ jobs:
               echo "合図のあと $path ($i回目): HTTP $code"
             done
           done
+
+      # kadosoba.com/aikatsu 以下をアイカツ（aikatsu-market.vercel.app/aikatsu）へ中継しているか
+      # （next.config.mjs の rewrites、2026-11-05）。中継先はアイカツの本番。カドソバのページと
+      # 取り違えていないか、題（<title>）も出す
+      - name: アイカツへの中継を試す
+        run: |
+          for path in /aikatsu /aikatsu/cards /aikatsu/cards/E1-04_PR /aikatsu/hero-banner-1000.webp /aikatsu/no-such-page; do
+            code=$(curl -s -o /tmp/aik.html -w '%{http_code} %{content_type} %{size_download}' "http://127.0.0.1:3000$path")
+            title=$(grep -o '<title>[^<]*' /tmp/aik.html | head -1 | sed 's/<title>//' || true)
+            echo "$path: $code $title"
+          done
