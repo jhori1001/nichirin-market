@@ -21,6 +21,13 @@ export function Footer() {
           ))}
         </nav>
 
+        {/* 姉妹サイト。同じ kadosoba.com の中（next.config.mjs の rewrites でアイカツへ中継）。
+            このサイトの道ではないので next/link ではなく <a> にする */}
+        <p className="footer-sister">
+          <span className="footer-sister-label">姉妹サイト</span>
+          <a href="/aikatsu">アイカツ！アンコールの相場</a>
+        </p>
+
         <p className="footer-note">
           当サイトは個人が運営する非公式のファンサイトです。
           株式会社集英社、株式会社コナミデジタルエンタテインメント、
