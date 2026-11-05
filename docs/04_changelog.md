@@ -10,6 +10,21 @@
 
 ---
 
+## 2026-11-05
+
+### kadosoba.com/aikatsu でアイカツのサイトを出す（中継の設定）
+
+何を: `frontend/next.config.mjs` に rewrites を足し、`kadosoba.com/aikatsu` と `/aikatsu/〜` を
+アイカツ（jhori1001/aikatsu-market、basePath=/aikatsu）の `aikatsu-market.vercel.app/aikatsu/〜` へ
+中継する。見た目のアドレスは kadosoba.com/aikatsu のまま。カドソバのページ・middleware には影響なし
+（公開中なので /aikatsu は素通り。カドソバに /aikatsu という道は無い）。
+アイカツ側の変更（basePath・canonical を kadosoba.com/aikatsu に）は、アイカツの docs/changelog.md に記録。
+
+なぜ: ユーザー指示「アイカツも日輪同様にドメインを作成したい。kadosoba/aikatsu って感じにしたい」。
+（アイカツのチャットから入れた。アイカツへの反映は不要＝アイカツのための変更）
+
+---
+
 ## 2026-11-04
 
 ### 公開ページを「毎日の更新のあとに1回だけ作る」形にした（03_todo.md の F2）
@@ -45,7 +60,7 @@
   作り直しの合図は 200、違う鍵は 403。合図のあとも全ページ 200。
 - `page-shot`（幅390）: ランキングのサポートタブで 30枚（ブラウザ側の絞り込みが効いている）。
 
-**アイカツ: 未反映**（2026-11-05 時点。アイカツのチャットが作業中のため、そちらに依頼）。
+**アイカツ: 反映済み**（2026-11-05、アイカツのチャットで同じ作りを入れた。アイカツの docs/changelog.md に記録）。
 
 実測: kimetsu-sg 9.78（11/4 07:15）→ 10.86（11/5 07:33）。この +1.08 のうち、切り替え前の
 約8.5時間ぶん（1日2.6のペースで約0.9）を除くと、切り替え後の約16時間で 約0.2 CU時間
