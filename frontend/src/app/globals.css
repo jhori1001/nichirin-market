@@ -2501,6 +2501,30 @@ th.num {
   }
 }
 
+/* スマホ幅では、検索を2行目に全幅で置く（アイカツと同じ、2026-11-05、ユーザー指示
+   「アイカツみたいに日輪も検索するところまねして」）。1行に詰めると、検索欄が狭くて
+   ほとんど打てなかった。ヘッダーの高さ（--header-h）も2行ぶんにして、その下に貼り付く
+   絞り込みバー（.toolbar）の位置もそろえる */
+@media (max-width: 559px) {
+  :root {
+    --header-h: 98px;
+  }
+  .site-header-inner {
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: 20px;
+    row-gap: 8px;
+  }
+  .header-search {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .header-search input {
+    padding-left: 30px;
+    font-size: 14px;
+  }
+}
+
 /* ---------------- 絞り込みの色分け ---------------- */
 
 /* 3つの絞り込みが同じ色だと、どれを触っているのか分からなくなる。
