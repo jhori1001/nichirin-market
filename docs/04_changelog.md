@@ -12,6 +12,14 @@
 
 ## 2026-11-05
 
+### ヘッダーの下に姉妹サイト（アイカツ）への細い帯を置いた
+
+何を: 全ページの一番上（ヘッダーとページの間）に「姉妹サイト　アイカツ！アンコールの相場 →」（`/aikatsu`）の
+細い帯を右寄せで置いた（`app/layout.tsx`・`globals.css` の `.sister-bar`）。アイカツにも同じ見た目で
+日輪への帯を置いた（アイカツ: 反映済み）。フッターのリンクはそのまま。
+
+なぜ: ユーザー指示「この隙間に欲しいな」（アイカツのチャットから入れた）。
+
 ### robots.txt でアイカツ（kadosoba.com/aikatsu）のサイトマップも案内する
 
 何を: `frontend/src/app/robots.ts` の sitemap に `https://kadosoba.com/aikatsu/sitemap.xml` を足し、

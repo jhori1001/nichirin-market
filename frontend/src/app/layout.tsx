@@ -139,7 +139,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
 
-        <main>{children}</main>
+        <main>
+          {/* 姉妹サイトへの細い帯（ヘッダーとページの間）。同じ kadosoba.com の中（next.config.mjs の rewrites でアイカツへ中継）。このサイトの道ではないので <a> */}
+          <div className="sister-bar">
+            <a href="/aikatsu">
+              <span className="sister-bar-label">姉妹サイト</span>
+              アイカツ！アンコールの相場
+              <span className="sister-bar-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+          {children}
+        </main>
 
         <Footer />
       </body>
