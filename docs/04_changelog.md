@@ -12,6 +12,14 @@
 
 ## 2026-11-05
 
+### サイトのアイコンを新しいロゴに差し替えた
+
+何を: `frontend/src/app/icon.png`（192×192）と `apple-icon.png`（180×180、白背景）を、
+ユーザーから受け取った青い「カドソバ KADOSOBA」の丸いロゴに差し替えた。
+アイカツ図鑑（aikatsu-market）にも同じアイコンを入れた（アイカツ: 反映済み）。
+
+なぜ: ユーザー指示「これサイトのアイコンに反映して アイカツも」。
+
 ### kadosoba.com/aikatsu でアイカツのサイトを出す（中継の設定）
 
 何を: `frontend/next.config.mjs` に rewrites を足し、`kadosoba.com/aikatsu` と `/aikatsu/〜` を
