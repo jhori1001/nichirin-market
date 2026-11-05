@@ -23,6 +23,12 @@
 なぜ: ユーザー指示「アイカツも日輪同様にドメインを作成したい。kadosoba/aikatsu って感じにしたい」。
 （アイカツのチャットから入れた。アイカツへの反映は不要＝アイカツのための変更）
 
+確かめたこと（ブランチ claude/aikatsu-rewrite の page-check。中継先はアイカツの本番）:
+`/aikatsu` 200「アイカツ！アンコール 最新相場｜カドソバ」、`/aikatsu/cards` 200、
+`/aikatsu/cards/E1-04_PR` 200、`/aikatsu/hero-banner-1000.webp` 200（image/webp）、
+無い道 404。カドソバの `/`・`/cards`・`/ranking`・`/cards/A01-008`・`/sitemap.xml` は 200 のまま。
+page-check に「アイカツへの中継を試す」を足した。
+
 ---
 
 ## 2026-11-04
