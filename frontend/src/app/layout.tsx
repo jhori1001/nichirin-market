@@ -138,7 +138,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 置く（2026-11-05、ユーザー指示）。相手のサイトの道なので next/link ではなく <a> */}
             <a className="sister-btn" href="/aikatsu" aria-label="アイカツ！アンコールの相場はこちら">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/sister/aikatsu-banner-800.webp" width={800} height={200} alt="アイカツ！アンコールの相場はこちら" decoding="async" />
+              <img src="/sister/aikatsu-banner-800.webp?v=2" width={800} height={267} alt="アイカツ！アンコールの相場はこちら" decoding="async" />
             </a>
 
             {/* 検索は右端。どのページからでもカードを探せるように */}
