@@ -12,6 +12,13 @@
 
 ## 2026-11-05
 
+### robots.txt でアイカツ（kadosoba.com/aikatsu）のサイトマップも案内する
+
+何を: `frontend/src/app/robots.ts` の sitemap に `https://kadosoba.com/aikatsu/sitemap.xml` を足し、
+disallow に `/aikatsu/mylist` を足した。robots.txt はドメインのいちばん上（ここ）にしか置けないため。
+
+なぜ: アイカツを公開した（ユーザー「公開設定にして」、アイカツのチャットから入れた。アイカツ: 反映不要）。
+
 ### フッターに姉妹サイト（アイカツ）へのリンクを置いた
 
 何を: フッターに「姉妹サイト　アイカツ！アンコールの相場 →」（`/aikatsu`。rewrites でアイカツへ中継）を足した

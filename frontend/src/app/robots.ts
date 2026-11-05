@@ -17,9 +17,12 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // マイリストは端末ごとの中身なので、検索には載せない
-        disallow: ["/mylist"],
+        // （/aikatsu/mylist はアイカツのマイリスト。kadosoba.com/aikatsu はアイカツへ中継している）
+        disallow: ["/mylist", "/aikatsu/mylist"],
       },
     ],
-    sitemap: `${SITE.url}/sitemap.xml`,
+    // kadosoba.com/aikatsu（アイカツ、2026-11-05 公開）のサイトマップもここで案内する。
+    // robots.txt はドメインのいちばん上にしか置けず、ここはカドソバが出しているため
+    sitemap: [`${SITE.url}/sitemap.xml`, `${SITE.url}/aikatsu/sitemap.xml`],
   };
 }
