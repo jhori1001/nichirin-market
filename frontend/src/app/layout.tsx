@@ -142,9 +142,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>
           {/* 姉妹サイトへの細い帯（ヘッダーとページの間）。同じ kadosoba.com の中（next.config.mjs の rewrites でアイカツへ中継）。このサイトの道ではないので <a> */}
           <div className="sister-bar">
-            <a href="/aikatsu">
-              アイカツ！アンコールの相場
-              <span className="sister-bar-arrow" aria-hidden="true">→</span>
+            <a href="/aikatsu" aria-label="アイカツ！アンコールの相場はこちら">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/sister/aikatsu-banner-800.webp"
+                srcSet="/sister/aikatsu-banner-800.webp 800w, /sister/aikatsu-banner-1600.webp 1600w"
+                sizes="(min-width: 560px) 440px, 100vw"
+                width={1600}
+                height={400}
+                alt="アイカツ！アンコールの相場はこちら"
+                decoding="async"
+              />
             </a>
           </div>
           {children}
