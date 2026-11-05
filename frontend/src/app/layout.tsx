@@ -134,29 +134,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <MyListLink />
             </nav>
 
+            {/* 相手のサイト（カドソバ＝日輪とアイカツ）へのバナー。マイリストの横に小さなボタンの大きさで
+                置く（2026-11-05、ユーザー指示）。相手のサイトの道なので next/link ではなく <a> */}
+            <a className="sister-btn" href="/aikatsu" aria-label="アイカツ！アンコールの相場はこちら">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/sister/aikatsu-banner-800.webp" width={800} height={200} alt="アイカツ！アンコールの相場はこちら" decoding="async" />
+            </a>
+
             {/* 検索は右端。どのページからでもカードを探せるように */}
             <HeaderSearch />
           </div>
         </header>
 
-        <main>
-          {/* 姉妹サイトへの細い帯（ヘッダーとページの間）。同じ kadosoba.com の中（next.config.mjs の rewrites でアイカツへ中継）。このサイトの道ではないので <a> */}
-          <div className="sister-bar">
-            <a href="/aikatsu" aria-label="アイカツ！アンコールの相場はこちら">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/sister/aikatsu-banner-800.webp"
-                srcSet="/sister/aikatsu-banner-800.webp 800w, /sister/aikatsu-banner-1600.webp 1600w"
-                sizes="(min-width: 560px) 440px, 100vw"
-                width={1600}
-                height={400}
-                alt="アイカツ！アンコールの相場はこちら"
-                decoding="async"
-              />
-            </a>
-          </div>
-          {children}
-        </main>
+        <main>{children}</main>
 
         <Footer />
       </body>
