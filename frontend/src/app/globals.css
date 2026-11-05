@@ -2070,7 +2070,9 @@ th.num {
 .sister-btn {
   flex: 0 0 auto;
   display: block;
-  height: 32px;
+  /* 右寄せ。PCでは検索のすぐ左、スマホでは1行目の右端（2026-11-05、ユーザー指示「アイカツのサイズ小さいから大きくして右寄せにして」） */
+  margin-left: auto;
+  height: 40px;
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
@@ -2081,17 +2083,19 @@ th.num {
   transform: scale(0.96);
 }
 
+/* 画像はそのままの比率で出す（アイカツの画像は 3:1。前は 4:1 に切っていて、文字が小さく見えた） */
 .sister-btn img {
   display: block;
   height: 100%;
-  /* 両方のサイトで同じ大きさ（4:1）にそろえる。アイカツの画像は 3:1 なので、上下を少し切って収める
-     （2026-11-05、ユーザー指示「アイカツもこのバトスラと同じぐらいのサイズ感にして」） */
   width: auto;
-  aspect-ratio: 4 / 1;
-  object-fit: cover;
 }
 
-/* スマホでは1行目（ロゴ・カード・マイリスト・バナー）に収まるよう、バナーを小さく・間隔を詰める */
+/* バナーの右に検索が続くので、検索側の右寄せは外す */
+.sister-btn + .header-search {
+  margin-left: 0;
+}
+
+/* スマホでは1行目（ロゴ・カード・マイリスト・バナー）に収まるよう、間隔を詰める */
 @media (max-width: 559px) {
   .site-header-inner {
     column-gap: 12px;
@@ -2100,16 +2104,15 @@ th.num {
     gap: 12px;
   }
   .sister-btn {
-    height: 28px;
+    height: 40px;
   }
 }
 
 @media (max-width: 379px) {
   .sister-btn {
-    height: 24px;
+    height: 32px;
   }
 }
-
 
 /* ---------------- 文書ページ（運営者情報・免責事項など） ---------------- */
 
