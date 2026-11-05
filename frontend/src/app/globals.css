@@ -2068,29 +2068,26 @@ th.num {
    （2026-11-05、ユーザー指示「マイリストの横。小さくていい、ボタンみたいな感じのサイズで」）。
    スマホでは1行目の右端、PCでは検索の左 */
 .sister-btn {
-  /* 右寄せで、空いている幅いっぱいまで大きくする（2026-11-05、ユーザー指示
-     「間がまだあるから、結構敷き詰めちゃってもいい」）。アイカツの画像は 3:1。切らずにそのまま出す */
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  justify-content: flex-end;
-  margin-left: auto;
-}
-
-.sister-btn img {
+  flex: 0 0 auto;
   display: block;
-  width: 100%;
-  height: auto;
-  max-width: max-content;
-  max-height: 44px;
-  object-fit: contain;
+  /* 右寄せ。PCでは検索のすぐ左、スマホでは1行目の右端（2026-11-05、ユーザー指示「アイカツのサイズ小さいから大きくして右寄せにして」） */
+  margin-left: auto;
+  height: 40px;
   border-radius: 8px;
+  overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   transition: transform 0.12s ease;
 }
 
-.sister-btn:active img {
+.sister-btn:active {
   transform: scale(0.96);
+}
+
+/* 画像はそのままの比率で出す（アイカツの画像は 3:1。前は 4:1 に切っていて、文字が小さく見えた） */
+.sister-btn img {
+  display: block;
+  height: 100%;
+  width: auto;
 }
 
 /* バナーの右に検索が続くので、検索側の右寄せは外す */
@@ -2098,7 +2095,7 @@ th.num {
   margin-left: 0;
 }
 
-/* スマホでは1行目（ロゴ・カード・マイリスト・バナー）の残りの幅いっぱい */
+/* スマホでは1行目（ロゴ・カード・マイリスト・バナー）に収まるよう、間隔を詰める */
 @media (max-width: 559px) {
   .site-header-inner {
     column-gap: 12px;
@@ -2106,8 +2103,14 @@ th.num {
   .site-nav {
     gap: 12px;
   }
-  .sister-btn img {
-    max-height: 52px;
+  .sister-btn {
+    height: 40px;
+  }
+}
+
+@media (max-width: 379px) {
+  .sister-btn {
+    height: 32px;
   }
 }
 
