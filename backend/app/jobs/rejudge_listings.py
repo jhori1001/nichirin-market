@@ -121,12 +121,14 @@ def main() -> None:
                     description=listing.description_excerpt,
                     card_name=normalize.strip_display_suffix(card.name),
                     card_label=card.name,
+                    first_seen_at=listing.first_seen_at,
                 )
                 # 同じ名前の別のプロモの出品だった（2026-11-11、冨岡義勇の
                 # キャンペーン版・配布版）。そちらのカードへ移して判定し直す
                 if verdict.exclusion_reason == matching.OTHER_PROMO_REASON:
                     target_label = matching.promo_variant_of(
-                        listing.title, listing.description_excerpt, card.name
+                        listing.title, listing.description_excerpt, card.name,
+                        listing.first_seen_at,
                     )
                     target = promo_cards_by_name.get(target_label or "")
                     if target is not None:
@@ -135,6 +137,7 @@ def main() -> None:
                             description=listing.description_excerpt,
                             card_name=normalize.strip_display_suffix(target.name),
                             card_label=target.name,
+                            first_seen_at=listing.first_seen_at,
                         )
                         moved[f"{card.name} → {target.name}"] = (
                             moved.get(f"{card.name} → {target.name}", 0) + 1

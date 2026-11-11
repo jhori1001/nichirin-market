@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 import dataclasses
 import re
 from collections.abc import Iterable
@@ -543,6 +545,19 @@ PROMO_VARIANT_MARKERS: dict[str, tuple[str, ...]] = {
     ),
 }
 
+# 手がかりの無い出品でも、2種類目が出回る前から出ていたものは、1種類目に決めてよい。
+# 冨岡義勇の配布版は、おためしメモリーカードの出品が 11/9 に初めて見つかり、
+# 11/7 以前に初めて見た手がかり無しの出品はすべて 3,600〜5,000円（キャンペーン版の
+# 値段）だった（2026-11-11、inspect で確認）。11/8 は手がかり無しで 1,899円の出品が
+# あるため境目に含めない。
+# キー: 飾りを除いたカード名 → (この時刻より前に初めて見た出品なら, そのカード)
+PROMO_VARIANT_DEFAULT_BEFORE: dict[str, tuple[dt.datetime, str]] = {
+    "冨岡義勇": (
+        dt.datetime(2026, 11, 8, tzinfo=dt.timezone(dt.timedelta(hours=9))),
+        "冨岡義勇（プロモ）",
+    ),
+}
+
 # 相手のプロモの出品だった（巡回では保存しない・付け直しでは相手へ移す）
 OTHER_PROMO_REASON = "other_promo"
 # 同じ名前のどのプロモの出品か決められない
@@ -558,11 +573,18 @@ def _promo_group(card_label: str) -> list[str]:
     ]
 
 
-def promo_variant_of(title: str | None, description: str | None, card_label: str) -> str | None:
+def promo_variant_of(
+    title: str | None,
+    description: str | None,
+    card_label: str,
+    first_seen_at: dt.datetime | None = None,
+) -> str | None:
     """出品がどのプロモのものか。card_label と同じ名前のグループの中で決める。
 
     戻り値: 決まったカードの cards.name。決められなければ None。
     グループが無い（同じ名前のプロモが1種類だけの）カードは、card_label をそのまま返す。
+    手がかりが1つも無くても、2種類目が出回る前に初めて見た出品は1種類目にする
+    （PROMO_VARIANT_DEFAULT_BEFORE）。
     """
     group = _promo_group(card_label)
     if not group:
@@ -573,7 +595,13 @@ def promo_variant_of(title: str | None, description: str | None, card_label: str
         for label in group
         if any(marker.upper() in text for marker in PROMO_VARIANT_MARKERS[label])
     ]
-    return hits[0] if len(hits) == 1 else None
+    if len(hits) == 1:
+        return hits[0]
+    if not hits and first_seen_at is not None:
+        default = PROMO_VARIANT_DEFAULT_BEFORE.get(normalize.strip_display_suffix(card_label))
+        if default is not None and first_seen_at < default[0]:
+            return default[1]
+    return None
 
 
 def evaluate_promo(
@@ -582,6 +610,7 @@ def evaluate_promo(
     description: str | None = None,
     card_name: str,
     card_label: str | None = None,
+    first_seen_at: dt.datetime | None = None,
 ) -> MatchResult:
     """card_label（cards.name そのまま）を渡すと、同じ名前のプロモが複数ある
     ときに、どれの出品かも見る（PROMO_VARIANT_MARKERS）。"""
@@ -619,7 +648,7 @@ def evaluate_promo(
         )
 
     if card_label is not None:
-        variant = promo_variant_of(title, description, card_label)
+        variant = promo_variant_of(title, description, card_label, first_seen_at)
         details["promo_variant"] = variant
         if variant is None:
             return MatchResult(

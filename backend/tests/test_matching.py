@@ -324,3 +324,30 @@ def test_promo_without_variants_is_unchanged():
         title="竈門禰豆子 PR プロモ", card_name="竈門禰豆子", card_label="竈門禰豆子（プロモ）"
     )
     assert v.is_adopted
+
+
+def test_promo_variant_old_listing_without_marker_is_campaign():
+    import datetime as dt
+
+    jst = dt.timezone(dt.timedelta(hours=9))
+    title = "鬼滅の刃 日輪バトルスラッシュ 冨岡義勇 PR プロモカード"
+    old = dt.datetime(2026, 10, 19, 12, tzinfo=jst)
+    new = dt.datetime(2026, 11, 9, 12, tzinfo=jst)
+    v = matching.evaluate_promo(
+        title=title, card_name="冨岡義勇", card_label=CAMPAIGN, first_seen_at=old
+    )
+    assert v.is_adopted
+    v = matching.evaluate_promo(
+        title=title, card_name="冨岡義勇", card_label=HAIFU, first_seen_at=old
+    )
+    assert v.exclusion_reason == matching.OTHER_PROMO_REASON
+    v = matching.evaluate_promo(
+        title=title, card_name="冨岡義勇", card_label=CAMPAIGN, first_seen_at=new
+    )
+    assert v.exclusion_reason == matching.AMBIGUOUS_PROMO_REASON
+    # 配布版の手がかりがあれば、古くても配布版
+    v = matching.evaluate_promo(
+        title=title + " おためしメモリーカード", card_name="冨岡義勇",
+        card_label=HAIFU, first_seen_at=old,
+    )
+    assert v.is_adopted
