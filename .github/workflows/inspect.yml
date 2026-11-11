@@ -307,6 +307,46 @@ jobs:
               for r in dp:
                   print(f"  {r.date}  平均 {r.average_price}  中央値 {r.median_price}  "
                         f"{r.sample_count}件  期間 {r.window_days}日")
+
+              # 販売中の平均（グラフの赤い線）が日ごとに何件から出ているか、
+              # その出品がいつからいつまで見えていたかを並べる（2026-11-11、
+              # 「グラフが一定になってるけどあってるん？」を確かめるため）
+              print()
+              dp2 = cx.execute(text("""
+                  select date, average_asking_price, asking_count, lowest_asking_price, updated_at
+                    from daily_prices
+                   where card_pk = :pk and condition_grade = 'mint'
+                   order by date desc limit 14
+              """).bindparams(pk=card.id)).all()
+              print("販売中の平均（美品・直近14日）")
+              for r in dp2:
+                  up = r.updated_at.strftime("%m-%d %H:%M") if r.updated_at else "-"
+                  print(f"  {r.date}  平均 {r.average_asking_price}  {r.asking_count}件  "
+                        f"最安 {r.lowest_asking_price}  （書いた時刻 {up}）")
+              print()
+              ls = cx.execute(text("""
+                  select price, listing_status st, is_adopted ad, exclusion_reason ex,
+                         to_char(first_seen_at at time zone 'Asia/Tokyo', 'MM-DD') fs,
+                         to_char(last_seen_at at time zone 'Asia/Tokyo', 'MM-DD HH24:MI') lsn,
+                         to_char(sold_at at time zone 'Asia/Tokyo', 'MM-DD') sd,
+                         to_char(resolved_at at time zone 'Asia/Tokyo', 'MM-DD') rd,
+                         left(title, 36) t
+                    from sale_listings
+                   where card_pk = :pk and condition_grade = 'mint'
+                     and coalesce(last_seen_at, collected_at) >= now() - interval '21 days'
+                   order by is_adopted desc, first_seen_at
+              """).bindparams(pk=card.id)).all()
+              print(f"美品の出品（直近21日に見かけたもの） {len(ls)}件")
+              print("  採用 状態       値段   初見  最後に見た   売/消  タイトル")
+              for r in ls:
+                  print(f"  {'○' if r.ad else '×'}   {r.st:<9} {r.price:>7}円 {r.fs or '-':<5} "
+                        f"{r.lsn or '-':<11} {r.sd or r.rd or '-':<5} {r.t} {r.ex or ''}")
+              print()
+              seen = cx.execute(text("""
+                  select to_char(max(last_seen_at) at time zone 'Asia/Tokyo', 'MM-DD HH24:MI')
+                    from sale_listings where card_pk = :pk
+              """).bindparams(pk=card.id)).scalar()
+              print(f"このカードの出品を最後に見かけた時刻: {seen}")
           PY
 
       - name: 状態ごとの相場
