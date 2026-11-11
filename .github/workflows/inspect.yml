@@ -984,9 +984,11 @@ jobs:
                       select date, source, condition_grade, average_price, median_price,
                              sample_count, average_asking_price, lowest_asking_price, asking_count
                         from daily_prices where card_pk = :pk
-                       order by date desc limit 5
-                  """), {"pk": card.id}).all()
-                  print(f"    daily_prices（最新5件）:")
+                         and (:allg or condition_grade = 'mint')
+                       order by date desc limit :dl
+                  """), {"pk": card.id, "allg": card.card_id is not None,
+                         "dl": 5 if card.card_id is not None else 21}).all()
+                  print(f"    daily_prices（最新）:")
                   if not dp:
                       print("      （相場データがありません）")
                   for r in dp:
