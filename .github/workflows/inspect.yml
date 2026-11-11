@@ -968,7 +968,9 @@ jobs:
                   lim = 200 if card.card_id is None else 10
                   sample = cx.execute(text("""
                       select listing_status, is_adopted, exclusion_reason, price,
-                             match_score, title
+                             match_score,
+                             to_char(first_seen_at at time zone 'Asia/Tokyo', 'MM-DD')
+                               || ' ' || title as title
                         from sale_listings where card_pk = :pk and source='yahoo_flea'
                        order by first_seen_at desc limit :lim
                   """), {"pk": card.id, "lim": lim}).all()
