@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import logging
 
 from sqlalchemy import func, select, update
@@ -35,6 +36,10 @@ def main() -> None:
     parser.add_argument(
         "--card-id", default=None, help="このカードだけ埋める（例 A01-002）。省略で全カード"
     )
+    # 番号の無いプロモは名前で指定する（2026-11-11、冨岡義勇のプロモを2種類に
+    # 分けたとき、混ざっていた日の「販売中」を直すために足した）
+    parser.add_argument("--name", default=None, help="このカードだけ（cards.name そのまま）")
+    parser.add_argument("--since", default=None, help="この日付以降の行だけ（例 2026-11-09）")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -55,6 +60,12 @@ def main() -> None:
                 logger.error("カードが見つかりません: %s", args.card_id)
                 return
             target_pk = target.id
+        elif args.name:
+            target = db.scalar(select(Card).where(Card.name == args.name))
+            if target is None:
+                logger.error("カードが見つかりません: %s", args.name)
+                return
+            target_pk = target.id
 
         # 埋める対象は「すでにある行」だけ。日付を作り出さない
         stmt = (
@@ -64,6 +75,8 @@ def main() -> None:
         )
         if target_pk is not None:
             stmt = stmt.where(DailyPrice.card_pk == target_pk)
+        if args.since:
+            stmt = stmt.where(DailyPrice.date >= dt.date.fromisoformat(args.since))
         rows = db.execute(stmt).all()
 
         filled = 0
@@ -84,13 +97,26 @@ def main() -> None:
                     key = row.date.isoformat()
                     per_day[key] = per_day.get(key, 0) + 1
 
+            if target_pk is not None:
+                logger.info(
+                    "  %s %-7s 販売中の平均 %s（%d件, 最安 %s）",
+                    row.date, row.condition_grade, value, len(prices),
+                    min(prices) if prices else None,
+                )
+
             if not args.dry_run:
+                values = {"average_asking_price": value, "updated_at": func.now()}
+                # 1枚に絞ったときは、件数と最安も同じ出品から入れ直す
+                # （出品の持ち主のカードを付け替えたあとなど、3つとも古い値のままになるため）
+                if target_pk is not None:
+                    values["asking_count"] = len(prices)
+                    values["lowest_asking_price"] = min(prices) if prices else None
                 db.execute(
                     update(DailyPrice)
                     .where(DailyPrice.id == row.id)
                     # 画面側は updated_at の最大値を「データの版」として見ている。
                     # 明示して更新し、入れ直した直後から新しい数字が出るようにする
-                    .values(average_asking_price=value, updated_at=func.now())
+                    .values(**values)
                 )
 
         logger.info("対象 %d行 / 平均あり %d行 / 件数不足で空 %d行", len(rows), filled, empty)

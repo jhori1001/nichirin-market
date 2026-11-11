@@ -17,6 +17,14 @@ on:
         description: "このカードだけ埋める（例 A01-002）。空なら全カード"
         required: false
         default: ""
+      name:
+        description: "番号の無いプロモを名前で（例 冨岡義勇（プロモ））。空なら使わない"
+        required: false
+        default: ""
+      since:
+        description: "この日付以降の行だけ（例 2026-11-09）。空なら全期間"
+        required: false
+        default: ""
 
 jobs:
   backfill:
@@ -47,8 +55,12 @@ jobs:
       - name: 埋める
         env:
           CARD_ID: ${{ inputs.card_id }}
+          NAME: ${{ inputs.name }}
+          SINCE: ${{ inputs.since }}
         run: |
-          args=""
-          if [ -n "$CARD_ID" ]; then args="$args --card-id $CARD_ID"; fi
-          if [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run"; fi
-          python -m app.jobs.backfill_asking_average $args
+          args=()
+          if [ -n "$CARD_ID" ]; then args+=(--card-id "$CARD_ID"); fi
+          if [ -n "$NAME" ]; then args+=(--name "$NAME"); fi
+          if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args+=(--dry-run); fi
+          python -m app.jobs.backfill_asking_average "${args[@]}"
