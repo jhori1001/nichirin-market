@@ -272,8 +272,13 @@ def asking_prices_on(
     source_code: str,
     grade: str,
     day: dt.date,
+    fresh_only: bool = False,
 ) -> list[int]:
     """その日に販売中だったと言える出品の価格。過去の日付を埋めるときに使う。
+
+    fresh_only=True のときは、毎日の計算（_bulk_asking_rows の _fresh）と同じく
+    「その日から見て出品から30日以内、または出品日が不明」のものだけにする
+    （2026-11-11 追加。毎日の計算と同じ値で過去を直したいとき用）。
 
     「その日に販売中だった」は、次の両方を満たすもの。
       - 最初に見つけた日から最後に見かけた日までの間に、その日が入っている
@@ -315,6 +320,11 @@ def asking_prices_on(
         jst_day(SaleListing.last_seen_at) >= day,
         still_open_that_day,
     ).order_by(nulls_last(SaleListing.first_seen_at.desc()))
+    if fresh_only:
+        since = day - dt.timedelta(days=MAX_LISTING_AGE_DAYS)
+        stmt = stmt.where(
+            or_(SaleListing.listed_at.is_(None), jst_day(SaleListing.listed_at) >= since)
+        )
     return list(db.execute(_grade_filter(stmt, grade)).scalars().all())
 
 

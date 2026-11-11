@@ -85,8 +85,11 @@ def main() -> None:
         for row in rows:
             if row.card_pk not in cards:
                 continue
+            # 1枚に絞ったときは、毎日の計算と同じ「出品から30日以内」に揃える
+            # （直した日と直していない日で、数え方が食い違わないように）
             prices = daily_pricing.asking_prices_on(
-                db, row.card_pk, source, row.condition_grade, row.date
+                db, row.card_pk, source, row.condition_grade, row.date,
+                fresh_only=target_pk is not None,
             )
             value = daily_pricing.asking_average(prices, config)
             if value is None:
