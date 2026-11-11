@@ -571,7 +571,15 @@ def scan_promo_card(
     match_name = _match_name(card)
     entries: list[tuple[FleaListing, matching.MatchResult]] = []
     for listing in listings:
-        verdict = matching.evaluate_promo(title=listing.title, card_name=match_name)
+        verdict = matching.evaluate_promo(
+            title=listing.title, card_name=match_name, card_label=card.name
+        )
+        # 同じ名前の別のプロモの出品は、こちらには保存しない（そちらの巡回で保存する）。
+        # こちらに保存すると、出品の持ち主が先に保存したカードに固定されて
+        # （_bulk_upsert_open_listings はカードをまたいで上書きしない）、
+        # 本来のカードへ移らなくなる
+        if verdict.exclusion_reason == matching.OTHER_PROMO_REASON:
+            continue
         entries.append((listing, verdict))
         if verdict.is_adopted:
             result.adopted += 1

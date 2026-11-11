@@ -281,3 +281,46 @@ def test_normal_sr_is_kept():
     )
     result = evaluate(criteria, "鬼滅の刃 日輪バトルスラッシュ 冨岡義勇 SR 初版")
     assert result.is_adopted is True
+
+
+# ---- 同じ名前のプロモが2種類（2026-11-11、冨岡義勇のキャンペーン版・配布版）
+
+CAMPAIGN = "冨岡義勇（プロモ）"
+HAIFU = "冨岡義勇（配布プロモ）"
+
+
+def _promo(title, label):
+    return matching.evaluate_promo(title=title, card_name="冨岡義勇", card_label=label)
+
+
+def test_promo_variant_campaign_by_number_and_word():
+    for title in (
+        "鬼滅の刃 日輪バトルスラッシュ 冨岡義勇 PR P02-003 キャンペーン",
+        "冨岡義勇 PR 限定品 非売品 Ｐ０２－００３ プロモ",
+        "冨岡義勇 PR プロモ NOT FOR SALE",
+    ):
+        assert _promo(title, CAMPAIGN).is_adopted
+        assert _promo(title, HAIFU).exclusion_reason == matching.OTHER_PROMO_REASON
+
+
+def test_promo_variant_haifu_by_memory_card():
+    for title in (
+        "鬼滅の刃 日輪バトルスラッシュ 冨岡義勇 PR おためしメモリーカード",
+        "鬼滅の刃日輪バトルスラッシュ 配布カード1枚 / 冨岡義勇PR",
+        "冨岡義勇 PR P01-004",
+    ):
+        assert _promo(title, HAIFU).is_adopted
+        assert _promo(title, CAMPAIGN).exclusion_reason == matching.OTHER_PROMO_REASON
+
+
+def test_promo_variant_undecidable_goes_nowhere():
+    title = "鬼滅の刃 日輪バトルスラッシュ 冨岡義勇 PR"
+    assert _promo(title, CAMPAIGN).exclusion_reason == matching.AMBIGUOUS_PROMO_REASON
+    assert _promo(title, HAIFU).exclusion_reason == matching.AMBIGUOUS_PROMO_REASON
+
+
+def test_promo_without_variants_is_unchanged():
+    v = matching.evaluate_promo(
+        title="竈門禰豆子 PR プロモ", card_name="竈門禰豆子", card_label="竈門禰豆子（プロモ）"
+    )
+    assert v.is_adopted

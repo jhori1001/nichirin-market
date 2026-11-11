@@ -509,7 +509,82 @@ _PROMO_EXCLUDE_REASONS = tuple(r for r in NEGATIVE_KEYWORDS if r != "promo")
 _PR_TOKEN_RE = re.compile(r"(?<![A-Za-z])PR(?![A-Za-z])")
 
 
-def evaluate_promo(*, title: str | None, description: str | None = None, card_name: str) -> MatchResult:
+# 同じ名前のプロモが複数あるとき、出品がどれのものかを文字で見分ける手がかり
+# （2026-11-11、冨岡義勇のプロモが2種類あると分かった。ユーザー指摘）。
+#
+# キーは cards.name（表示用の飾り込み）。手がかりは normalize.compact した
+# タイトル（大文字・記号と空白抜き）に対して探すので、ここも同じ形で書く
+# （「P02-003」「Ｐ０２－００３」「P02 003」はどれも P02003 になる）。
+#
+#   キャンペーン版（P02-003）… 成約は約3,600〜4,800円。キャンペーンの景品。
+#   配布版（P01-004）       … 約300〜1,300円。おためしメモリーカードと一緒に配られた。
+#
+# 同じグループの「自分の手がかり」だけがあれば自分、「相手の手がかり」だけが
+# あれば相手、どちらも無い・両方ある出品は決められないので、どちらにも入れない
+# （相場は件数より正しさを優先する、CLAUDE.md §3）。
+# 「非売品」はどちらの出品にも書かれるので手がかりにしない。
+PROMO_VARIANT_MARKERS: dict[str, tuple[str, ...]] = {
+    "冨岡義勇（プロモ）": (
+        "P02003",
+        "キャンペーン",
+        "NOTFORSALE",
+        "プライズ",
+        "スペシャルカード",
+        "応募",
+        "第二弾",
+        "2弾",
+    ),
+    "冨岡義勇（配布プロモ）": (
+        "P01004",
+        "おためし",
+        "お試し",
+        "オタメシ",
+        "配布",
+    ),
+}
+
+# 相手のプロモの出品だった（巡回では保存しない・付け直しでは相手へ移す）
+OTHER_PROMO_REASON = "other_promo"
+# 同じ名前のどのプロモの出品か決められない
+AMBIGUOUS_PROMO_REASON = "ambiguous_promo"
+
+
+def _promo_group(card_label: str) -> list[str]:
+    base = normalize.strip_display_suffix(card_label)
+    return [
+        label
+        for label in PROMO_VARIANT_MARKERS
+        if normalize.strip_display_suffix(label) == base
+    ]
+
+
+def promo_variant_of(title: str | None, description: str | None, card_label: str) -> str | None:
+    """出品がどのプロモのものか。card_label と同じ名前のグループの中で決める。
+
+    戻り値: 決まったカードの cards.name。決められなければ None。
+    グループが無い（同じ名前のプロモが1種類だけの）カードは、card_label をそのまま返す。
+    """
+    group = _promo_group(card_label)
+    if not group:
+        return card_label
+    text = normalize.compact(f"{title or ''} {description or ''}")
+    hits = [
+        label
+        for label in group
+        if any(marker.upper() in text for marker in PROMO_VARIANT_MARKERS[label])
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
+def evaluate_promo(
+    *,
+    title: str | None,
+    description: str | None = None,
+    card_name: str,
+    card_label: str | None = None,
+) -> MatchResult:
+    """card_label（cards.name そのまま）を渡すと、同じ名前のプロモが複数ある
+    ときに、どれの出品かも見る（PROMO_VARIANT_MARKERS）。"""
     haystack = normalize.normalize_for_search(f"{title or ''} {description or ''}")
     details: dict[str, Any] = {}
 
@@ -542,5 +617,17 @@ def evaluate_promo(*, title: str | None, description: str | None = None, card_na
         return MatchResult(
             score=0, is_adopted=False, exclusion_reason=reasons[0], details=details | {"reasons": reasons}
         )
+
+    if card_label is not None:
+        variant = promo_variant_of(title, description, card_label)
+        details["promo_variant"] = variant
+        if variant is None:
+            return MatchResult(
+                score=0, is_adopted=False, exclusion_reason=AMBIGUOUS_PROMO_REASON, details=details
+            )
+        if variant != card_label:
+            return MatchResult(
+                score=0, is_adopted=False, exclusion_reason=OTHER_PROMO_REASON, details=details
+            )
 
     return MatchResult(score=100, is_adopted=True, exclusion_reason=None, details=details)

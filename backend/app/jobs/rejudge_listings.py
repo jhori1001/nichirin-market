@@ -65,6 +65,14 @@ def main() -> None:
             )
         ambiguous_listings = 0
         by_image = 0
+        # 番号の無いプロモ（名前で引く）。同じ名前の別のプロモへ移すときに使う
+        promo_cards_by_name = {
+            c.name: c
+            for c in cards.values()
+            if c.card_id is None and c.rarity == "PR" and c.name and c.is_active
+        }
+        moved: dict[str, int] = {}
+        moved_examples: list[str] = []
 
         listings = db.scalars(select(SaleListing)).all()
         changed = 0
@@ -112,7 +120,37 @@ def main() -> None:
                     title=listing.title,
                     description=listing.description_excerpt,
                     card_name=normalize.strip_display_suffix(card.name),
+                    card_label=card.name,
                 )
+                # 同じ名前の別のプロモの出品だった（2026-11-11、冨岡義勇の
+                # キャンペーン版・配布版）。そちらのカードへ移して判定し直す
+                if verdict.exclusion_reason == matching.OTHER_PROMO_REASON:
+                    target_label = matching.promo_variant_of(
+                        listing.title, listing.description_excerpt, card.name
+                    )
+                    target = promo_cards_by_name.get(target_label or "")
+                    if target is not None:
+                        verdict = matching.evaluate_promo(
+                            title=listing.title,
+                            description=listing.description_excerpt,
+                            card_name=normalize.strip_display_suffix(target.name),
+                            card_label=target.name,
+                        )
+                        moved[f"{card.name} → {target.name}"] = (
+                            moved.get(f"{card.name} → {target.name}", 0) + 1
+                        )
+                        if len(moved_examples) < 40:
+                            moved_examples.append(
+                                f"{listing.listing_status} {listing.price}円 "
+                                f"{'採用' if verdict.is_adopted else verdict.exclusion_reason} "
+                                f"{(listing.title or '')[:60]}"
+                            )
+                        if not args.dry_run:
+                            listing.card_pk = target.id
+                            listing.match_score = verdict.score
+                            listing.is_adopted = verdict.is_adopted
+                            listing.exclusion_reason = verdict.exclusion_reason
+                        continue
             else:
                 # 弾の取り違え。相手の弾がまだ無かった頃から出ていた出品なら、
                 # このカードで確定できるので、これまでどおり採用したままにする。
@@ -192,6 +230,10 @@ def main() -> None:
         logger.info("  絵で見分けたので触らなかった出品: %d件", by_image)
         for reason, count in sorted(reasons.items(), key=lambda x: -x[1]):
             logger.info("  採用→除外の内訳: %s %d件", reason, count)
+        for key, count in moved.items():
+            logger.info("  別のプロモへ移す: %s %d件", key, count)
+        for line in moved_examples:
+            logger.info("  移す出品の例: %s", line)
         for line in flipped_in:
             logger.info("  除外→採用の例: %s", line)
         for line in flipped_out:
