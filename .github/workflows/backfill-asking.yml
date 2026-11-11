@@ -25,6 +25,15 @@ on:
         description: "この日付以降の行だけ（例 2026-11-09）。空なら全期間"
         required: false
         default: ""
+      until:
+        description: "この日付までの行だけ（例 2026-11-10）。空なら最新まで"
+        required: false
+        default: ""
+      clear:
+        description: "埋めずに、その日の販売中を空にする（1枚に絞ったときだけ）"
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   backfill:
@@ -57,10 +66,13 @@ jobs:
           CARD_ID: ${{ inputs.card_id }}
           NAME: ${{ inputs.name }}
           SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
         run: |
           args=()
           if [ -n "$CARD_ID" ]; then args+=(--card-id "$CARD_ID"); fi
           if [ -n "$NAME" ]; then args+=(--name "$NAME"); fi
           if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
+          if [ -n "$UNTIL" ]; then args+=(--until "$UNTIL"); fi
+          if [ "${{ inputs.clear }}" = "true" ]; then args+=(--clear); fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then args+=(--dry-run); fi
           python -m app.jobs.backfill_asking_average "${args[@]}"

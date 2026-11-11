@@ -40,6 +40,11 @@ def main() -> None:
     # 分けたとき、混ざっていた日の「販売中」を直すために足した）
     parser.add_argument("--name", default=None, help="このカードだけ（cards.name そのまま）")
     parser.add_argument("--since", default=None, help="この日付以降の行だけ（例 2026-11-09）")
+    parser.add_argument("--until", default=None, help="この日付までの行だけ（例 2026-11-10）")
+    # 埋め直すのではなく、その日の「販売中」を空にする。別のカードの出品が
+    # 混ざって書かれた日など、正しい値を後から作れない日に使う（グラフは
+    # 前後の点をつなぐので、落ち込みだけが消える）。1枚に絞ったときだけ使える
+    parser.add_argument("--clear", action="store_true", help="販売中の平均・件数・最安を空にする")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -77,6 +82,11 @@ def main() -> None:
             stmt = stmt.where(DailyPrice.card_pk == target_pk)
         if args.since:
             stmt = stmt.where(DailyPrice.date >= dt.date.fromisoformat(args.since))
+        if args.until:
+            stmt = stmt.where(DailyPrice.date <= dt.date.fromisoformat(args.until))
+        if args.clear and target_pk is None:
+            logger.error("--clear は --card-id か --name で1枚に絞ったときだけ使えます")
+            return
         rows = db.execute(stmt).all()
 
         filled = 0
@@ -84,6 +94,20 @@ def main() -> None:
         per_day: dict[str, int] = {}
         for row in rows:
             if row.card_pk not in cards:
+                continue
+            if args.clear:
+                logger.info("  %s %-7s 販売中を空にする", row.date, row.condition_grade)
+                if not args.dry_run:
+                    db.execute(
+                        update(DailyPrice)
+                        .where(DailyPrice.id == row.id)
+                        .values(
+                            average_asking_price=None,
+                            lowest_asking_price=None,
+                            asking_count=0,
+                            updated_at=func.now(),
+                        )
+                    )
                 continue
             # 1枚に絞ったときは、毎日の計算と同じ「出品から30日以内」に揃える
             # （直した日と直していない日で、数え方が食い違わないように）
