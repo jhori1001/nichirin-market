@@ -4100,3 +4100,14 @@ th.num {
 .shop-ref-aside .chart-box {
   height: 120px;
 }
+
+/* 価格推移は金額の列の中ではなく、箱の幅いっぱいに出す（2026-11-11、
+   「横幅狭いから広くして」）。横に広がったぶん、狭い画面では少し背も伸ばす */
+.shop-ref > .shop-ref-history {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.shop-ref-below .chart-box {
+  height: 150px;
+}

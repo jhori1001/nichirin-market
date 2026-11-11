@@ -117,12 +117,6 @@ function ShopRef({
           {shop.shop}の{soldOut ? "参考価格（在庫なし）" : "販売価格"}
           {!soldOut && shop.stock !== null ? `（在庫${shop.stock}）` : ""}
         </div>
-        {history.length > 0 ? (
-          <details className="shop-ref-history">
-            <summary>価格推移</summary>
-            <ShopPriceSection points={history} shopLabel={shop.shop} />
-          </details>
-        ) : null}
       </div>
       {shop.url ? (
         <a
@@ -135,6 +129,15 @@ function ShopRef({
           店で見る
           <span aria-hidden="true"> ↗</span>
         </a>
+      ) : null}
+      {/* 価格推移は金額・ボタンの下に、箱の幅いっぱいで出す（2026-11-11、
+          ユーザー指摘「横幅狭いから広くして」。金額の列の中だと、横の
+          「店で見る」ぶん幅を取られて半分ほどしか無かった） */}
+      {history.length > 0 ? (
+        <details className="shop-ref-history">
+          <summary>価格推移</summary>
+          <ShopPriceSection points={history} shopLabel={shop.shop} />
+        </details>
       ) : null}
     </div>
   );
