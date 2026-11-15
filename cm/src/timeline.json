@@ -1,0 +1,115 @@
+{
+ "fps": 30,
+ "total": 38.7,
+ "scenes": [
+  {
+   "key": "intro",
+   "kind": "intro",
+   "start": 0.0,
+   "dur": 2.58,
+   "narr": 2.176
+  },
+  {
+   "key": "r10",
+   "kind": "rank",
+   "start": 2.58,
+   "dur": 3.0,
+   "narr": 2.6453333333333333,
+   "rank": 10
+  },
+  {
+   "key": "r9",
+   "kind": "rank",
+   "start": 5.58,
+   "dur": 2.0,
+   "narr": 1.344,
+   "rank": 9
+  },
+  {
+   "key": "r8",
+   "kind": "rank",
+   "start": 7.58,
+   "dur": 2.2,
+   "narr": 1.8453333333333333,
+   "rank": 8
+  },
+  {
+   "key": "r7",
+   "kind": "rank",
+   "start": 9.78,
+   "dur": 2.89,
+   "narr": 2.538666666666667,
+   "rank": 7
+  },
+  {
+   "key": "r6",
+   "kind": "rank",
+   "start": 12.67,
+   "dur": 2.9,
+   "narr": 2.5493333333333332,
+   "rank": 6
+  },
+  {
+   "key": "r5",
+   "kind": "rank",
+   "start": 15.57,
+   "dur": 2.0,
+   "narr": 1.6,
+   "rank": 5
+  },
+  {
+   "key": "r4",
+   "kind": "rank",
+   "start": 17.57,
+   "dur": 3.02,
+   "narr": 2.6666666666666665,
+   "rank": 4
+  },
+  {
+   "key": "r3",
+   "kind": "rank",
+   "start": 20.59,
+   "dur": 3.11,
+   "narr": 2.6133333333333333,
+   "rank": 3
+  },
+  {
+   "key": "r2",
+   "kind": "rank",
+   "start": 23.7,
+   "dur": 2.6,
+   "narr": 1.8773333333333333,
+   "rank": 2
+  },
+  {
+   "key": "r1-tease",
+   "kind": "tease",
+   "start": 26.3,
+   "dur": 2.2,
+   "narr": 1.6
+  },
+  {
+   "key": "r1",
+   "kind": "rank",
+   "start": 28.5,
+   "dur": 3.4,
+   "narr": 1.728,
+   "rank": 1
+  },
+  {
+   "key": "list",
+   "kind": "list",
+   "start": 31.9,
+   "dur": 3.4,
+   "narr": 2.1226666666666665
+  },
+  {
+   "key": "end",
+   "kind": "end",
+   "start": 35.3,
+   "dur": 3.4,
+   "narr": 2.6026666666666665
+  }
+ ],
+ "date": "2026-11-15"
+}

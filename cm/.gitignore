@@ -1,0 +1,6 @@
+node_modules/
+out/
+public/audio/bgm*.wav
+public/fonts/*.ttf
+# カード画像はリポジトリに入れない（CLAUDE.md §4）
+public/cards/
