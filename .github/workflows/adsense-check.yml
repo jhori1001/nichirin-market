@@ -1,0 +1,25 @@
+name: AdSenseのコードが本番に出ているか
+
+# 本番（kadosoba.com）を開き、AdSense のコードが元のHTMLの <head> にあるか・ads.txt が出ているかを確かめる
+# （2026-11-16、AdSense の「サイトを確認できませんでした」の調査で足した）。自分のサイトを数回開くだけ。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: 確かめる
+        run: |
+          for path in / /aikatsu /cards; do
+            code=$(curl -s -m 30 -o /tmp/p.html -w '%{http_code}' "https://kadosoba.com$path")
+            head_part=$(sed -n '1,/<\/head>/p' /tmp/p.html)
+            if echo "$head_part" | grep -q 'adsbygoogle.js?client=ca-pub-'; then inhead="headにあり"; else inhead="headに無い"; fi
+            if grep -q 'adsbygoogle.js' /tmp/p.html; then anywhere="HTMLのどこかにあり"; else anywhere="HTMLに無い"; fi
+            meta=$(grep -o 'name="google-adsense-account"[^>]*' /tmp/p.html | head -1)
+            echo "$path http=$code $inhead / $anywhere / meta: ${meta:-無し}"
+          done
+          echo "--- ads.txt ---"
+          curl -s -m 30 -w '\nhttp=%{http_code}\n' https://kadosoba.com/ads.txt
