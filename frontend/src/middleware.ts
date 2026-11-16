@@ -17,6 +17,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { SITE } from "@/lib/site";
+import { isAiBot } from "@/lib/aiBots";
 
 /** 文字列の比較にかかる時間から答えが漏れないようにする。 */
 function safeEqual(a: string, b: string): boolean {
@@ -46,6 +47,15 @@ function unauthorized(): NextResponse {
 }
 
 export function middleware(request: NextRequest) {
+  // AIのロボット（名乗って来たもの）にはページを出さない（2026-11-16、lib/aiBots.ts）。
+  // kadosoba.com/aikatsu（アイカツへの中継）もここを通るので、両方まとめて止まる。
+  // robots.txt だけは読めるようにしておく（「来ないで」を読んでもらうため）
+  if (isAiBot(request.headers.get("user-agent")) && request.nextUrl.pathname !== "/robots.txt") {
+    return new NextResponse("AIによる収集はお断りしています", {
+      status: 403,
+      headers: { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" },
+    });
+  }
   const admin = isAdminPath(request.nextUrl.pathname);
 
   // 全体公開（2026-10-01）。/admin 以外はBasic認証を素通りにする。

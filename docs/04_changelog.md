@@ -10,6 +10,26 @@
 
 ---
 
+## 2026-11-16（AIのロボットを断る・ランキングAPIを作り置きに）
+
+### AIのロボットを断る（アイカツにも同じものを入れた）
+
+何を:
+- `lib/aiBots.ts` にAIのロボットの名前（ChatGPT・Claude・Perplexity・CCBot・Bytespider・Amazonbot・Meta など約30）をまとめた。
+- `middleware.ts`: 名乗って来たAIのロボットには 403 を返す（robots.txt だけは読める）。
+- Google（Googlebot・Google-Extended）とリンクのカード表示用（Twitterbot など）は止めない。
+なぜ: ユーザー指示「ほかの人がAIで読み込ませたり、悪用するときのセキュリティ」「googleのAIはいい」。
+名前を偽るロボットや、人が画面をコピーしてAIに貼るのは防げない（大手のAIに読ませないための対策）。
+- `robots.ts`: 上のロボットに `Disallow: /`。kadosoba.com/aikatsu の分もここで効く。
+
+### `/api/x-ranking` を30分の作り置きにし、変な付け足しを断る
+
+何を: 返すときに `Cache-Control: public, s-maxage=1800, stale-while-revalidate=600` を付け、Vercel の配信側で30分使い回す。
+`n` 以外の付け足しがある・`n` が 1〜20 の整数でないときは DB を読まずに 400。作り置きは最大20通り。
+なぜ: 呼ばれるたびに DB を読む作りで、誰かが繰り返し叩くと（乱数を付けて作り置きをすり抜けると）そのたびに Neon が起きて料金がかかった。
+使っているのは X 投稿（`scripts/post-x-ranking.mjs`、付け足し無し）とランキング動画（`?n=10`）だけで、どちらもこの形のまま通る。
+DB: 変えていない。
+
 ## 2026-11-16（Google AdSense の準備）
 
 ### Google AdSense の審査の準備（kadosoba.com、カドソバ・アイカツ共通）

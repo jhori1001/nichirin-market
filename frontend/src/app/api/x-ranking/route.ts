@@ -17,10 +17,21 @@ export const dynamic = "force-dynamic";
  * 認証は無し。ランキングページで誰でも見られる内容と同じなので、
  * JSONにしても新しく何かが漏れるわけではない。
  */
+// 30分は配信側（Vercel）の作り置きを返す（2026-11-16）。以前は呼ばれるたびにDBを読んでいて、
+// 誰かが繰り返し叩くとそのたびに Neon が起きて料金がかかる作りだった。
+// 使っているのは毎日の X 投稿とランキング動画（どちらも1日1回ほど）なので、30分古くても困らない
+const CACHE = "public, s-maxage=1800, stale-while-revalidate=600";
+
 export async function GET(request: Request) {
   // 件数。X の投稿は既定の5件。ランキング動画（2026-11-15、TOP10）は ?n=10 で読む
-  const asked = Number(new URL(request.url).searchParams.get("n") ?? "5");
-  const n = Number.isFinite(asked) ? Math.min(Math.max(Math.trunc(asked), 1), 20) : 5;
+  const params = new URL(request.url).searchParams;
+  // n 以外の付け足し（?n=5&x=乱数 など）で作り置きをすり抜けてDBを読ませる使い方を断る。
+  // n も 1〜20 の整数だけ。これで作り置きは最大20通りに収まる
+  const raw = params.get("n") ?? "5";
+  if ([...params.keys()].some((k) => k !== "n") || !/^(?:[1-9]|1\d|20)$/.test(raw)) {
+    return NextResponse.json({ error: "bad request" }, { status: 400, headers: { "Cache-Control": CACHE } });
+  }
+  const n = Number(raw);
 
   const res = await fetchCards({ per_page: 200, sort: "price_desc", long_term: true });
   if (!res.ok) {
@@ -49,5 +60,8 @@ export async function GET(request: Request) {
     };
   });
 
-  return NextResponse.json({ date: new Date().toISOString().slice(0, 10), items: top5 });
+  return NextResponse.json(
+    { date: new Date().toISOString().slice(0, 10), items: top5 },
+    { headers: { "Cache-Control": CACHE } },
+  );
 }
