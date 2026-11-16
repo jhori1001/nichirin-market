@@ -311,7 +311,7 @@ export default async function CardDetailPage({
       {publicSales.length === 0 ? (
         <div className="empty">この カードの出品はまだ見つかっていません。</div>
       ) : (
-        <SalesTable items={publicSales} />
+        <SalesTable items={publicSales} mercariUrl={mercariSearchUrl(keyword, SITE.mercariAffiliateId)} />
       )}
 
     </>

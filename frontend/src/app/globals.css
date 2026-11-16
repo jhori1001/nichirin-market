@@ -4190,3 +4190,20 @@ th.num {
   background: var(--accent, #c8102e);
   color: #fff;
 }
+
+/* 出品一覧の行のボタンを「フリマ」「メルカリ」の2つに（2026-11-16、ユーザーが見本A案＝横に2つを選択）。
+   メルカリは同じ出品が無いので、そのカード名の検索を開く（上の「メルカリで探す」と同じ。アフィリエイトID付き） */
+.see-pair {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.see-pair .see-btn {
+  text-align: center;
+}
+.see-btn.mercari {
+  background: #e53935;
+}
+.see-btn.mercari:active {
+  background: #c62828;
+}

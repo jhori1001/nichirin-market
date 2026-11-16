@@ -75,7 +75,8 @@ function timeOf(item: PublicListing): number {
  * 集計のやり方をそのまま組み立て直せてしまうため。
  * 判定を確かめたいときは GitHub Actions の「DB調査」から見る。
  */
-export function SalesTable({ items }: { items: PublicListing[] }) {
+/** mercariUrl: 行の「メルカリ」ボタンの行き先（そのカード名のメルカリ検索。無ければボタンを出さない。2026-11-16） */
+export function SalesTable({ items, mercariUrl }: { items: PublicListing[]; mercariUrl?: string }) {
   const [status, setStatus] = useState("all");
   const [grade, setGrade] = useState("all");
   const [sort, setSort] = useState("date");
@@ -215,17 +216,30 @@ export function SalesTable({ items }: { items: PublicListing[] }) {
                     )}
                   </td>
                   <td className="col-link">
-                    {item.url ? (
-                      <a
-                        className="see-btn"
-                        href={item.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`${item.title ?? item.external_id} をYahoo!フリマで見る`}
-                      >
-                        フリマで見る
-                      </a>
-                    ) : null}
+                    <div className="see-pair">
+                      {item.url ? (
+                        <a
+                          className="see-btn"
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${item.title ?? item.external_id} をYahoo!フリマで見る`}
+                        >
+                          フリマ
+                        </a>
+                      ) : null}
+                      {mercariUrl ? (
+                        <a
+                          className="see-btn mercari"
+                          href={mercariUrl}
+                          target="_blank"
+                          rel="sponsored nofollow noreferrer"
+                          aria-label="このカードをメルカリで探す"
+                        >
+                          メルカリ
+                        </a>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
