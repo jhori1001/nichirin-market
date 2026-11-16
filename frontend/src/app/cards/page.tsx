@@ -26,7 +26,8 @@ export default async function CardsPage() {
   // 出品が無いカードを隠すと、収録カードの一覧として穴が空いてしまう
   // （相場の順位は /ranking のほうで、値の付いたものだけを並べている）。
   // 取れなければ作り置きを更新しない（前の日のページが出続ける）
-  const all = orThrow(await fetchAllCards({ sort: "card_id" }));
+  // 値上がり順・値下がり順の期間タブ（7・30・60・90日）に使うので long_term を付ける（2026-11-16）
+  const all = orThrow(await fetchAllCards({ sort: "card_id", long_term: true }));
   // 絞り込みの選択肢も全カードから作る。そうしないと、出品がまだ無い弾が
   // 「弾」の選択肢に出てこない
   const rarityOptions = ["UR", "SR", "R", "C", "PR"].filter((r) => all.some((c) => c.rarity === r));

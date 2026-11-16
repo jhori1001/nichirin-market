@@ -413,6 +413,8 @@ function conditionPrice(
   at7: PriceRow | undefined,
   at30: PriceRow | undefined,
   recent: PriceRow | undefined,
+  at60?: PriceRow,
+  at90?: PriceRow,
 ): ConditionPrice {
   const item: ConditionPrice = {
     grade,
@@ -435,6 +437,10 @@ function conditionPrice(
     change_7d_ratio: null,
     change_30d_amount: null,
     change_30d_ratio: null,
+    change_60d_amount: null,
+    change_60d_ratio: null,
+    change_90d_amount: null,
+    change_90d_ratio: null,
   };
 
   // 画面の見出しに出す相場は販売中の平均。ただし出品が少ないと
@@ -505,6 +511,13 @@ function conditionPrice(
   item.change_30d_amount = diff30.amount;
   item.change_30d_ratio = diff30.ratio;
 
+  const diff60 = computeDiff(askingToday, valueOf(at60, "asking"));
+  item.change_60d_amount = diff60.amount;
+  item.change_60d_ratio = diff60.ratio;
+  const diff90 = computeDiff(askingToday, valueOf(at90, "asking"));
+  item.change_90d_amount = diff90.amount;
+  item.change_90d_ratio = diff90.ratio;
+
   return item;
 }
 
@@ -515,6 +528,8 @@ function toSummary(
   at7: Map<string, PriceRow> | undefined,
   at30: Map<string, PriceRow> | undefined,
   recent: Map<string, PriceRow> | undefined,
+  at60?: Map<string, PriceRow>,
+  at90?: Map<string, PriceRow>,
 ): CardSummary {
   const conditions = PRICED_GRADES.map((grade) =>
     conditionPrice(
@@ -524,6 +539,8 @@ function toSummary(
       at7?.get(grade),
       at30?.get(grade),
       recent?.get(grade),
+      at60?.get(grade),
+      at90?.get(grade),
     ),
   );
   const overall = conditions.find((c) => c.grade === GRADE_ALL) ?? null;
@@ -590,7 +607,8 @@ async function summarize(
   withLongTermChange = false,
 ): Promise<CardSummary[]> {
   const ids = cards.map((c) => c.id);
-  const [latest, prev, at7, at30, recent, shop] = await Promise.all([
+  const empty = () => Promise.resolve(new Map<number, Map<string, PriceRow>>());
+  const [latest, prev, at7, at30, recent, shop, at60, at90] = await Promise.all([
     latestPrices(ids),
     pricesAtOffset(ids, 1),
     withLongTermChange ? pricesAtOffset(ids, 7) : Promise.resolve(new Map<number, Map<string, PriceRow>>()),
@@ -598,9 +616,21 @@ async function summarize(
     recentPrices(ids),
     // 表がまだ無い・読めないときも、相場の表示を止めない
     shopPrices(ids).catch(() => new Map<number, ShopPrice>()),
+    // 60日・90日（一覧の値上がり・値下がり順の期間タブ用。2026-11-16）
+    withLongTermChange ? pricesAtOffset(ids, 60) : empty(),
+    withLongTermChange ? pricesAtOffset(ids, 90) : empty(),
   ]);
   return cards.map((c) => ({
-    ...toSummary(c, latest.get(c.id), prev.get(c.id), at7.get(c.id), at30.get(c.id), recent.get(c.id)),
+    ...toSummary(
+      c,
+      latest.get(c.id),
+      prev.get(c.id),
+      at7.get(c.id),
+      at30.get(c.id),
+      recent.get(c.id),
+      at60.get(c.id),
+      at90.get(c.id),
+    ),
     shop_price: shop.get(c.id) ?? null,
   }));
 }

@@ -7,6 +7,7 @@ import { CONDITION_LABEL, num, pickCondition, yen } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { CardArt } from "@/components/CardThumb";
 import { useUrlParams } from "@/lib/useUrlParams";
+import { CHANGE_PERIODS, periodChange, pickPeriod, type ChangePeriod } from "@/lib/periods";
 
 /**
  * カード一覧の中身（絞り込み・並び替え・ページ送り）。
@@ -26,7 +27,8 @@ const PER_PAGE = 60;
  * showChange: 値上がり・値下がり順のとき、前日比でいくら動いたかを出す
  * （2026-11-16、アイカツで入れたものをカドソバにも。ユーザー指示「価格が高い順のやつアイカツで変更した奴カドソバに変更加えて」）
  */
-function CardTile({ card, rank, showChange }: { card: CardSummary; rank?: number; showChange?: boolean }) {
+function CardTile({ card, rank, period }: { card: CardSummary; rank?: number; period?: ChangePeriod }) {
+  const change = period ? periodChange(card, period) : null;
   // 状態が混ざると相場がぶれるので、一覧では「美品」の価格を出す。
   // 美品の出品が無いカードだけ「すべて」にフォールバックする。
   const mint = pickCondition(card.conditions, "mint");
@@ -66,16 +68,16 @@ function CardTile({ card, rank, showChange }: { card: CardSummary; rank?: number
         ) : (
           <div className="card-price none">データ無</div>
         )}
-        {showChange && card.diff_amount !== null && card.diff_ratio !== null && card.diff_ratio !== 0 ? (
-          <div className={`card-change ${card.diff_ratio > 0 ? "diff-up" : "diff-down"}`}>
-            <span className="card-change-label">前日比</span>
+        {change && change.amount !== null && change.ratio !== null && change.ratio !== 0 ? (
+          <div className={`card-change ${change.ratio > 0 ? "diff-up" : "diff-down"}`}>
+            <span className="card-change-label">{period === 1 ? "前日比" : `${period}日`}</span>
             <span className="card-change-amount">
-              {card.diff_amount > 0 ? "+" : "−"}
-              {yen(Math.abs(card.diff_amount))}
+              {change.amount > 0 ? "+" : "−"}
+              {yen(Math.abs(change.amount))}
             </span>
             <span className="card-change-ratio">
-              ({card.diff_ratio > 0 ? "+" : "−"}
-              {Math.abs(card.diff_ratio).toFixed(1)}%)
+              ({change.ratio > 0 ? "+" : "−"}
+              {Math.abs(change.ratio).toFixed(1)}%)
             </span>
           </div>
         ) : null}
@@ -103,7 +105,7 @@ function byCardId(a: CardSummary, b: CardSummary): number {
 
 const PRICE_SORTS = new Set(["price_desc", "price_asc", "change_desc", "change_asc", "buyback_desc"]);
 
-function sortCards(cards: CardSummary[], sort: string): CardSummary[] {
+function sortCards(cards: CardSummary[], sort: string, period: ChangePeriod = 1): CardSummary[] {
   const list = [...cards];
   if (sort === "recent") {
     return list.sort((a, b) => Date.parse(b.first_seen_at) - Date.parse(a.first_seen_at));
@@ -114,7 +116,7 @@ function sortCards(cards: CardSummary[], sort: string): CardSummary[] {
   const valueOf = (item: CardSummary): number | null => {
     if (sort === "price_desc" || sort === "price_asc") return effectivePrice(item);
     if (sort === "buyback_desc") return item.surugaya_buy_price;
-    return item.diff_ratio;
+    return periodChange(item, period).ratio;
   };
   const descending = sort.endsWith("_desc");
   // 安定ソート。値が同じなら番号順のまま
@@ -151,6 +153,8 @@ export function CardListView({
   const parallel = get("is_parallel");
   const sort = get("sort") || "card_id";
   const page = Math.max(1, Number(get("page")) || 1);
+  // 値上がり順・値下がり順の期間（?d=1|7|30|60|90、無ければ1日＝前日比。2026-11-16、アイカツと同じ）
+  const period = pickPeriod(get("d"));
 
   const matched = useMemo(() => {
     const filtered = cards.filter((c) => {
@@ -163,16 +167,22 @@ export function CardListView({
       if (parallel && String(c.is_parallel) !== parallel) return false;
       return true;
     });
-    const sorted = sortCards(filtered, sort);
+    const sorted = sortCards(filtered, sort, period);
     // 値上がり順は上がったカードだけ、値下がり順は下がったカードだけを出す（順位の付かないカードは出さない。アイカツと同じ）
-    if (sort === "change_desc") return sorted.filter((c) => c.diff_ratio !== null && c.diff_ratio > 0);
-    if (sort === "change_asc") return sorted.filter((c) => c.diff_ratio !== null && c.diff_ratio < 0);
+    if (sort === "change_desc") return sorted.filter((c) => (periodChange(c, period).ratio ?? 0) > 0);
+    if (sort === "change_asc") return sorted.filter((c) => (periodChange(c, period).ratio ?? 0) < 0);
     return sorted;
-  }, [cards, q, rarity, series, cardType, parallel, sort]);
+  }, [cards, q, rarity, series, cardType, parallel, sort, period]);
   // 順位は、その並びに意味があるカードだけに振る（高い順は値段があるもの。値上がり・値下がり順は上で絞ってある）
   const rankable = (c: CardSummary) =>
     sort === "price_desc" ? effectivePrice(c) !== null : sort === "change_desc" || sort === "change_asc";
   const showChange = sort === "change_desc" || sort === "change_asc";
+  function periodHref(d: ChangePeriod) {
+    const next = new URLSearchParams(params ? params.toString() : "");
+    next.set("d", String(d));
+    next.delete("page");
+    return `/cards?${next.toString()}`;
+  }
 
   const total = matched.length;
   const lastPage = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -188,17 +198,43 @@ export function CardListView({
     <>
       <p className="page-sub">{num(total)}枚 · タップすると相場と価格推移が見られます</p>
 
+      {/* 値上がり順・値下がり順の期間（2026-11-16、アイカツと同じ） */}
+      {showChange ? (
+        <nav className="period-tabs" aria-label="期間">
+          {CHANGE_PERIODS.map((d) => (
+            <Link
+              key={d}
+              href={periodHref(d)}
+              className={`period-tab ${d === period ? "current" : ""}`}
+              aria-current={d === period ? "page" : undefined}
+            >
+              {d}日
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
       {items.length === 0 ? (
-        <div className="empty">
-          条件に合うカードがありません。
-          <br />
-          「すべて」を押すと絞り込みを解除できます。
-        </div>
+        showChange ? (
+          <div className="empty">
+            この期間で{sort === "change_desc" ? "上がった" : "下がった"}カードはありません。
+            <br />
+            相場の記録が{period}日分たまると出てきます。
+          </div>
+        ) : (
+          <div className="empty">
+            条件に合うカードがありません。
+            <br />
+            「すべて」を押すと絞り込みを解除できます。
+          </div>
+        )
       ) : (
         <div className="card-grid">
           {items.map((card, i) => {
             const no = (page - 1) * PER_PAGE + i + 1;
-            return <CardTile key={card.id} card={card} rank={rankable(card) ? no : undefined} showChange={showChange} />;
+            return (
+              <CardTile key={card.id} card={card} rank={rankable(card) ? no : undefined} period={showChange ? period : undefined} />
+            );
           })}
         </div>
       )}

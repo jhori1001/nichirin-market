@@ -34,6 +34,11 @@ export type ConditionPrice = {
   change_7d_ratio: number | null;
   change_30d_amount: number | null;
   change_30d_ratio: number | null;
+  /** 60日・90日の変動（一覧の値上がり・値下がり順の期間タブ用。2026-11-16） */
+  change_60d_amount: number | null;
+  change_60d_ratio: number | null;
+  change_90d_amount: number | null;
+  change_90d_ratio: number | null;
 };
 
 /** カードショップの販売価格。フリマの相場が無いカードに「ショップ参考価格」として出す */

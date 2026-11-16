@@ -4145,3 +4145,29 @@ th.num {
 .card-change-ratio {
   font-size: 10.5px;
 }
+
+/* 値上がり順・値下がり順の期間（1日・7日・30日・60日・90日。2026-11-16、アイカツと同じ）。均等に並ぶ表のタブ */
+.period-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0 0 14px;
+  border: 1px solid var(--border, #e3e6eb);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.period-tab {
+  padding: 10px 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dim);
+  border-left: 1px solid var(--border, #e3e6eb);
+}
+.period-tab:first-child {
+  border-left: none;
+}
+.period-tab.current {
+  background: var(--accent, #c8102e);
+  color: #fff;
+}
