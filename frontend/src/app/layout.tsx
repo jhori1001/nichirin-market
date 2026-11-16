@@ -72,6 +72,18 @@ const NAV: { href: string; label: string; hideOnPhone?: boolean }[] = [
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">
+      {/* Google AdSense（2026-11-16）。AdSense はページの元のHTMLの <head> にコードがあるかで持ち主を確かめるので、
+          next/script（開いたあとにブラウザで差し込む）ではなく、ふつうの <script> を <head> に書く。
+          next/script で入れていたときは「サイトを確認できませんでした」になった。IDが無いうちは何も読み込まない */}
+      <head>
+        {SITE.adsenseClientId ? (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClientId}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
+      </head>
       <body>
         {/* Googleアナリティクス4。IDが無いうちは何も読み込まない
             （SITE.mercariAffiliateId と同じ、空なら出さないパターン） */}
@@ -90,15 +102,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               `}
             </Script>
           </>
-        ) : null}
-        {/* Google AdSense（2026-11-16）。IDが無いうちは何も読み込まない。広告の枠は審査に通ってから置く */}
-        {SITE.adsenseClientId ? (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClientId}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
         ) : null}
 
         {/* サイトそのものの説明。検索結果に出す名前をこちらで決めてもらう。
