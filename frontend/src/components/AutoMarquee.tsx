@@ -3,21 +3,19 @@
 import { useEffect, useRef } from "react";
 
 /**
- * 常に流れていて、指で左右にスライドもできる横流れ（2026-11-16、ユーザー指示
- * 「指で戻れるようにしたい。常に流れているように・スライドしたら戻れるように。前やって失敗した」）。
+ * 常に流れていて、指で左右に動かせる横流れ（2026-11-16 作り直し）。
  *
- * 前の失敗（カドソバ 2026-10-02 の記録）: 毎フレーム JS で scrollLeft を動かしていて、画像の読み込みと
- * メインスレッドを取り合い、重い・カクつく原因になった。そこで CSS の transform アニメーション（コンポジタ側で動く）
- * にしたが、指では動かせなくなっていた。
+ * ユーザーの指定:
+ *  - ふだんは左へ流れ続ける
+ *  - 押した瞬間はゆっくりになる
+ *  - 左にスライドしたら左へ、右にスライドしたら右へ流れる（はじいた勢いのあと、ふだんの速さに戻る。向きはそのまま）
  *
- * ここでは両方の良いところを使う。
- *  - ふだんは今までどおり CSS アニメーション（JS のループ無し）
- *  - 指で横に動かしたときだけアニメーションを止め、指の動きに合わせて transform を動かす
- *  - 指を離したら、その位置からアニメーションを再開する（animation-delay を負にして途中から始める）。
- *    pointercancel（縦スクロールに切り替わったとき）や lostpointercapture でも必ず再開するので、止まったままにならない
- *  - 少し触っただけ（6px 未満）なら、ふつうのタップとしてカードを開く
+ * 1回目（同じ日）は「ふだんは CSS アニメーション、指で動かす間だけ JS」で作ったが、実機で「固まる・スライドしにくい」と
+ * 言われた。CSS と JS の切り替え（animation を止める→再開）のところで止まりやすいので、ずっと JS で動かす形にした。
+ * 前の失敗（カドソバ 2026-10-02）は毎フレーム scrollLeft を動かして重かったこと。ここは scrollLeft ではなく
+ * transform（translate3d）を動かすだけなので、レイアウトの計算が起きず軽い。画面に見えていない間・タブが裏にある間は止める。
  *
- * 中身は同じ並びを2つ（copy 0・1）入れる。1つぶん（-50%）動いたら最初と同じ見た目になるのでつなぎ目が見えない。
+ * 中身は同じ並びを2つ（copy 0・1）入れる。1つぶん動いたら最初と同じ見た目になるので、つなぎ目なく回り続ける。
  */
 export function AutoMarquee({ seconds, children }: { seconds: number; children: React.ReactNode }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -28,72 +26,102 @@ export function AutoMarquee({ seconds, children }: { seconds: number; children: 
     const box = track.parentElement as HTMLElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    let startX = 0;
-    let baseX = 0;
-    let x = 0;
-    let pointerId: number | null = null;
+    let half = track.scrollWidth / 2 || 1;
+    // ふだんの速さ（px/秒）。1つぶんを seconds 秒で流す
+    let cruise = half / seconds;
+    let dir = -1; // -1 = 左へ、1 = 右へ
+    let pos = 0;
+    let v = reduce ? 0 : dir * cruise; // 今の速さ
+    let holding = false; // 押している（まだ動かしていない）
     let dragging = false;
+    let pointerId: number | null = null;
+    let startX = 0;
+    let basePos = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let fingerV = 0; // 指の速さ（px/秒）
     let suppressClick = false;
+    let visible = true;
+    let raf = 0;
+    let prev = 0;
 
-    const half = () => track.scrollWidth / 2 || 1;
-    // (-half, 0] に収める（左右どちらに動かしても、つなぎ目なく回り続ける）
-    const wrap = (v: number) => {
-      const h = half();
-      let r = v % h;
-      if (r > 0) r -= h;
+    const wrap = (p: number) => {
+      let r = p % half;
+      if (r > 0) r -= half;
       return r;
     };
-    const currentX = () => {
-      const t = getComputedStyle(track).transform;
-      if (!t || t === "none") return 0;
-      return new DOMMatrixReadOnly(t).m41;
+    const apply = () => {
+      track.style.transform = `translate3d(${pos}px, 0, 0)`;
     };
-    const resume = () => {
-      const h = half();
-      const fraction = Math.min(Math.max(-x / h, 0), 1);
-      track.style.transform = "";
-      // その位置から流れ直す（途中から始めるために delay を負にする）
-      track.style.animation = reduce
-        ? "none"
-        : `auto-marquee-scroll ${seconds}s linear ${-fraction * seconds}s infinite`;
-      if (reduce) track.style.transform = `translateX(${x}px)`;
+
+    const tick = (t: number) => {
+      raf = 0;
+      const dt = prev ? Math.min((t - prev) / 1000, 0.05) : 0;
+      prev = t;
+      if (!dragging) {
+        // 押している間はゆっくり、離したら（はじいた勢いから）ふだんの速さへ、なめらかに近づける
+        const target = reduce ? 0 : dir * cruise * (holding ? 0.15 : 1);
+        const k = holding ? 10 : Math.abs(v) > cruise * 1.5 ? 2.5 : 6;
+        v += (target - v) * Math.min(1, dt * k);
+        pos = wrap(pos + v * dt);
+        apply();
+      }
+      if (visible && !document.hidden) raf = requestAnimationFrame(tick);
     };
-    const end = () => {
-      if (pointerId === null) return;
-      pointerId = null;
-      if (dragging) {
-        dragging = false;
-        suppressClick = true;
-        resume();
+    const start = () => {
+      if (!raf && visible && !document.hidden) {
+        prev = 0;
+        raf = requestAnimationFrame(tick);
       }
     };
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       pointerId = e.pointerId;
-      startX = e.clientX;
-      baseX = currentX();
-      x = baseX;
+      startX = lastX = e.clientX;
+      lastT = performance.now();
+      basePos = pos;
+      fingerV = 0;
+      holding = true;
       dragging = false;
       suppressClick = false;
     };
     const onMove = (e: PointerEvent) => {
       if (pointerId !== e.pointerId) return;
+      const now = performance.now();
       const dx = e.clientX - startX;
       if (!dragging) {
         if (Math.abs(dx) < 6) return;
         dragging = true;
-        track.style.animation = "none";
         try {
           box.setPointerCapture(e.pointerId);
         } catch {
-          /* 取れなくても動かすことはできる */
+          /* 取れなくても動かせる */
         }
       }
-      x = wrap(baseX + dx);
-      track.style.transform = `translateX(${x}px)`;
+      const step = now - lastT;
+      if (step > 0) fingerV = fingerV * 0.6 + ((e.clientX - lastX) / step) * 1000 * 0.4;
+      lastX = e.clientX;
+      lastT = now;
+      pos = wrap(basePos + dx);
+      apply();
     };
-    // 動かしたあとの「指を離した」で、カードのリンクが開かないようにする
+    const end = () => {
+      if (pointerId === null) return;
+      pointerId = null;
+      holding = false;
+      if (dragging) {
+        dragging = false;
+        suppressClick = true;
+        // はじいた向きに流す。ゆっくり離したときは、動かした向きに合わせる
+        const moved = lastX - startX;
+        const sign = Math.abs(fingerV) > 40 ? Math.sign(fingerV) : Math.sign(moved);
+        if (sign !== 0) dir = sign;
+        // はじいた勢いを少し残してから、ふだんの速さに戻る
+        v = Math.max(-1500, Math.min(1500, Math.abs(fingerV) > 40 ? fingerV : dir * cruise));
+      }
+      start();
+    };
     const onClick = (e: MouseEvent) => {
       if (suppressClick) {
         e.preventDefault();
@@ -101,8 +129,23 @@ export function AutoMarquee({ seconds, children }: { seconds: number; children: 
         suppressClick = false;
       }
     };
-    // リンクの画像をつかんで引っぱると、ブラウザの「画像のドラッグ」が始まって指の動きが取れなくなる
     const onDragStart = (e: DragEvent) => e.preventDefault();
+    const onResize = () => {
+      const ratio = pos / half;
+      half = track.scrollWidth / 2 || 1;
+      cruise = half / seconds;
+      pos = wrap(ratio * half);
+    };
+
+    // 画面に見えていない間・タブが裏にある間は止める（電池と処理を食わないように）
+    const io = new IntersectionObserver((entries) => {
+      visible = entries.some((en) => en.isIntersecting);
+      if (visible) start();
+    });
+    io.observe(box);
+    const onVis = () => {
+      if (!document.hidden) start();
+    };
 
     box.addEventListener("pointerdown", onDown);
     box.addEventListener("pointermove", onMove);
@@ -111,7 +154,13 @@ export function AutoMarquee({ seconds, children }: { seconds: number; children: 
     box.addEventListener("lostpointercapture", end);
     box.addEventListener("click", onClick, true);
     box.addEventListener("dragstart", onDragStart);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVis);
+    apply();
+    start();
     return () => {
+      if (raf) cancelAnimationFrame(raf);
+      io.disconnect();
       box.removeEventListener("pointerdown", onDown);
       box.removeEventListener("pointermove", onMove);
       box.removeEventListener("pointerup", end);
@@ -119,12 +168,14 @@ export function AutoMarquee({ seconds, children }: { seconds: number; children: 
       box.removeEventListener("lostpointercapture", end);
       box.removeEventListener("click", onClick, true);
       box.removeEventListener("dragstart", onDragStart);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, [seconds]);
 
   return (
     <div className="auto-marquee">
-      <div ref={trackRef} className="auto-marquee-track">
+      <div ref={trackRef} className="auto-marquee-track" style={{ animation: "none", willChange: "transform" }}>
         {children}
       </div>
     </div>

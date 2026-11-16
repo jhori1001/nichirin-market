@@ -2793,14 +2793,28 @@ th.num {
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
-  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent
-  );
+  position: relative;
+}
+
+/* 両端をふわっと消す。前は動く中身に mask-image をかけていたが、スマホでは毎回まるごと描き直しになって重かった
+   （2026-11-16、アイカツと同じ）。上に背景色のグラデの板を重ねるだけにする */
+.auto-marquee::before,
+.auto-marquee::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  z-index: 1;
+  pointer-events: none;
+}
+.auto-marquee::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+.auto-marquee::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg), transparent);
 }
 
 .auto-marquee-track {
