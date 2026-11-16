@@ -10,6 +10,18 @@
 
 ---
 
+## 2026-11-16（Google AdSense の準備）
+
+### Google AdSense の審査の準備（kadosoba.com、カドソバ・アイカツ共通）
+
+何を: `lib/site.ts` に `adsenseClientId`（ca-pub-9769231178612950、ユーザーの既存の AdSense アカウント）を足し、
+`app/layout.tsx` で AdSense のコード（adsbygoogle.js）と `google-adsense-account` の印を読み込む（IDが空なら出さない）。
+プライバシーポリシーの広告の条（`USES_ADS`）をIDと連動させて表示し、Google AdSense の名前・Cookieの説明・
+Googleの広告設定とポリシーへのリンクを書いた。`public/ads.txt` を置いた（ドメインの一番上に要るのはカドソバ側。アイカツ側は念のため）。
+広告の枠はまだ置いていない（審査に通ってから、邪魔にならない場所を決めて置く）。
+なぜ: ユーザー指示「googleadsense登録しようかそろそろ」。AdSense の管理画面で kadosoba.com を追加してもらう。
+DB: 変えていない。
+
 ## 2026-11-15（ランキング動画）
 
 ### 「日輪バトルスラッシュ 高額カード TOP10」の動画を作った（`cm/`、Remotion）

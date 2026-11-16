@@ -49,6 +49,12 @@ export const SITE = {
    */
   gaMeasurementId: "G-45NPMSKM91",
   /**
+   * Google AdSense のサイト運営者ID（ca-pub- で始まるもの）。空なら AdSense のコードは読み込まない。
+   * kadosoba.com（カドソバ・アイカツ共通）で審査を受ける（2026-11-16、ユーザー指示「googleadsense登録しよう」）。
+   * ads.txt はドメインの一番上（カドソバの public/ads.txt）に置く
+   */
+  adsenseClientId: "ca-pub-9769231178612950",
+  /**
    * カード保護グッズ（Amazonアソシエイト）紹介セクションを出すかどうか。
    * 2026-10-02 ユーザー指示により公開。
    */

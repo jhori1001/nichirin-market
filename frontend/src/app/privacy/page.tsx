@@ -7,11 +7,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * 広告はまだ入れていない。
- * 「使っていないもの」を使っていると書くと、それ自体が不正確な表示になるので、
- * 導入したらここを true にして該当の条を出す。
+ * 広告（Google AdSense）を使っているか。設定にIDが入っていれば自動で連動させる（2026-11-16）。
+ * 「使っていないもの」を使っていると書くと、それ自体が不正確な表示になるので、IDと連動させている。
  */
-const USES_ADS = false;
+const USES_ADS = Boolean(SITE.adsenseClientId);
 /** Googleアナリティクスを使っているか。設定にIDが入っていれば自動で連動させる */
 const USES_ANALYTICS = Boolean(SITE.gaMeasurementId);
 
@@ -173,12 +172,19 @@ export default function PrivacyPage() {
         <>
           <h2>第{8 + (USES_ANALYTICS ? 1 : 0) + (USES_AFFILIATE ? 1 : 0)}条（広告の配信）</h2>
           <p>
-            当サイトでは、第三者配信の広告サービスを利用しています。
-            広告配信事業者は、利用者の興味に応じた広告を表示するためにCookieを使用することがあります。
+            当サイトでは、第三者配信の広告サービス「Google AdSense」を利用しています。
+            Googleなどの広告配信事業者は、利用者の興味に応じた広告を表示するために、
+            当サイトや他のサイトへのアクセスに関する情報をCookieを使って利用することがあります
+            （氏名・住所・メールアドレス・電話番号は含まれません）。
           </p>
           <p>
-            パーソナライズ広告は、Googleの広告設定ページから無効にできます。
-            その他の広告事業者によるCookieの利用については、各事業者のポリシーをご確認ください。
+            パーソナライズ広告は、
+            <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Googleの広告設定</a>
+            から無効にできます。Googleによる情報の取り扱いについては、
+            <a href="https://policies.google.com/technologies/ads?hl=ja" target="_blank" rel="noopener noreferrer">
+              Googleのポリシーと規約（広告）
+            </a>
+            をご確認ください。その他の広告事業者によるCookieの利用については、各事業者のポリシーをご確認ください。
           </p>
         </>
       ) : null}
