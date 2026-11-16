@@ -78,8 +78,15 @@ jobs:
         # サイトは公式の画像URLを直接読まず、ここで置いた画像を配る。
         # 前回の Last-Modified を付けて聞くので、変わっていなければ本体は送られない。
         # 画像が取れなくても相場の更新は止めない。
+        # 毎晩は画像がまだ無いカードだけ。全カードの「変わったか」の確認は日曜だけ
+        # （1枚1秒ずつ空けるので毎晩7分半かかっていた。2026-11-16、Actions の無料枠の節約）
         continue-on-error: true
-        run: python -m app.jobs.store_card_images
+        run: |
+          if [ "$(TZ=Asia/Tokyo date +%u)" = "7" ]; then
+            python -m app.jobs.store_card_images
+          else
+            python -m app.jobs.store_card_images --missing-only
+          fi
 
       - name: 成約日を埋め直す（残っている間だけ働く後始末）
         # 運用開始時にまとめて拾った成約には「見つけた日時」が入っていて、

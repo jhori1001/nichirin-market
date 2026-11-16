@@ -2,6 +2,7 @@
 
     python -m app.jobs.store_card_images            # 取って保存
     python -m app.jobs.store_card_images --force    # 変わっていなくても取り直す
+    python -m app.jobs.store_card_images --missing-only  # 画像がまだ無いカードだけ（毎晩はこれ）
 
 画面は公式の画像URLではなく、ここに置いた画像を配る（0016）。
 見に来た人のブラウザが公式のサーバーを直接叩かないようにするため。
@@ -95,6 +96,10 @@ def _upsert(db, card: Card, side: str, variant: str, blob: tuple[bytes, int, int
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true", help="変わっていなくても取り直す")
+    # 毎晩は画像がまだ無いカード（新しく入ったカード）だけ見る。全カードに「変わったか」を聞くと
+    # 1枚1秒ずつ空けるので毎晩7分半かかり、GitHub Actions の無料枠を食っていた（2026-11-16）。
+    # 公式の画像が差し替わることはめったに無いので、全部の確認は週1回（daily-update.yml の日曜）でよい
+    parser.add_argument("--missing-only", action="store_true", help="画像がまだ無いカードだけ取る")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -126,6 +131,9 @@ def main() -> None:
                     continue
 
                 have_all = all((card.id, side, v) in existing for v in ("thumb", "large"))
+                if args.missing_only and have_all:
+                    stats["not_modified"] += 1
+                    continue
                 known = existing.get((card.id, side, "large"))
                 headers: dict[str, str] = {}
                 # 両方の版がそろっているときだけ「変わっていなければ送らなくてよい」と伝える
