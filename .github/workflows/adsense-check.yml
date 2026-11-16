@@ -1,4 +1,4 @@
-name: AdSenseのコードが本番に出ているか
+name: 本番の確かめ（AdSense・AIのロボット・ランキングAPI）
 
 # 本番（kadosoba.com）を開き、AdSense のコードが元のHTMLの <head> にあるか・ads.txt が出ているかを確かめる
 # （2026-11-16、AdSense の「サイトを確認できませんでした」の調査で足した）。自分のサイトを数回開くだけ。
@@ -23,3 +23,21 @@ jobs:
           done
           echo "--- ads.txt ---"
           curl -s -m 30 -w '\nhttp=%{http_code}\n' https://kadosoba.com/ads.txt
+
+      # AIのロボットを断る設定と、/api/x-ranking の作り置きが本番で効いているか（2026-11-16）
+      - name: AIのロボット・ランキングAPI
+        run: |
+          ua_ai="Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)"
+          ua_cl="Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"
+          ua_g="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          for p in / /aikatsu /cards; do
+            echo "$p GPTBot=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua_ai" https://kadosoba.com$p) ClaudeBot=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua_cl" https://kadosoba.com$p) Googlebot=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua_g" https://kadosoba.com$p) ふつう=$(curl -s -o /dev/null -w '%{http_code}' https://kadosoba.com$p)"
+          done
+          echo "robots.txt を GPTBot で読めるか: $(curl -s -o /dev/null -w '%{http_code}' -A "$ua_ai" https://kadosoba.com/robots.txt)"
+          echo "--- robots.txt の GPTBot の行 ---"
+          curl -s https://kadosoba.com/robots.txt | grep -n -i -A2 "gptbot" | head -5
+          echo "--- x-ranking ---"
+          echo "ふつう: $(curl -s -o /dev/null -w '%{http_code}' https://kadosoba.com/api/x-ranking)"
+          echo "n=10: $(curl -s -o /dev/null -w '%{http_code}' 'https://kadosoba.com/api/x-ranking?n=10')"
+          echo "付け足しあり: $(curl -s -o /dev/null -w '%{http_code}' 'https://kadosoba.com/api/x-ranking?n=5&x=123')"
+          echo "2回目の作り置き: $(curl -s -D - -o /dev/null https://kadosoba.com/api/x-ranking | grep -i 'x-vercel-cache\|cache-control' | tr -d '\r' | tr '\n' ' ')"
