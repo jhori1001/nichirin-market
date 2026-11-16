@@ -2788,6 +2788,11 @@ th.num {
    元の見た目に戻るようにループさせている。 */
 .auto-marquee {
   overflow: hidden;
+  /* 横の指の動きはこちらで受け、縦のスクロールはブラウザに任せる（AutoMarquee、2026-11-16） */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
   mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
   -webkit-mask-image: linear-gradient(
     90deg,

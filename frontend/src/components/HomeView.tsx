@@ -3,6 +3,7 @@ import { basisLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint, ShopPricePoint } from "@/lib/types";
 import { effectivePrice } from "@/lib/effectivePrice";
 import { BigTile, cardHref, shownCondition } from "@/components/BigTile";
+import { AutoMarquee } from "@/components/AutoMarquee";
 import { CardArt } from "@/components/CardThumb";
 import { isLandscape } from "@/lib/cardImage";
 import { Carousel } from "@/components/Carousel";
@@ -288,9 +289,10 @@ export function HomeView({
               CSSのtransformアニメーション（コンポジタ側で動く）に作り直し、
               JSのループを無くした（2026-10-02）。中身を2つ並べて、
               1つぶん(-50%)動いたところで元の位置に見えるようにループさせる。
-              引き換えに、指で掴んで動かす操作は無くなった（タップで開くのは可能）。 */}
-          <div className="auto-marquee">
-            <div className="auto-marquee-track">
+              引き換えに、指で掴んで動かす操作は無くなった（タップで開くのは可能）。
+              2026-11-16: AutoMarquee で、ふだんは CSS のまま流し、指で横に動かしたときだけ JS で動かす形にした
+              （アイカツと同じ）。離したらその位置から CSS で流れ直す。 */}
+          <AutoMarquee seconds={32}>
               {[0, 1].map((copy) => (
                 <div
                   key={copy}
@@ -305,8 +307,7 @@ export function HomeView({
                   ))}
                 </div>
               ))}
-            </div>
-          </div>
+          </AutoMarquee>
         </section>
       ) : null}
 
