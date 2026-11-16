@@ -20,8 +20,13 @@ import { useUrlParams } from "@/lib/useUrlParams";
 
 const PER_PAGE = 60;
 
-/** 一覧ではカードそのものを主役にする。細かい数字は詳細ページで見せる。 */
-function CardTile({ card }: { card: CardSummary }) {
+/**
+ * 一覧ではカードそのものを主役にする。細かい数字は詳細ページで見せる。
+ * rank: 価格が高い順・値上がり順・値下がり順のときの順位（ホームのランキングと同じ番号バッジを絵の左上に出す）。
+ * showChange: 値上がり・値下がり順のとき、前日比でいくら動いたかを出す
+ * （2026-11-16、アイカツで入れたものをカドソバにも。ユーザー指示「価格が高い順のやつアイカツで変更した奴カドソバに変更加えて」）
+ */
+function CardTile({ card, rank, showChange }: { card: CardSummary; rank?: number; showChange?: boolean }) {
   // 状態が混ざると相場がぶれるので、一覧では「美品」の価格を出す。
   // 美品の出品が無いカードだけ「すべて」にフォールバックする。
   const mint = pickCondition(card.conditions, "mint");
@@ -36,7 +41,15 @@ function CardTile({ card }: { card: CardSummary }) {
 
   return (
     <Link href={cardHref(card)} className="card-tile">
-      <CardArt card={card} />
+      {rank ? (
+        // 順位のバッジと重なるので、レアリティの印は出さない（ホームのランキングと同じ）
+        <div className="card-tile-art">
+          <CardArt card={card} showChips={false} />
+          <span className={`rank-tile-no ${rank <= 3 ? `medal-${rank}` : ""}`}>{rank}</span>
+        </div>
+      ) : (
+        <CardArt card={card} />
+      )}
       <div className="card-meta">
         <div className="card-name">{card.name ?? "（名称未入力）"}</div>
         {price !== null ? (
@@ -53,6 +66,19 @@ function CardTile({ card }: { card: CardSummary }) {
         ) : (
           <div className="card-price none">データ無</div>
         )}
+        {showChange && card.diff_amount !== null && card.diff_ratio !== null && card.diff_ratio !== 0 ? (
+          <div className={`card-change ${card.diff_ratio > 0 ? "diff-up" : "diff-down"}`}>
+            <span className="card-change-label">前日比</span>
+            <span className="card-change-amount">
+              {card.diff_amount > 0 ? "+" : "−"}
+              {yen(Math.abs(card.diff_amount))}
+            </span>
+            <span className="card-change-ratio">
+              ({card.diff_ratio > 0 ? "+" : "−"}
+              {Math.abs(card.diff_ratio).toFixed(1)}%)
+            </span>
+          </div>
+        ) : null}
       </div>
     </Link>
   );
@@ -137,8 +163,16 @@ export function CardListView({
       if (parallel && String(c.is_parallel) !== parallel) return false;
       return true;
     });
-    return sortCards(filtered, sort);
+    const sorted = sortCards(filtered, sort);
+    // 値上がり順は上がったカードだけ、値下がり順は下がったカードだけを出す（順位の付かないカードは出さない。アイカツと同じ）
+    if (sort === "change_desc") return sorted.filter((c) => c.diff_ratio !== null && c.diff_ratio > 0);
+    if (sort === "change_asc") return sorted.filter((c) => c.diff_ratio !== null && c.diff_ratio < 0);
+    return sorted;
   }, [cards, q, rarity, series, cardType, parallel, sort]);
+  // 順位は、その並びに意味があるカードだけに振る（高い順は値段があるもの。値上がり・値下がり順は上で絞ってある）
+  const rankable = (c: CardSummary) =>
+    sort === "price_desc" ? effectivePrice(c) !== null : sort === "change_desc" || sort === "change_asc";
+  const showChange = sort === "change_desc" || sort === "change_asc";
 
   const total = matched.length;
   const lastPage = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -162,9 +196,10 @@ export function CardListView({
         </div>
       ) : (
         <div className="card-grid">
-          {items.map((card) => (
-            <CardTile key={card.id} card={card} />
-          ))}
+          {items.map((card, i) => {
+            const no = (page - 1) * PER_PAGE + i + 1;
+            return <CardTile key={card.id} card={card} rank={rankable(card) ? no : undefined} showChange={showChange} />;
+          })}
         </div>
       )}
 

@@ -4111,3 +4111,37 @@ th.num {
 .shop-ref-below .chart-box {
   height: 150px;
 }
+
+/* ---------------- 一覧: 順位と前日比（2026-11-16、アイカツと同じ） ----------------
+   価格が高い順・値上がり順・値下がり順のとき、ホームのランキングと同じ番号バッジを絵の左上に出し、
+   値上がり・値下がり順では「前日比 +1,200円 (+8.5%)」を値段の下に出す。
+   幅の狭い3列では率が入りきらないので、率だけ次の行に回す（金額・率それぞれは途中で割らない） */
+.card-tile-art {
+  position: relative;
+}
+
+.card-change {
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+  line-height: 1.35;
+}
+
+.card-change-amount,
+.card-change-ratio {
+  white-space: nowrap;
+}
+
+.card-change-label {
+  font-size: 10px;
+  color: var(--text-faint);
+  font-weight: 600;
+}
+
+.card-change-ratio {
+  font-size: 10.5px;
+}
