@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 out/
 public/audio/bgm*.wav
 public/fonts/*.ttf
