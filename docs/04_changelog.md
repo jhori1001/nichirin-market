@@ -10,6 +10,11 @@
 
 ---
 
+## 2026-11-17（説明資料と仕様書を置いた）
+
+- `docs/slides/system-overview.pptx`：システムのしくみ（16枚、他の人に説明する用）。作り直すときは同じフォルダの `system-overview.build.js`（pptxgenjs）
+- 仕様書（11章・構成図つき）は Claude Docs に置いた：https://claude.ai/artifact/PBK4LLdaso2KFZ2txEL8F4
+
 ## 2026-11-17（毎晩のページ作りを「ビルドし直し」へ。Vercel の計算枠を使わない形に）
 
 - **何を**:
