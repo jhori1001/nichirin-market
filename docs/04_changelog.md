@@ -18,7 +18,8 @@
   - そのステップを持つワークフロー全部に `VERCEL_DEPLOY_HOOK` を渡した（page-check の `--no-warm` は対象外）
 - **なぜ**: Vercel の Fluid Active CPU（月4時間の無料枠）が11/16に約90%。Hobby の Usage は「直近30日」で数えるので、月が変わって0に戻るのではなく、古い日が毎日抜けていくだけ。
   サイトが動いている最中の作り直しはこの枠を使うが、ビルドの計算は入らない。カードが増えても枠が増えない形にした（ユーザーと合意）
-- **どうなったか**: 型チェック・YAML・Python の構文は通過。ユーザーが Deploy Hook を作って Secrets に入れたら切り替わる。効果は Usage で数日見る
+- **どうなったか**: 型チェック・YAML・Python の構文は通過。11/17 にユーザーが両方の Vercel で Deploy Hook（nightly）を作って Secrets に入れ、`revalidate-site` を手で1回ずつ流して確認：Deploy Hook は HTTP 201、ビルド後のカードのページは `x-vercel-cache: PRERENDER`（ビルドで作られた）。ロボットの作り直しの手順は数分→8秒に。効果（1日の Fluid Active CPU）は Usage で数日見る
+- 同じ日に、ユーザーが Vercel の Firewall で「AI Bots」をオン（AI Crawlers・AI Assistants とも Deny）にした（両プロジェクト）。名乗りだけの偽物は止まらない可能性があるので、middleware の AI ロボット止めは当面残す
 
 ## 2026-11-16（やることリストに SNS の自動投稿を追加）
 
