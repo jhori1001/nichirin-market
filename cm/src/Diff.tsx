@@ -52,13 +52,18 @@ const Graph: React.FC<{ it: Item; at: number; color: string; width?: number; hei
   const iPrev = pts.findIndex((p) => p.date === diff.prev_date);
   const iNow = pts.length - 1;
   // 前回と今日は数日しか離れていないので、ラベルは「今日=点の上・右寄せ」「前回=点の下・右寄せ」に分けて重ねない
+  // 2つの点のうち、高いほうはラベルを点の上に、低いほうは下に出す（数日しか離れていないので重ならないように）
+  const higher = (i: number) => {
+    const other = i === iNow ? iPrev : iNow;
+    return other < 0 || pts[i].price >= pts[other].price;
+  };
   const mark = (i: number, strong: boolean) =>
     i < 0 ? null : (
       <g opacity={interpolate(prog, [i / iNow - 0.05, i / iNow], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}>
         <circle cx={X(i)} cy={Y(pts[i].price)} r={strong ? 14 : 11} fill={strong ? color : WHITE} stroke="#0d0a0b" strokeWidth={4} />
         <text
           x={X(i) + (strong ? 10 : -18)}
-          y={Y(pts[i].price) + (strong ? -28 : 48)}
+          y={Y(pts[i].price) + (higher(i) ? -28 : 50)}
           textAnchor="end"
           fontFamily={TITLE}
           fontSize={strong ? 42 : 32}
