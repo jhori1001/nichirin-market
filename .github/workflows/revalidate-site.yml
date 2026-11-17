@@ -35,6 +35,8 @@ jobs:
 
       - name: 作り直す
         run: python3 -m app.jobs.revalidate_site
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
 
       - name: 作り置きの状態（後）
         run: |

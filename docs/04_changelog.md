@@ -10,6 +10,16 @@
 
 ---
 
+## 2026-11-17（毎晩のページ作りを「ビルドし直し」へ。Vercel の計算枠を使わない形に）
+
+- **何を**:
+  - カードのページを、ビルドのときに全カード分作るようにした（`generateStaticParams` で全カード。DBにつながらなければ今までどおり開かれたときに作る）
+  - `revalidate_site`（毎晩・手動ワークフローの最後の「ページを作り直す」）は、GitHub の Secrets に `VERCEL_DEPLOY_HOOK` があれば、全ページを開く代わりに Vercel の Deploy Hook を呼んでビルドし直す。Secrets が無いあいだは今までどおり
+  - そのステップを持つワークフロー全部に `VERCEL_DEPLOY_HOOK` を渡した（page-check の `--no-warm` は対象外）
+- **なぜ**: Vercel の Fluid Active CPU（月4時間の無料枠）が11/16に約90%。Hobby の Usage は「直近30日」で数えるので、月が変わって0に戻るのではなく、古い日が毎日抜けていくだけ。
+  サイトが動いている最中の作り直しはこの枠を使うが、ビルドの計算は入らない。カードが増えても枠が増えない形にした（ユーザーと合意）
+- **どうなったか**: 型チェック・YAML・Python の構文は通過。ユーザーが Deploy Hook を作って Secrets に入れたら切り替わる。効果は Usage で数日見る
+
 ## 2026-11-16（Vercel の CPU 無料枠が 90% に。middleware をページだけに）
 
 - **何を**: middleware（AIのロボットを止める・管理画面の認証）の対象から、「.拡張子」で終わるもの（カード画像 `/img/cards/…webp`、robots.txt・sitemap.xml・ads.txt など）を外した。カドソバ・アイカツの両方

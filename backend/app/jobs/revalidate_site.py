@@ -77,10 +77,35 @@ def warm(url: str) -> tuple[str, int | str, float]:
     return url, status, time.monotonic() - started
 
 
+def trigger_deploy_hook(hook: str) -> int:
+    """Vercel の Deploy Hook を呼んで、サイトをビルドし直させる（2026-11-17）。
+
+    全ページはビルドのときに作られる（カードのページは generateStaticParams で全カード）。
+    サイトが動いている最中に作り直す（/api/revalidate → 全ページを開く）と、その計算が
+    Vercel の無料枠（Fluid Active CPU 月4時間）から引かれる。ビルドの計算はこの枠に入らない。
+    URL は秘密（知っていれば誰でもビルドを起こせる）なので、表示しない。
+    """
+    try:
+        status, body = request(hook, method="POST", timeout=60)
+    except urllib.error.HTTPError as e:
+        print(f"Deploy Hook が失敗: HTTP {e.code}")
+        return 1
+    except Exception as e:  # noqa: BLE001
+        print(f"Deploy Hook が失敗: {type(e).__name__}")
+        return 1
+    print(f"Deploy Hook でビルドし直しを頼んだ: HTTP {status}（数分で新しい値段のページに置き換わる）")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="作り置きのページを作り直させる")
     parser.add_argument("--no-warm", action="store_true", help="合図だけ送り、ページは開かない")
     args = parser.parse_args()
+    # Deploy Hook が GitHub の Secrets にあれば、ビルドし直しで全ページを作る（サイトの計算枠を使わない）。
+    # --no-warm（合図だけ。page-check などの試し）のときは使わない
+    hook = os.environ.get("VERCEL_DEPLOY_HOOK", "").strip()
+    if hook and not args.no_warm:
+        return trigger_deploy_hook(hook)
 
     try:
         status, body = request(
