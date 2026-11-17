@@ -38,3 +38,22 @@ Remotion で作る縦型（1080×1920、30fps）の「高額カード TOP10」�
 
 - 金額は「フリマで販売中の平均」。「実売」とは書かない。
 - 冨岡義勇のプロモは2種類ある（キャンペーン版 P02-003・配布版 P01-004）。番号は `PROMO_NUMBER` に書いてある。
+
+## 「前回からどれだけ動いた？」動画（2026-11-17〜、`RankingDiff`）
+
+前回の動画を作った日のTOP10と今日を比べ、順位の入れ替わりと値動きをグラフで見せる（約25秒）。
+流れ: 問いかけ（2秒）→ 順位の入れ替わりを線で → いちばん上がったカード（グラフ）→ 順位を落としたカード → 1位 → 「全カードのグラフはプロフィールのリンクから」。
+**GitHub Actions も DB も使わない**（公開サイトの作り置きのページと、30分作り置きの /api/x-ranking を読むだけ）。
+
+```
+python tools/make_diff_data.py            # src/diff.json と src/snapshots/<今日>.json、public/cards/ の絵
+VV=<VOICEVOX一式> <その venv の python> tools/make_diff_narration.py   # 台本・声・src/diff-timeline.json
+python tools/make_diff_bgm.py             # public/audio/bgm-diff.wav
+npx remotion render src/index.ts RankingDiff out/diff-raw.mp4
+ffmpeg -i out/diff-raw.mp4 -c:v libx264 -crf 20 -preset slow -pix_fmt yuv420p \
+  -af loudnorm=I=-14:TP=-1.5 -ar 48000 -c:a aac -b:a 192k -movflags +faststart out/kadosoba-diff.mp4
+```
+
+- 「前回」は `src/snapshots/` の一番新しい日（`--prev 2026-11-15` で指定もできる）。作るたびに今日の分が足される
+- 値動きは「状態すべて・販売中の平均」で、出品が3件以上の日どうしだけを比べる（サイトの前日比・グラフと同じしきい値）。
+  順位と見出しの金額はサイトのランキングどおり（出品が少ない日は売れた価格に切り替わるため、値動きの数字とは別）

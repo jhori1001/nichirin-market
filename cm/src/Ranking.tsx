@@ -635,3 +635,6 @@ export const RankingTop10: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// 「前回からどれだけ動いた？」動画（Diff.tsx）でも同じ見た目を使う
+export { BG, RED, RED_HOT, GOLD, GOLD_DEEP, WHITE, DIM, TITLE, TEXT, yen, ease, usePop, Background, Chip, Card, chips, EndScene };
