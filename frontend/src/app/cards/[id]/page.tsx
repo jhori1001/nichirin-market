@@ -33,15 +33,13 @@ import { ProtectionGoods } from "@/components/ProtectionGoods";
 // 状態・期間の切り替え（?condition= / ?range=）はブラウザ側（DetailPrice）で行う。
 export const dynamic = "force-static";
 export const revalidate = false;
-export const dynamicParams = true;
+export const dynamicParams = false;
 
-// 全カードのページをビルドのときに作る（2026-11-17）。毎日の更新の最後に Vercel の Deploy Hook でビルドし直す。
-// 以前は「ビルドではDBを読まず、更新のあとに全ページを開いて作らせる」形だったが、それはサイトが動いている最中の
-// 計算になり、Vercel の無料枠（Fluid Active CPU 月4時間）を毎晩使っていた。ビルドの計算はこの枠に入らない。
-// DBにつながらないときは空にして、開かれたときに作る形に戻す（ビルドを落とさない）
+// 全カードのページをビルド（静的書き出し）のときに作る。Cloudflare Pages には作り置きのファイルしか無いので、
+// ここで作らなかったカードは 404 になる。DBにつながらないときは書き出しごと失敗させ、前の日のサイトを残す
 export async function generateStaticParams() {
   const res = await fetchAllCards({ sort: "card_id" });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error(`カード一覧が取れない: ${res.error}`);
   return res.data.map((card) => ({ id: String(card.card_id ?? card.konami_image_key) }));
 }
 

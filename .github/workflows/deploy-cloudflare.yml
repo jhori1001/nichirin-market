@@ -1,0 +1,82 @@
+name: サイトを Cloudflare に出す
+
+# 2026-11-23〜。Vercel の無料枠（計算時間 月4時間）を超えてサイトが止まったため、
+# 全ページとカード画像を作り置きのファイルに書き出して Cloudflare Pages（無料、配信の上限がほぼ無い）に置く。
+#   1. カドソバのカード画像を DB から書き出し、全ページを書き出す（frontend/out）
+#   2. アイカツ（jhori1001/aikatsu-market）の build-static.yml の最新の書き出しを取ってきて /aikatsu に入れる
+#   3. まとめて Cloudflare Pages の kadosoba プロジェクトに出す
+# 毎晩: カドソバの日次更新（22:40）・アイカツの相場（1:13）とショップ価格（1:23）・アイカツの書き出し（1:35）のあと、1:50 に出す。
+#
+# 必要な Secrets（このリポジトリ）:
+#   DATABASE_URL           … 既存
+#   CLOUDFLARE_API_TOKEN   … Cloudflare の「Cloudflare Pages: 編集」権限のトークン
+#   CLOUDFLARE_ACCOUNT_ID  … Cloudflare のアカウントID
+#   AIKATSU_REPO_TOKEN     … aikatsu-market の Actions を読める GitHub のトークン（fine-grained、Actions: Read）
+# トークンが無いあいだは、書き出しだけ確かめて出さない。
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "50 16 * * *"
+  push:
+    branches: [master]
+    paths: ["frontend/**", ".github/workflows/deploy-cloudflare.yml"]
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      HAS_AIKATSU: ${{ secrets.AIKATSU_REPO_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: 依存パッケージ
+        working-directory: frontend
+        run: npm ci
+      - name: カード画像を書き出す
+        working-directory: frontend
+        run: node scripts/export-images.mjs
+      - name: 全ページを書き出す
+        working-directory: frontend
+        run: npm run build
+      - name: アイカツの書き出しを取ってきて /aikatsu に入れる
+        if: env.HAS_AIKATSU == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AIKATSU_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          id=$(gh run list -R jhori1001/aikatsu-market -w build-static.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "アイカツの書き出し: run $id"
+          mkdir -p /tmp/aikatsu
+          gh run download "$id" -R jhori1001/aikatsu-market -n aikatsu-site -D /tmp/aikatsu
+          mkdir -p frontend/out/aikatsu
+          cp -R /tmp/aikatsu/. frontend/out/aikatsu/
+          # kadosoba.com/aikatsu（末尾の / なし）でアイカツのホームが出るように
+          cp frontend/out/aikatsu/index.html frontend/out/aikatsu.html
+      - name: 書き出しの中身
+        run: |
+          cd frontend/out
+          echo "ファイル数: $(find . -type f | wc -l)（Cloudflare Pages は1回2万ファイルまで）"
+          echo "カドソバのカードのページ: $(find cards -maxdepth 1 -name '*.html' | wc -l)"
+          echo "アイカツのカードのページ: $(find aikatsu/cards -maxdepth 1 -name '*.html' 2>/dev/null | wc -l)"
+          du -sh .
+      - name: Cloudflare Pages に出す
+        if: env.HAS_CF == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 pages project create kadosoba --production-branch=main 2>/dev/null || true
+          npx --yes wrangler@3 pages deploy frontend/out --project-name=kadosoba --branch=main --commit-dirty=true

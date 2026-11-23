@@ -4,7 +4,7 @@
     python tools/make_diff_data.py --prev 2026-11-15
 
 公開サイトから読むだけ（GitHub Actions も DB も使わない）。
-  - 今の順位・金額: /api/x-ranking?n=10（サイトのランキングと同じ計算。配信側で30分作り置き）
+  - 今の順位・金額: /api/x-ranking.json（サイトのランキングと同じ計算。毎晩の書き出しで作る上位20件の先頭10件）
   - 値動きのグラフ: カードのページ（毎晩の組み立てで作られた作り置き）に入っている推移。
     「状態すべて」の販売中の平均で、出品が3件以上の日だけを使う（サイトの前日比・グラフと同じしきい値）
   - カードの絵: サイトが自前で配っている /img/cards/…（公式の画像サーバーには行かない）
@@ -61,7 +61,8 @@ def main() -> None:
     ap.add_argument("--prev", help="前回の日付（src/snapshots/<日付>.json）")
     args = ap.parse_args()
 
-    now = json.loads(get("/api/x-ranking?n=10"))
+    now = json.loads(get("/api/x-ranking.json"))  # 上位20件（2026-11-23〜 静的書き出し）
+    now["items"] = now["items"][:10]
     today = now["date"]
     snaps = sorted(p for p in glob.glob(os.path.join(SNAP, "*.json")) if not p.endswith(f"{today}.json"))
     prev_path = os.path.join(SNAP, f"{args.prev}.json") if args.prev else snaps[-1]

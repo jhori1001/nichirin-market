@@ -3,7 +3,7 @@ import { fetchCards } from "@/lib/api";
 import { cardImageUrl } from "@/lib/cardImage";
 import { effectivePrice } from "@/lib/effectivePrice";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 /**
  * X（旧Twitter）への自動投稿（backend/app/jobs/post_x_ranking.py）が読む、
@@ -17,22 +17,13 @@ export const dynamic = "force-dynamic";
  * 認証は無し。ランキングページで誰でも見られる内容と同じなので、
  * JSONにしても新しく何かが漏れるわけではない。
  */
-// 30分は配信側（Vercel）の作り置きを返す（2026-11-16）。以前は呼ばれるたびにDBを読んでいて、
-// 誰かが繰り返し叩くとそのたびに Neon が起きて料金がかかる作りだった。
-// 使っているのは毎日の X 投稿とランキング動画（どちらも1日1回ほど）なので、30分古くても困らない
-const CACHE = "public, s-maxage=1800, stale-while-revalidate=600";
 
-export async function GET(request: Request) {
-  // 件数。X の投稿は既定の5件。ランキング動画（2026-11-15、TOP10）は ?n=10 で読む
-  const params = new URL(request.url).searchParams;
-  // n 以外の付け足し（?n=5&x=乱数 など）で作り置きをすり抜けてDBを読ませる使い方を断る。
-  // n も 1〜20 の整数だけ。これで作り置きは最大20通りに収まる
-  const raw = params.get("n") ?? "5";
-  if ([...params.keys()].some((k) => k !== "n") || !/^(?:[1-9]|1\d|20)$/.test(raw)) {
-    return NextResponse.json({ error: "bad request" }, { status: 400, headers: { "Cache-Control": CACHE } });
-  }
-  const n = Number(raw);
+// 静的書き出し（2026-11-23〜）なので ?n= は受け取れない。上位20件を /api/x-ranking.json として毎晩書き出し、
+// 使う側（X 投稿は5件、ランキング動画は10件）が先頭から切って使う
+const N = 20;
 
+export async function GET() {
+  const n = N;
   const res = await fetchCards({ per_page: 200, sort: "price_desc", long_term: true });
   if (!res.ok) {
     return NextResponse.json({ error: res.error }, { status: 500 });
@@ -61,7 +52,6 @@ export async function GET(request: Request) {
   });
 
   return NextResponse.json(
-    { date: new Date().toISOString().slice(0, 10), items: top5 },
-    { headers: { "Cache-Control": CACHE } },
+    { date: new Date().toISOString().slice(0, 10), items: top5 }
   );
 }

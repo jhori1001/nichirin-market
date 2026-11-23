@@ -63,12 +63,14 @@ async function main() {
     process.exit(1);
   }
 
-  const res = await fetch(`${SITE_URL}/api/x-ranking`, { cache: "no-store" });
+  const res = await fetch(`${SITE_URL}/api/x-ranking.json`, { cache: "no-store" });
   if (!res.ok) {
     console.error(`/api/x-ranking の取得に失敗: ${res.status} ${await res.text()}`);
     process.exit(1);
   }
   const data = await res.json();
+  // 静的書き出し（2026-11-23〜）の /api/x-ranking.json は上位20件。投稿は上位5件
+  data.items = (data.items ?? []).slice(0, 5);
   if (!data.items || data.items.length === 0) {
     console.warn("ランキングが空です。投稿を見送ります");
     return;

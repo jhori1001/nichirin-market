@@ -1,3 +1,7 @@
 .vercel
 .env*
 tsconfig.tsbuildinfo
+
+# 静的書き出しの前に DB から書き出すカード画像（リポジトリには入れない）
+public/img/cards/
+out/

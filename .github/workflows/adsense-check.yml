@@ -37,7 +37,4 @@ jobs:
           echo "--- robots.txt の GPTBot の行 ---"
           curl -s https://kadosoba.com/robots.txt | grep -n -i -A2 "gptbot" | head -5
           echo "--- x-ranking ---"
-          echo "ふつう: $(curl -s -o /dev/null -w '%{http_code}' https://kadosoba.com/api/x-ranking)"
-          echo "n=10: $(curl -s -o /dev/null -w '%{http_code}' 'https://kadosoba.com/api/x-ranking?n=10')"
-          echo "付け足しあり: $(curl -s -o /dev/null -w '%{http_code}' 'https://kadosoba.com/api/x-ranking?n=5&x=123')"
-          echo "2回目の作り置き: $(curl -s -D - -o /dev/null https://kadosoba.com/api/x-ranking | grep -i 'x-vercel-cache\|cache-control' | tr -d '\r' | tr '\n' ' ')"
+          echo "x-ranking.json: $(curl -s -o /dev/null -w '%{http_code}' https://kadosoba.com/api/x-ranking.json)"

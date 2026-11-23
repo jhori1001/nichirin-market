@@ -25,7 +25,7 @@ jobs:
           N: ${{ inputs.n }}
         run: |
           set -euo pipefail
-          curl -fsS "https://kadosoba.com/api/x-ranking?n=${N}" -o r.json
+          curl -fsS "https://kadosoba.com/api/x-ranking.json" | jq ".items |= .[:${N}]" > r.json
           echo "===JSON==="
           cat r.json
           echo

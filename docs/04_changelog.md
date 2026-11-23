@@ -10,6 +10,17 @@
 
 ---
 
+## 2026-11-23（Vercel が止まった → Cloudflare Pages へ引っ越し）
+
+- **何が起きたか**: 11/21 に Vercel の無料枠（Fluid Active CPU、直近30日で4時間）を超え、カドソバ・アイカツとも 12/21 まで一時停止（402 DEPLOYMENT_DISABLED）。直近30日は カドソバ 2時間44分・アイカツ 1時間7分。11/17 の対策で1日 約20分→約9分に減ったが、それでも月 約4.5時間で、Hobby では足りなかった
+- **何を**（ユーザーが「C: Cloudflare に引っ越す」を選択）:
+  - 両サイトを静的書き出し（`output: "export"`）に。ページは全部ビルドで作る（カードのページは `dynamicParams = false`）
+  - カード画像は、ビルドの前に `frontend/scripts/export-images.mjs` で DB からファイルに書き出す（public/img/cards/、.gitignore 済み。リポジトリには入れない）。画像を返していた `/img/cards/[key]/[file]` の道は削除
+  - 見に来た人ごとに動く部分を削除: middleware（AI ロボット止め・管理画面の Basic 認証）、`/api/revalidate`、カドソバの管理画面 `/admin`。AI ロボット止めは Cloudflare の無料の機能に置き換える
+  - カドソバの `/api/x-ranking` は `/api/x-ranking.json`（上位20件の作り置き）に。X 投稿は先頭5件、動画は先頭10件を使う
+  - ワークフロー: アイカツ `build-static.yml`（毎晩 1:35 に書き出して残す）、カドソバ `deploy-cloudflare.yml`（毎晩 1:50 にカドソバを書き出し、アイカツの最新の書き出しを /aikatsu に入れて Cloudflare Pages に出す）
+- **どうなったか**: ユーザーの Cloudflare アカウント・トークン・お名前.com のネームサーバー変更待ち（それまでは書き出しだけ確かめる）
+
 ## 2026-11-18（新弾の1週間前のお知らせ）
 
 ### 新弾の発売日の1週間前に、スマホへ通知する予定（Claude の予定タスク）を2つ作った

@@ -1,0 +1,10 @@
+# Cloudflare Pages の配信の設定（2026-11-23〜）
+# カード画像はめったに変わらないので、ブラウザに1日、配信網に30日持たせる
+/img/*
+  Cache-Control: public, max-age=86400, s-maxage=2592000
+/aikatsu/img/*
+  Cache-Control: public, max-age=86400, s-maxage=2592000
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/aikatsu/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -13,18 +13,13 @@ const nextConfig = {
   // （公式画像の再配信をやめる判断をしたときに差し替えやすくするため）
   eslint: { ignoreDuringBuilds: true },
   /**
-   * kadosoba.com/aikatsu 以下は、アイカツ（jhori1001/aikatsu-market）のサイトへ回す
-   * （2026-11-05、ユーザー指示「kadosoba/aikatsu って感じにしたい」）。
-   * アイカツ側は basePath=/aikatsu で aikatsu-market.vercel.app/aikatsu/〜 に出しているので、
-   * 道はそのまま渡す。見た目のアドレスは kadosoba.com/aikatsu/〜 のまま（転送ではなく中継）。
-   * このサイト（カドソバ）のページには影響しない（/aikatsu という道は使っていない）。
+   * 2026-11-23 から Cloudflare Pages に作り置きのファイルだけを置く形（静的書き出し）。
+   * Vercel の無料枠（計算時間 月4時間）を超えて止まったため。ページは毎晩 GitHub Actions で全部作る
+   * （.github/workflows/deploy-cloudflare.yml）。
+   * kadosoba.com/aikatsu 以下は、アイカツ（aikatsu-market）の書き出しを /aikatsu に置いて一緒に出す
+   * （以前は rewrites で aikatsu-market.vercel.app へ中継していた）。
    */
-  async rewrites() {
-    return [
-      { source: "/aikatsu", destination: "https://aikatsu-market.vercel.app/aikatsu" },
-      { source: "/aikatsu/:path*", destination: "https://aikatsu-market.vercel.app/aikatsu/:path*" },
-    ];
-  },
+  output: "export",
 };
 
 export default nextConfig;
