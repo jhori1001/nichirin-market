@@ -19,7 +19,12 @@
   - 見に来た人ごとに動く部分を削除: middleware（AI ロボット止め・管理画面の Basic 認証）、`/api/revalidate`、カドソバの管理画面 `/admin`。AI ロボット止めは Cloudflare の無料の機能に置き換える
   - カドソバの `/api/x-ranking` は `/api/x-ranking.json`（上位20件の作り置き）に。X 投稿は先頭5件、動画は先頭10件を使う
   - ワークフロー: アイカツ `build-static.yml`（毎晩 1:35 に書き出して残す）、カドソバ `deploy-cloudflare.yml`（毎晩 1:50 にカドソバを書き出し、アイカツの最新の書き出しを /aikatsu に入れて Cloudflare Pages に出す）
-- **どうなったか**: ユーザーの Cloudflare アカウント・トークン・お名前.com のネームサーバー変更待ち（それまでは書き出しだけ確かめる）
+- **どうなったか**（11/23 夕方）: ユーザーが Cloudflare（無料プラン）に kadosoba.com を登録し、ネームサーバーをムームードメインから Cloudflare（betty / darwin.ns.cloudflare.com）へ変更。
+  Secrets（CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID・AIKATSU_REPO_TOKEN）を入れ、deploy-cloudflare を手で流して公開（1,629ファイル・116MB、カドソバのカード123ページ・アイカツ130ページ）。
+  Pages の kadosoba プロジェクトに kadosoba.com・www.kadosoba.com をつないだ。本番で確認: カドソバ／アイカツのホーム・カード詳細・カード画像・/api/x-ranking.json・robots.txt・両サイトマップ・ads.txt が 200、無いページは 404。
+  切り替え直後は、回線によって古い Vercel（402）が返る（DNS のキャッシュ。1〜2日で消える）。
+  AI ロボットは Cloudflare の設定で止める（トレーニング=お断り、エージェント=ブロック、Google のジェミニだけ許可、広告ありのチェック）。
+  注意: Cloudflare Pages は .html を取った道へ転送するので、Search Console の確認ファイル（google3faf…html）は 308 になる。確認が外れたら DNS の TXT で確認し直す
 
 ## 2026-11-18（新弾の1週間前のお知らせ）
 
