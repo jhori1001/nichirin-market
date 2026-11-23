@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { AI_BOTS } from "@/lib/aiBots";
 
+// 静的書き出し（2026-11-23〜）では明示が要る
+export const dynamic = "force-static";
+
 /**
  * 検索エンジンへの指示。
  *

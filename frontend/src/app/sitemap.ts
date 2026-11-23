@@ -3,6 +3,9 @@ import { fetchAllCards } from "@/lib/api";
 import { SITE } from "@/lib/site";
 import { PAGES } from "@/lib/site";
 
+// 静的書き出し（2026-11-23〜）では明示が要る
+export const dynamic = "force-static";
+
 /**
  * サイトマップ。カード1枚ずつのページまで検索エンジンに知らせる。
  *
