@@ -23,6 +23,12 @@ concurrency:
   group: daily-update
   cancel-in-progress: false
 
+# 集め終わったら公開（書き出し）のワークフローをすぐ呼ぶため（2026-11-25）。
+# GitHub の時刻予約が10時間ほど遅れることがあり、集める・公開するを別々の予約にしていると、それぞれ遅れるため
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -186,9 +192,12 @@ jobs:
       # DBの中身を変えたらここで作り直しの合図を送り、全ページを1回ずつ開く。
       # 数えるだけ（dry_run）や、反映しない（apply=false）ときは流さない。
       # 失敗しても、ページは前の作り置きのまま出続ける（壊れはしない）。
+      # 2026-11-25〜: 値段を集め終わったら、すぐ Cloudflare への公開（deploy-cloudflare.yml）を呼ぶ。
+      # 以前は Vercel の作り直しを呼んでいた（Vercel はもう使っていない）。
       - name: サイトのページを作り直す
         if: ${{ !cancelled() && format('{0}', inputs.dry_run) != 'true' && format('{0}', inputs.apply) != 'false' }}
         continue-on-error: true
-        run: python -m app.jobs.revalidate_site
+        working-directory: .
         env:
-          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-cloudflare.yml --ref master -R "$GITHUB_REPOSITORY"
