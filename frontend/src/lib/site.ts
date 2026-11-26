@@ -5,6 +5,16 @@
  * 「準備中」と出して、嘘のアドレスを載せないようにしている。
  */
 
+/**
+ * AdSense の審査中かどうか（2026-11-26、「有用性の低いコンテンツ」で落ちたため。ユーザー指示）。
+ *
+ * true のあいだは:
+ *   - フリマの相場が無いカードのページを検索に出さない（noindex・サイトマップから外す）
+ *   - Amazon の保護グッズ紹介を出さない
+ * **審査に受かったら false に戻す**（ユーザー指示「審査受かったら戻す」。ここ1か所で両方戻る）
+ */
+export const REVIEW_MODE = true;
+
 export const SITE = {
   name: "カドソバ",
   tagline: "トレーディングカードの相場と価格推移",
@@ -58,7 +68,7 @@ export const SITE = {
    * カード保護グッズ（Amazonアソシエイト）紹介セクションを出すかどうか。
    * 2026-10-02 ユーザー指示により公開。
    */
-  showProtectionGoods: true,
+  showProtectionGoods: !REVIEW_MODE, // 審査中は出さない（REVIEW_MODE を参照）
   /** データの取得元。免責事項とプライバシーポリシーで参照する */
   sources: [
     { name: "KONAMI 公式カードリスト", what: "カード名・レアリティ・画像" },
@@ -71,7 +81,13 @@ export const SITE = {
   ],
 } as const;
 
+/** 検索に出すカードか。審査中はフリマの相場があるカードだけ */
+export function indexableCard(card: { display_price: number | null }): boolean {
+  return !REVIEW_MODE || card.display_price != null;
+}
+
 export const PAGES = [
+  { href: "/guide", label: "ガイド" },
   { href: "/about", label: "運営者情報" },
   { href: "/terms", label: "利用規約" },
   { href: "/privacy", label: "プライバシーポリシー" },

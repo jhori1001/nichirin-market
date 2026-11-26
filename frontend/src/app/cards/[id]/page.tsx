@@ -17,7 +17,7 @@ import {
   searchKeyword,
   yen,
 } from "@/lib/format";
-import { SITE } from "@/lib/site";
+import { SITE, indexableCard } from "@/lib/site";
 import type { CardSummary, PriceHistoryResponse, SalesResponse, ShopPricePoint } from "@/lib/types";
 import { isLandscape } from "@/lib/cardImage";
 import { CardArtFlip } from "@/components/CardArtFlip";
@@ -72,6 +72,8 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/cards/${encodeURIComponent(card.card_id ?? id)}` },
+    // 審査中（REVIEW_MODE）は、フリマの相場が無いカードを検索に出さない。リンクはたどってよい
+    ...(indexableCard(card) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title,
       description,

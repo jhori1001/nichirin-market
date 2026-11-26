@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 import { fetchAllCards } from "@/lib/api";
 import { SITE } from "@/lib/site";
-import { PAGES } from "@/lib/site";
+import { PAGES, indexableCard } from "@/lib/site";
+import { GUIDES } from "@/lib/guides";
 
 // 静的書き出し（2026-11-23〜）では明示が要る
 export const dynamic = "force-static";
@@ -28,13 +29,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly" as const,
       priority: 0.3,
     })),
+    // ガイド（読み物。2026-11-26〜）
+    ...GUIDES.map((g) => ({
+      url: `${SITE.url}/guide/${g.slug}`,
+      lastModified: new Date(g.updated),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
   ];
 
   // DBに繋がらないときでも固定ページだけは返す（サイトマップ全体を落とさない）
   const res = await fetchAllCards({ sort: "card_id" });
   if (!res.ok) return fixed;
 
-  const cards = res.data.map((card) => ({
+  // 審査中（REVIEW_MODE）は、フリマの相場が無いカードを載せない
+  const cards = res.data.filter(indexableCard).map((card) => ({
     url: `${SITE.url}/cards/${encodeURIComponent(card.card_id ?? card.konami_image_key)}`,
     lastModified: card.price_date ? new Date(card.price_date) : now,
     changeFrequency: "daily" as const,
