@@ -4318,3 +4318,9 @@ th.num {
 .guide-list-icon { font-size: 28px; line-height: 1; }
 .guide-list-body { display: flex; flex-direction: column; gap: 4px; }
 .guide-list-body span { font-size: 13px; color: var(--text-dim); line-height: 1.7; }
+.guide-total {
+  margin: 12px 0 0 !important;
+  text-align: right;
+  font-size: 15px;
+}
+.guide-total strong { font-size: 20px; color: var(--accent-dark); }
