@@ -4324,3 +4324,12 @@ th.num {
   font-size: 15px;
 }
 .guide-total strong { font-size: 20px; color: var(--accent-dark); }
+
+/* カードのページの一番上の、流れるパラレルの帯（小さめ。2026-11-26〜） */
+.strip-compact { margin: 4px 0 10px; }
+.strip-compact .section-head { margin-bottom: 6px; }
+.strip-compact .section-head-title { font-size: 13px; }
+.strip-compact .section-more { font-size: 11px; }
+.strip-compact .auto-marquee-copy { gap: 10px; }
+.strip-compact .flow-tile { width: 54px; }
+.strip-compact .flow-tile-price { font-size: 10px; }

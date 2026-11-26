@@ -27,6 +27,7 @@ import { DetailPrice, DetailPriceFromUrl, type HistoryByCondition } from "@/comp
 import { SalesTable } from "@/components/SalesTable";
 import { OwnStepper } from "@/components/OwnStepper";
 import { ProtectionGoods } from "@/components/ProtectionGoods";
+import { ParallelStrip, pickParallels } from "@/components/ParallelStrip";
 
 // 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
 // 初めて開かれたカードはそのとき作って保存し、以後は作り置きを出す。
@@ -37,6 +38,16 @@ export const dynamicParams = false;
 
 // 全カードのページをビルド（静的書き出し）のときに作る。Cloudflare Pages には作り置きのファイルしか無いので、
 // ここで作らなかったカードは 404 になる。DBにつながらないときは書き出しごと失敗させ、前の日のサイトを残す
+// 帯に流すパラレル（2026-11-26〜）。全カードのページで同じなので、書き出しの間に1回だけ読む
+let parallelsOnce: Promise<CardSummary[]> | null = null;
+function stripParallels(): Promise<CardSummary[]> {
+  parallelsOnce ??= fetchAllCards({ sort: "card_id" }).then((r) => {
+    if (!r.ok) throw new Error(`カード一覧が取れない: ${r.error}`);
+    return pickParallels(r.data);
+  });
+  return parallelsOnce;
+}
+
 export async function generateStaticParams() {
   const res = await fetchAllCards({ sort: "card_id" });
   if (!res.ok) throw new Error(`カード一覧が取れない: ${res.error}`);
@@ -166,6 +177,8 @@ export default async function CardDetailPage({
   }
   const card = cardRes.data;
 
+  const parallels = await stripParallels();
+
   const [mintRes, damagedRes, allRes, salesRes, shopHistoryRes] = await Promise.all([
     // 期間・状態の切り替えはブラウザ側で行うので、3つの状態の全期間をまとめて取る。
     // 1カードの履歴は日数ぶんしかなく軽い
@@ -237,6 +250,9 @@ export default async function CardDetailPage({
         }}
       />
 
+      {/* 一番上に、流れるパラレルの帯（小さめ。2026-11-26、ユーザー指示） */}
+      <ParallelStrip cards={parallels} compact />
+
       <Link href="/cards" className="backlink">
         ← カード一覧
       </Link>
@@ -307,6 +323,9 @@ export default async function CardDetailPage({
 
       {/* 相場とグラフを見終わった直後、一番関心が高いタイミングで出す */}
       <ProtectionGoods />
+
+      {/* 内訳の上にも同じ帯（ホームと同じ大きさ。2026-11-26、ユーザー指示） */}
+      <ParallelStrip cards={parallels} />
 
       <h2 className="section-title">
         出品・取引の内訳 <small>相場の根拠</small>

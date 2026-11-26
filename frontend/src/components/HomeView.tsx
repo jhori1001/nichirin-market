@@ -3,7 +3,7 @@ import { basisLabel, num, yen } from "@/lib/format";
 import type { CardSummary, PricePoint, ShopPricePoint } from "@/lib/types";
 import { effectivePrice } from "@/lib/effectivePrice";
 import { BigTile, cardHref, shownCondition } from "@/components/BigTile";
-import { AutoMarquee } from "@/components/AutoMarquee";
+import { ParallelStrip } from "@/components/ParallelStrip";
 import { CardArt } from "@/components/CardThumb";
 import { isLandscape } from "@/lib/cardImage";
 import { Carousel } from "@/components/Carousel";
@@ -273,43 +273,8 @@ export function HomeView({
 
       {notice}
 
-      {parallels.length > 0 ? (
-        <section className="rank-section">
-          <div className="section-head accent-price">
-            <h2 className="section-head-title">
-              パラレルカード <small>絵柄ちがいの特別仕様</small>
-            </h2>
-            <Link href="/cards?is_parallel=true&sort=price_desc" className="section-more">
-              すべて見る
-            </Link>
-          </div>
-          {/* 自動で流れる演出はユーザー要望で必須。ただし以前のMarqueeは
-              毎フレームJSでscrollLeftを動かしており、画像の読み込みと
-              メインスレッドを取り合って重い・カクつく原因になっていた。
-              CSSのtransformアニメーション（コンポジタ側で動く）に作り直し、
-              JSのループを無くした（2026-10-02）。中身を2つ並べて、
-              1つぶん(-50%)動いたところで元の位置に見えるようにループさせる。
-              引き換えに、指で掴んで動かす操作は無くなった（タップで開くのは可能）。
-              2026-11-16: AutoMarquee で、ふだんは CSS のまま流し、指で横に動かしたときだけ JS で動かす形にした
-              （アイカツと同じ）。離したらその位置から CSS で流れ直す。 */}
-          <AutoMarquee seconds={32}>
-              {[0, 1].map((copy) => (
-                <div
-                  key={copy}
-                  className="auto-marquee-copy"
-                  aria-hidden={copy === 1 ? true : undefined}
-                >
-                  {parallels.map((card) => (
-                    <Link key={card.id} href={cardHref(card)} className="flow-tile">
-                      <CardArt card={card} showChips={false} />
-                      <span className="flow-tile-price">{yen(priceOf(card))}</span>
-                    </Link>
-                  ))}
-                </div>
-              ))}
-          </AutoMarquee>
-        </section>
-      ) : null}
+      {/* 横に流れるパラレル（カードのページでも同じ帯を使う。components/ParallelStrip.tsx） */}
+      <ParallelStrip cards={parallels} />
 
       <section className="rank-section">
         <div className="section-head accent-price">

@@ -5,6 +5,7 @@ import { dateLabel } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { effectivePrice } from "@/lib/effectivePrice";
 import { HomeView } from "@/components/HomeView";
+import { pickParallels } from "@/components/ParallelStrip";
 import { NewCardsNotice } from "@/components/NewCardsNotice";
 
 // 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
@@ -82,7 +83,7 @@ export default async function DashboardPage() {
     .slice(0, CHANGE_RANK_SIZE);
 
   // 横に流すパラレル。値段の付いているものだけ（「—」が流れても意味がない）
-  const parallels = priced.filter((c) => c.is_parallel).sort(byPrice).slice(0, 14);
+  const parallels = pickParallels(cards);
   // 縦の総合ランキング。バトルとサポートを混ぜた通しの順位。
   // ここも5枚で止めて、6行目を「すべて見る」にする
   const overall = [...priced].sort(byPrice).slice(0, RANK_SIZE);
