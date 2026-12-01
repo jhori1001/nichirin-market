@@ -30,7 +30,7 @@ export async function GET() {
   }
 
   const priced = res.data.items.filter((c) => effectivePrice(c) !== null);
-  const top5 = priced.slice(0, n).map((c) => {
+  const toItem = (c: (typeof priced)[number]) => {
     // ショップ参考価格で出しているカードは、前日比がフリマの出品状況に
     // 引きずられて実態とズレる（BigTile の useShop と同じ理由で、
     // 画面でも前日比を出していない）。投稿でもここは null のまま渡す。
@@ -49,9 +49,19 @@ export async function GET() {
       image: cardImageUrl(c, "front", "large"),
       price_source: useShop ? "shop" : "flea",
     };
-  });
+  };
+  const top5 = priced.slice(0, n).map(toItem);
+
+  // 弾ごとの上位10件（2026-12-01〜）。新しい弾が出た直後に「3弾 高額カード TOP10（速報）」の
+  // 動画をすぐ作るため（cm/tools/make_ranking_data.py --series 3弾）。並びは全体と同じ高い順
+  const bySeries: Record<string, ReturnType<typeof toItem>[]> = {};
+  for (const c of priced) {
+    if (!c.series) continue;
+    const list = (bySeries[c.series] ??= []);
+    if (list.length < 10) list.push(toItem(c));
+  }
 
   return NextResponse.json(
-    { date: new Date().toISOString().slice(0, 10), items: top5 }
+    { date: new Date().toISOString().slice(0, 10), items: top5, by_series: bySeries }
   );
 }

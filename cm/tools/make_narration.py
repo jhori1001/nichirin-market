@@ -32,9 +32,46 @@ READING = {
     "嘴平伊之助": "はしびらいのすけ",
     "魘夢": "えんむ",
     "我妻善逸": "あがつまぜんいつ",
+    # 3弾以降に出てきそうなキャラ（2026-12-01 に先回りで足した。読み間違えを防ぐ）
+    "宇髄天元": "うずいてんげん",
+    "甘露寺蜜璃": "かんろじみつり",
+    "時透無一郎": "ときとうむいちろう",
+    "悲鳴嶼行冥": "ひめじまぎょうめい",
+    "不死川実弥": "しなずがわさねみ",
+    "不死川玄弥": "しなずがわげんや",
+    "伊黒小芭内": "いぐろおばない",
+    "栗花落カナヲ": "つゆりかなを",
+    "胡蝶カナエ": "こちょうかなえ",
+    "鱗滝左近次": "うろこだきさこんじ",
+    "錆兎": "さびと",
+    "真菰": "まこも",
+    "珠世": "たまよ",
+    "愈史郎": "ゆしろう",
+    "堕姫": "だき",
+    "妓夫太郎": "ぎゅうたろう",
+    "猗窩座": "あかざ",
+    "童磨": "どうま",
+    "黒死牟": "こくしぼう",
+    "半天狗": "はんてんぐ",
+    "玉壺": "ぎょっこ",
+    "累": "るい",
+    "鬼舞辻無惨": "きぶつじむざん",
+    "継国縁壱": "つぎくによりいち",
+    "竈門炭十郎": "かまどたんじゅうろう",
+    "煉獄槇寿郎": "れんごくしんじゅろう",
+    "産屋敷耀哉": "うぶやしきかがや",
 }
 RANK_READING = {1: "第一位", 2: "第二位", 3: "第三位", 4: "第四位", 5: "第五位",
                 6: "第六位", 7: "第七位", 8: "第八位", 9: "第九位", 10: "第十位"}
+
+
+# 「トップ〇」の読み（枚数が10に満たないとき用）
+TOP_READING = {10: "テン", 9: "ナイン", 8: "エイト", 7: "セブン", 6: "シックス", 5: "ファイブ", 4: "フォー", 3: "スリー"}
+
+
+def series_reading(series: str) -> str:
+    return (series.replace("1弾", "いちだん").replace("2弾", "にだん").replace("3弾", "さんだん")
+            .replace("4弾", "よんだん").replace("5弾", "ごだん"))
 
 
 def base_name(name: str) -> str:
@@ -50,8 +87,11 @@ def kind_reading(item: dict, items: list[dict]) -> str:
     if item["rarity"] == "PR":
         return "プロモ"
     if len({x.get("series") for x in same if x["rarity"] != "PR"}) > 1 and item.get("series"):
-        return item["series"].replace("1弾", "いちだん").replace("2弾", "にだん")
-    return "パラレル"
+        return series_reading(item["series"])
+    # 同じ弾の中で、パラレルと通常版が両方並ぶとき（弾ごとのランキングで起きる）
+    if len({bool(x.get("is_parallel")) for x in same if x["rarity"] != "PR"}) > 1:
+        return "パラレル" if item.get("is_parallel") else "ノーマル"
+    return "パラレル" if item.get("is_parallel") else ""
 
 
 def say(*parts: str) -> str:
@@ -62,7 +102,13 @@ def main() -> None:
     data = json.load(open(os.path.join(ROOT, "src", "data.json"), encoding="utf-8"))
     items = data["items"]
 
-    script: list[tuple[str, str]] = [("intro", "バトスラの高額カード、トップテン！")]
+    # 弾ごとのランキング（data.json の label、例 "3弾"）は「速報」として読む（2026-12-01〜）
+    label = data.get("label") or ""
+    top = f"トップ{TOP_READING.get(len(items), str(len(items)))}"
+    if label:
+        script: list[tuple[str, str]] = [("intro", f"バトスラ{series_reading(label)}、高額カード{top}、速報！")]
+    else:
+        script = [("intro", f"バトスラの高額カード、{top}！")]
     for rank in range(len(items), 0, -1):
         it = items[rank - 1]
         who = READING.get(base_name(it["name"]), base_name(it["name"]))

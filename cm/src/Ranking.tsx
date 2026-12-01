@@ -58,6 +58,12 @@ if (typeof document !== "undefined") {
 }
 
 const FPS = timeline.fps;
+
+// 弾ごとのランキング（2026-12-01〜、例「3弾 高額カード TOP10（速報）」）。
+// tools/make_ranking_data.py --series 3弾 で data.json に label が入る。無ければ全体のランキング
+const LABEL: string = (data as { label?: string }).label ?? "";
+const N = data.items.length;
+const TOPN = `TOP${N}`;
 const yen = (n: number) => `${Math.round(n).toLocaleString("ja-JP")}円`;
 const baseName = (name: string) => name.split("（")[0];
 const imageFile = (it: Item) => `cards/${(it.image ?? "").split("/")[3]}.webp`;
@@ -178,7 +184,7 @@ const Header: React.FC = () => (
   <div style={{ position: "absolute", top: 150, left: 0, right: 0, textAlign: "center" }}>
     <div style={{ fontFamily: TEXT, fontWeight: 900, fontSize: 40, color: GOLD, letterSpacing: "0.12em" }}>日輪バトルスラッシュ</div>
     <div style={{ fontFamily: TITLE, fontSize: 82, color: WHITE, lineHeight: 1.1, marginTop: 6 }}>
-      高額カード <span style={{ color: RED_HOT }}>TOP10</span>
+      {LABEL ? <span style={{ color: GOLD }}>{LABEL} </span> : null}高額カード <span style={{ color: RED_HOT }}>{TOPN}</span>
     </div>
   </div>
 );
@@ -288,15 +294,34 @@ const Intro: React.FC = () => {
   const b = usePop(8, 11);
   const c = usePop(16, 12);
   const shake = frame < 20 ? Math.sin(frame * 2.3) * (20 - frame) * 0.6 : 0;
-  // 上位3枚を扇に並べて、期待をあおる（1位はまだ見せない＝4〜6位）
-  const fan = [data.items[3], data.items[4], data.items[5]];
+  // 3枚を扇に並べて、期待をあおる（1位はまだ見せない＝4〜6位。枚数が少ないときは2位以下の下から3枚）
+  const fan = N >= 6 ? [data.items[3], data.items[4], data.items[5]] : data.items.slice(1).slice(-3);
   return (
     <AbsoluteFill>
       <Background glow="rgba(214,59,74,0.6)" />
       <div style={{ position: "absolute", top: 260, left: 0, right: 0, textAlign: "center", transform: `translateX(${shake}px)` }}>
         <div style={{ fontFamily: TEXT, fontWeight: 900, fontSize: 64, color: GOLD, letterSpacing: "0.1em", transform: `scale(${a})` }}>
-          日輪バトルスラッシュ
+          日輪バトルスラッシュ{LABEL ? ` ${LABEL}` : ""}
         </div>
+        {LABEL ? (
+          <div
+            style={{
+              display: "inline-block",
+              marginTop: 18,
+              fontFamily: TEXT,
+              fontWeight: 900,
+              fontSize: 56,
+              color: "#fff",
+              background: RED,
+              padding: "8px 36px",
+              borderRadius: 999,
+              transform: `scale(${a}) rotate(-3deg)`,
+              boxShadow: "0 0 30px rgba(255,68,88,0.6)",
+            }}
+          >
+            稼働直後の速報
+          </div>
+        ) : null}
         <div style={{ fontFamily: TITLE, fontSize: 150, color: WHITE, lineHeight: 1.05, marginTop: 20, transform: `scale(${b})`, textShadow: `0 8px 0 ${RED}` }}>
           高額カード
         </div>
@@ -311,7 +336,7 @@ const Intro: React.FC = () => {
             textShadow: `0 10px 0 #5c0f18, 0 0 50px rgba(255,68,88,0.7)`,
           }}
         >
-          TOP10
+          {TOPN}
         </div>
       </div>
       <div style={{ position: "absolute", top: 1030, left: 0, right: 0, height: 560 }}>
@@ -499,7 +524,7 @@ const ListScene: React.FC = () => {
       <div style={{ position: "absolute", top: 140, left: 0, right: 0, textAlign: "center", transform: `scale(${head})` }}>
         <div style={{ fontFamily: TEXT, fontWeight: 900, fontSize: 40, color: GOLD, letterSpacing: "0.12em" }}>日輪バトルスラッシュ</div>
         <div style={{ fontFamily: TITLE, fontSize: 82, color: WHITE, lineHeight: 1.1, marginTop: 6 }}>
-          高額カード <span style={{ color: RED_HOT }}>TOP10</span>
+          {LABEL ? <span style={{ color: GOLD }}>{LABEL} </span> : null}高額カード <span style={{ color: RED_HOT }}>{TOPN}</span>
         </div>
         <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 32, color: DIM, marginTop: 12 }}>
           {data.date.replace(/-/g, "/")} 時点・フリマで販売中の平均
@@ -599,6 +624,12 @@ const EndScene: React.FC = () => {
         <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 25, color: "#6b6670", textAlign: "center", lineHeight: 1.7, marginTop: 6 }}>
           ※ 相場はフリマで販売中の出品の平均（{data.date.replace(/-/g, "/")}時点）による参考値です
           <br />
+          {LABEL ? (
+            <>
+              ※ 稼働直後で出品が少なく、値段は大きく動きます
+              <br />
+            </>
+          ) : null}
           非公式のファンサイトです　VOICEVOX:春日部つむぎ
           <br />
           ©吾峠呼世晴／集英社・アニプレックス・ufotable　©Konami Arcade Games

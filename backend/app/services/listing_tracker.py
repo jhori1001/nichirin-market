@@ -54,6 +54,8 @@ JST = dt.timezone(dt.timedelta(hours=9))
 # 新しい弾が出たら1行足す。
 SERIES_RELEASED_ON: dict[str, dt.date] = {
     "2弾": dt.date(2026, 9, 17),
+    # 公式のお知らせ「2026年12月3日(木)より、3弾カードが登場！」（2026-12-01 に足した）
+    "3弾": dt.date(2026, 12, 3),
 }
 
 
