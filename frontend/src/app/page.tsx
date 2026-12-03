@@ -28,7 +28,6 @@ const CHANGE_RANK_SIZE = 5;
 // cards.first_seen_at はカードを初めてDBに入れた日時（以後更新されない）なので、
 // 「追加されたカード」の目印として使える。
 const NEW_CARD_WINDOW_DAYS = 14;
-const NEW_CARD_NOTICE_LIMIT = 8;
 
 // ホームの「更新状態」。毎日の更新が動いていれば Active。
 // 一部の取得に失敗しても、更新自体は動いていて数字も出ているので Active のまま。
@@ -101,10 +100,10 @@ export default async function DashboardPage() {
   const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
 
   const newCardCutoff = Date.now() - NEW_CARD_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  // 枚数の上限は NewCardsNotice の中でかける（弾ごとに1行にまとめてから数えるため）
   const newCards = [...cards]
     .filter((c) => new Date(c.first_seen_at).getTime() >= newCardCutoff)
-    .sort((a, b) => new Date(b.first_seen_at).getTime() - new Date(a.first_seen_at).getTime())
-    .slice(0, NEW_CARD_NOTICE_LIMIT);
+    .sort((a, b) => new Date(b.first_seen_at).getTime() - new Date(a.first_seen_at).getTime());
 
   return (
     <HomeView
