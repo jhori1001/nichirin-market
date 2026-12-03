@@ -121,8 +121,10 @@ BULK_QUANTITY_THRESHOLD = 2
 # タイトルにレアリティが何種類並んだら複数枚とみなすか
 MULTI_RARITY_THRESHOLD = 3
 
-# UR / SR は誤検出しにくいので、レアリティ不一致の判定にはこの2つだけを使う
-HIGH_CONFIDENCE_RARITIES = frozenset({"UR", "SR"})
+# UR / SR は誤検出しにくいので、レアリティ不一致の判定にはこの2つだけを使う。
+# 3弾の MR（2026-12-03〜）も同じ扱い。「煉獄 MR」の出品が UR の煉獄に入らないように、
+# また毎晩の巡回（--high-rarity-only）の対象に入るように
+HIGH_CONFIDENCE_RARITIES = frozenset({"MR", "UR", "SR"})
 
 # 除外理由の優先順位（強い順）。複数該当したときにどれを記録するか。
 #

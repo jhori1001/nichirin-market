@@ -34,7 +34,11 @@ export async function GET() {
     // ショップ参考価格で出しているカードは、前日比がフリマの出品状況に
     // 引きずられて実態とズレる（BigTile の useShop と同じ理由で、
     // 画面でも前日比を出していない）。投稿でもここは null のまま渡す。
-    const useShop = c.shop_price !== null && (c.card_type === "support" || c.display_date !== null);
+    // バトルカードでもフリマの相場が出せない（出品が3件未満で display_price が無い）ときは、
+    // effectivePrice が店の値段に落ちるので、ここも店の値段として扱う（2026-12-03、
+    // 3弾の発売日に「フリマ」と書かれた店の値段が並んでいたのを直した）
+    const useShop =
+      c.shop_price !== null && (c.card_type === "support" || c.display_date !== null || c.display_price === null);
     return {
       name: c.name,
       card_id: c.card_id,

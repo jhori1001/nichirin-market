@@ -264,7 +264,11 @@ const RankNumber: React.FC<{ rank: number; size?: number }> = ({ rank, size = 21
 };
 
 /** 金額。出てすぐ数字が駆け上がる */
-const Price: React.FC<{ value: number; at: number; size?: number }> = ({ value, at, size = 132 }) => {
+/** 金額の出どころ。フリマの出品が3件に満たないカードはサイトと同じく店の値段（price_source "shop"） */
+const priceLabel = (it: Item) => ((it as { price_source?: string }).price_source === "shop" ? "ショップ参考価格" : "フリマで販売中の平均");
+const HAS_SHOP = data.items.some((it) => (it as { price_source?: string }).price_source === "shop");
+
+const Price: React.FC<{ value: number; at: number; size?: number; label?: string }> = ({ value, at, size = 132, label = "フリマで販売中の平均" }) => {
   const frame = useCurrentFrame();
   const v = value * ease((frame - at) / 16);
   return (
@@ -281,7 +285,7 @@ const Price: React.FC<{ value: number; at: number; size?: number }> = ({ value, 
       >
         {yen(v)}
       </div>
-      <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 30, color: DIM, marginTop: 14 }}>フリマで販売中の平均</div>
+      <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 30, color: DIM, marginTop: 14 }}>{label}</div>
     </div>
   );
 };
@@ -466,7 +470,7 @@ const RankScene: React.FC<{ it: Item; rank: number; scene: Scene }> = ({ it, ran
         {/* 金額はカードの下端に重ねる（下の帯はアプリの表示で隠れるため） */}
         <div style={{ display: "flex", justifyContent: "center" }}>
           <div style={{ background: "rgba(13,10,11,0.82)", borderRadius: 28, padding: "18px 36px 16px", border: `3px solid ${GOLD_DEEP}` }}>
-            <Price value={it.price ?? 0} at={first ? 12 : 7} size={first ? 132 : 112} />
+            <Price value={it.price ?? 0} at={first ? 12 : 7} size={first ? 132 : 112} label={priceLabel(it)} />
           </div>
         </div>
       </div>
@@ -527,7 +531,7 @@ const ListScene: React.FC = () => {
           {LABEL ? <span style={{ color: GOLD }}>{LABEL} </span> : null}高額カード <span style={{ color: RED_HOT }}>{TOPN}</span>
         </div>
         <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 32, color: DIM, marginTop: 12 }}>
-          {data.date.replace(/-/g, "/")} 時点・フリマで販売中の平均
+          {data.date.replace(/-/g, "/")} 時点・{HAS_SHOP ? "フリマの平均（出品が少ないカードは店の値段）" : "フリマで販売中の平均"}
         </div>
       </div>
       <div style={{ position: "absolute", top: 395, left: 70, right: 70, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -558,7 +562,10 @@ const ListScene: React.FC = () => {
               <Img src={staticFile(imageFile(it))} style={{ width: 54, borderRadius: 6 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: TEXT, fontWeight: 900, fontSize: 40, color: WHITE, lineHeight: 1.12 }}>{baseName(it.name)}</div>
-                <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 24, color: DIM }}>{kind}</div>
+                <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 24, color: DIM }}>
+                  {kind}
+                  {(it as { price_source?: string }).price_source === "shop" ? "・店の値段" : ""}
+                </div>
               </div>
               <div style={{ fontFamily: TITLE, fontSize: 48, color: top3 ? GOLD : WHITE, fontVariantNumeric: "tabular-nums" }}>{yen(it.price ?? 0)}</div>
             </div>
@@ -623,6 +630,7 @@ const EndScene: React.FC = () => {
         <div style={{ fontFamily: TITLE, fontSize: 60, color: "#1c1d22", transform: `scale(${b})` }}>kadosoba.com</div>
         <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 25, color: "#6b6670", textAlign: "center", lineHeight: 1.7, marginTop: 6 }}>
           ※ 相場はフリマで販売中の出品の平均（{data.date.replace(/-/g, "/")}時点）による参考値です
+          {HAS_SHOP ? "（出品が3件に満たないカードはショップの販売価格）" : ""}
           <br />
           {LABEL ? (
             <>

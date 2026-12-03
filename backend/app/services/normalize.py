@@ -13,7 +13,8 @@ import unicodedata
 CARD_ID_RE = re.compile(r"(?<![0-9A-Z])([A-Z]{1,2}[0-9]{2})[\-\u2010-\u2015\u2212\s_]?([0-9]{3})(?![0-9])")
 
 # レアリティ。前後がラテン文字・数字なら誤検出とみなす（例: "3R" や "CARD" を拾わない）
-RARITY_RE = re.compile(r"(?<![0-9A-Z])(UR|SR|R|C)(?![0-9A-Z])")
+# MR は 3弾（2026-12-03）で出てきた一番上のレアリティ（A03-009 煉獄杏寿郎）
+RARITY_RE = re.compile(r"(?<![0-9A-Z])(MR|UR|SR|R|C)(?![0-9A-Z])")
 
 # 「3枚」「10 枚」
 QUANTITY_RE = re.compile(r"([0-9]{1,3})\s*枚")
@@ -24,7 +25,7 @@ QUANTITY_RE = re.compile(r"([0-9]{1,3})\s*枚")
 # 出品者が★を区切り記号として使う例が多数あり、通常版を大量に誤除外したため。
 # 公式のパラレル表記は UR＊ なので、レアリティの直後のアスタリスクだけを見る。
 PARALLEL_MARKERS = ("パラレル", "PARALLEL")
-PARALLEL_STAR_RE = re.compile(r"(?<![0-9A-Z])(UR|SR|R|C)\*")
+PARALLEL_STAR_RE = re.compile(r"(?<![0-9A-Z])(MR|UR|SR|R|C)\*")
 
 # 収録弾の表記。「第2弾」「2弾」「二弾」を拾う。
 # 「弾」の直前に数があるものだけを見るので、「弾丸」「装弾」には当たらない。
