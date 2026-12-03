@@ -265,7 +265,12 @@ const RankNumber: React.FC<{ rank: number; size?: number }> = ({ rank, size = 21
 
 /** 金額。出てすぐ数字が駆け上がる */
 /** 金額の出どころ。フリマの出品が3件に満たないカードはサイトと同じく店の値段（price_source "shop"） */
-const priceLabel = (it: Item) => ((it as { price_source?: string }).price_source === "shop" ? "ショップ参考価格" : "フリマで販売中の平均");
+// 新しい弾の速報（make_ranking_data.py --series）は出品が少ないので、何件の平均かも出す
+const priceLabel = (it: Item) => {
+  const x = it as { price_source?: string; asking_count?: number };
+  if (x.price_source === "shop") return "ショップ参考価格";
+  return x.asking_count ? `フリマで販売中の平均（出品${x.asking_count}件）` : "フリマで販売中の平均";
+};
 const HAS_SHOP = data.items.some((it) => (it as { price_source?: string }).price_source === "shop");
 
 const Price: React.FC<{ value: number; at: number; size?: number; label?: string }> = ({ value, at, size = 132, label = "フリマで販売中の平均" }) => {
@@ -531,7 +536,7 @@ const ListScene: React.FC = () => {
           {LABEL ? <span style={{ color: GOLD }}>{LABEL} </span> : null}高額カード <span style={{ color: RED_HOT }}>{TOPN}</span>
         </div>
         <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 32, color: DIM, marginTop: 12 }}>
-          {data.date.replace(/-/g, "/")} 時点・{HAS_SHOP ? "フリマの平均（出品が少ないカードは店の値段）" : "フリマで販売中の平均"}
+          {data.date.replace(/-/g, "/")} 時点・{LABEL ? "フリマの販売中の平均（出品0件は店の値段）" : HAS_SHOP ? "フリマの平均（出品が少ないカードは店の値段）" : "フリマで販売中の平均"}
         </div>
       </div>
       <div style={{ position: "absolute", top: 395, left: 70, right: 70, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -564,7 +569,11 @@ const ListScene: React.FC = () => {
                 <div style={{ fontFamily: TEXT, fontWeight: 900, fontSize: 40, color: WHITE, lineHeight: 1.12 }}>{baseName(it.name)}</div>
                 <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 24, color: DIM }}>
                   {kind}
-                  {(it as { price_source?: string }).price_source === "shop" ? "・店の値段" : ""}
+                  {(it as { price_source?: string }).price_source === "shop"
+                    ? "・店の値段"
+                    : (it as { asking_count?: number }).asking_count
+                      ? `・出品${(it as { asking_count?: number }).asking_count}件`
+                      : ""}
                 </div>
               </div>
               <div style={{ fontFamily: TITLE, fontSize: 48, color: top3 ? GOLD : WHITE, fontVariantNumeric: "tabular-nums" }}>{yen(it.price ?? 0)}</div>
@@ -630,7 +639,7 @@ const EndScene: React.FC = () => {
         <div style={{ fontFamily: TITLE, fontSize: 60, color: "#1c1d22", transform: `scale(${b})` }}>kadosoba.com</div>
         <div style={{ fontFamily: TEXT, fontWeight: 700, fontSize: 25, color: "#6b6670", textAlign: "center", lineHeight: 1.7, marginTop: 6 }}>
           ※ 相場はフリマで販売中の出品の平均（{data.date.replace(/-/g, "/")}時点）による参考値です
-          {HAS_SHOP ? "（出品が3件に満たないカードはショップの販売価格）" : ""}
+          {LABEL ? "（出品が無いカードはショップの販売価格）" : HAS_SHOP ? "（出品が3件に満たないカードはショップの販売価格）" : ""}
           <br />
           {LABEL ? (
             <>

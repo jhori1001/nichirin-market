@@ -65,6 +65,8 @@ RANK_READING = {1: "第一位", 2: "第二位", 3: "第三位", 4: "第四位", 
                 6: "第六位", 7: "第七位", 8: "第八位", 9: "第九位", 10: "第十位"}
 
 
+RARITY_READING = {"MR": "エムアール", "UR": "ユーアール", "SR": "エスアール", "R": "レア", "C": "コモン"}
+
 # 「トップ〇」の読み（枚数が10に満たないとき用）
 TOP_READING = {10: "テン", 9: "ナイン", 8: "エイト", 7: "セブン", 6: "シックス", 5: "ファイブ", 4: "フォー", 3: "スリー"}
 
@@ -88,6 +90,13 @@ def kind_reading(item: dict, items: list[dict]) -> str:
         return "プロモ"
     if len({x.get("series") for x in same if x["rarity"] != "PR"}) > 1 and item.get("series"):
         return series_reading(item["series"])
+    # パラレルは「パラレル」とだけ言う
+    if item.get("is_parallel"):
+        return "パラレル"
+    # 同じ名前でレアリティが違う（SR と UR など）ときは、レアリティで言い分ける
+    others = [x for x in same if x["rarity"] != "PR"]
+    if len({x.get("rarity") for x in others}) > 1:
+        return RARITY_READING.get(item.get("rarity") or "", item.get("rarity") or "")
     # 同じ弾の中で、パラレルと通常版が両方並ぶとき（弾ごとのランキングで起きる）
     if len({bool(x.get("is_parallel")) for x in same if x["rarity"] != "PR"}) > 1:
         return "パラレル" if item.get("is_parallel") else "ノーマル"
