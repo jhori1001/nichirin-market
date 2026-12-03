@@ -84,6 +84,11 @@ def kind_reading(item: dict, items: list[dict]) -> str:
     """読み上げに足す種類。同じキャラが2回以上出るときだけ、聞き分けのために言う
     （ほとんどがURパラレルなので、毎回「パラレル」と言うと長くなるだけ。種類は画面に出す）。"""
     same = [x for x in items if base_name(x["name"]) == base_name(item["name"])]
+    # MR とパラレルは、並びに同じキャラがいなくても言う（一番の見どころなので）
+    if item.get("rarity") == "MR":
+        return "エムアール"
+    if item.get("is_parallel") and item.get("rarity") != "PR":
+        return "パラレル"
     if len(same) < 2:
         return ""
     if item["rarity"] == "PR":
