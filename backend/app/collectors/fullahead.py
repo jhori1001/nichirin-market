@@ -32,7 +32,10 @@ BASE = "https://pt-fullahead.com"
 LIST_URL = BASE + "/shopbrand/kynbs/"
 USER_AGENT = "kadosoba-price-check (+https://kadosoba.com; contact: wanc0968@gmail.com)"
 INTERVAL_SEC = 5.0
-MAX_PAGES = 4
+# 1ページ約50件。3弾（2026-12-03）で180枚を超え、4ページ目が満杯のまま打ち切っていた
+# （3弾の一部に店の値段が付かなかった）。余裕を持って10ページまで読み、空のページか、
+# 前のページと同じ商品しか無いページで止める
+MAX_PAGES = 10
 
 _ITEM_RE = re.compile(
     r'<a href="([^"]*)">\s*<span class="itemImg">.*?<span class="itemName">([^<]*)</span>\s*</a>'
@@ -95,7 +98,16 @@ def fetch_all() -> tuple[list[ShopItem], bool]:
                 # 想定より早く空になった。読み方が変わった可能性があるので、完全とは言わない
                 complete = page > 1
                 break
+            # 最後のページを過ぎると、同じ商品を返すことがある。新しい商品が無ければ終わり
+            seen = {(x.card_id, x.title, x.price) for x in items}
+            if page > 1 and all((x.card_id, x.title, x.price) in seen for x in got):
+                logger.info("フルアヘッド page%d は前のページと同じ商品だけなので、ここで終わり", page)
+                break
             items.extend(got)
+        else:
+            # 上限まで読んでもまだ商品があった。全部読めていない可能性がある
+            logger.warning("フルアヘッド %dページまで読んでもまだ続いています", MAX_PAGES)
+            complete = False
     finally:
         client.close()
     return items, complete
