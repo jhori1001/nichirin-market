@@ -87,7 +87,7 @@ export function CardAbout({ card, all }: { card: CardSummary; all: CardSummary[]
   const asOf = card.price_date ? `${dayLabel(card.price_date)}時点で、` : "";
   if (card.display_price != null && card.display_basis === "asking") {
     price.push(
-      `${asOf}フリマで販売中の平均は${yen(card.display_price)}です` +
+      `${asOf}フリマで販売中の平均（美品・傷ありをあわせた数字）は${yen(card.display_price)}です` +
         `${card.asking_count ? `（出品${card.asking_count}件${card.lowest_asking_price ? `、最安${yen(card.lowest_asking_price)}` : ""}）` : ""}。`,
     );
   } else if (card.display_price != null && card.display_basis === "sold") {
