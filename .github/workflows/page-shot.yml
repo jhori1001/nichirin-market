@@ -246,8 +246,9 @@ jobs:
       - name: 写真をログに出す
         if: ${{ format('{0}', inputs.to_log) == 'true' }}
         run: |
+          python3 -m pip install -q pillow
           for f in shots/*.png; do
-            convert "$f" -quality 80 "${f%.png}.jpg"
+            python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],quality=80)" "$f" "${f%.png}.jpg"
             echo "===SHOT ${f}==="
             base64 -w0 "${f%.png}.jpg"
             echo
