@@ -4333,27 +4333,3 @@ th.num {
 .strip-compact .auto-marquee-copy { gap: 10px; }
 .strip-compact .flow-tile { width: 54px; }
 .strip-compact .flow-tile-price { font-size: 10px; }
-
-
-/* カードのページの「このカードについて」（2026-12-05、AdSense 対策の説明文） */
-.card-about {
-  margin: 28px 0 8px;
-}
-
-.card-about p {
-  margin: 0 0 12px;
-  font-size: 14.5px;
-  line-height: 1.85;
-  color: var(--text);
-}
-
-.card-about-links {
-  font-size: 13px !important;
-  color: var(--text-dim) !important;
-}
-
-.card-about-links a {
-  color: var(--accent-dark);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}

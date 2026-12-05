@@ -17,8 +17,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `/guide/${SLUG}` },
 };
 
-// MR は3弾（2026-12-03）から
-const RARITIES = ["C", "R", "SR", "UR", "MR", "PR"];
+const RARITIES = ["C", "R", "SR", "UR", "PR"];
 const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 const median = (a: number[]) => {
   if (!a.length) return null;

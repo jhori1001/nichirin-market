@@ -28,7 +28,6 @@ import { SalesTable } from "@/components/SalesTable";
 import { OwnStepper } from "@/components/OwnStepper";
 import { ProtectionGoods } from "@/components/ProtectionGoods";
 import { ParallelStrip, pickParallels } from "@/components/ParallelStrip";
-import { CardAbout } from "@/components/CardAbout";
 
 // 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
 // 初めて開かれたカードはそのとき作って保存し、以後は作り置きを出す。
@@ -42,19 +41,11 @@ export const dynamicParams = false;
 // 帯に流すパラレル（2026-11-26〜）。全カードのページで同じなので、書き出しの間に1回だけ読む
 let parallelsOnce: Promise<CardSummary[]> | null = null;
 function stripParallels(): Promise<CardSummary[]> {
-  parallelsOnce ??= allCards().then(pickParallels);
-  return parallelsOnce;
-}
-
-// 全カードの一覧も、書き出しの間に1回だけ読む（「このカードについて」で、同じキャラの
-// 別カード・弾の中の順位を出すのに使う。ページごとに問い合わせない）
-let allCardsOnce: Promise<CardSummary[]> | null = null;
-function allCards(): Promise<CardSummary[]> {
-  allCardsOnce ??= fetchAllCards({ sort: "card_id" }).then((r) => {
+  parallelsOnce ??= fetchAllCards({ sort: "card_id" }).then((r) => {
     if (!r.ok) throw new Error(`カード一覧が取れない: ${r.error}`);
-    return r.data;
+    return pickParallels(r.data);
   });
-  return allCardsOnce;
+  return parallelsOnce;
 }
 
 export async function generateStaticParams() {
@@ -187,7 +178,6 @@ export default async function CardDetailPage({
   const card = cardRes.data;
 
   const parallels = await stripParallels();
-  const everyCard = await allCards();
 
   const [mintRes, damagedRes, allRes, salesRes, shopHistoryRes] = await Promise.all([
     // 期間・状態の切り替えはブラウザ側で行うので、3つの状態の全期間をまとめて取る。
@@ -330,9 +320,6 @@ export default async function CardDetailPage({
           <DetailPriceFromUrl {...priceProps} />
         </Suspense>
       </div>
-
-      {/* そのカードのデータから作った説明文（AdSense「有用性の低いコンテンツ」対策、2026-12-05） */}
-      <CardAbout card={card} all={everyCard} />
 
       {/* 相場とグラフを見終わった直後、一番関心が高いタイミングで出す */}
       <ProtectionGoods />
