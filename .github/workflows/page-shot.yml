@@ -22,6 +22,11 @@ on:
         description: "画面の幅（390でスマホ相当）"
         required: false
         default: "1280"
+      to_log:
+        description: "写真をログにも出す（作業環境から見るため。見たらその実行のログは消す）"
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   shot:
@@ -47,6 +52,10 @@ jobs:
 
       - run: npm ci
 
+      # 静的書き出し（2026-11-23〜）なので、カード画像も本番と同じく先にファイルへ書き出す
+      - name: カード画像を書き出す
+        run: node scripts/export-images.mjs
+
       - run: npm run build
 
       - name: ブラウザを用意する
@@ -54,7 +63,9 @@ jobs:
 
       - name: サーバーを起動
         run: |
-          npm run start -- --port 3000 > /tmp/next.log 2>&1 &
+          # 静的書き出し（out/）を配る。next start は output: "export" では使えない（2026-12-05 に直した）。
+          # serve は /cards/A01-008 → A01-008.html のように、本番（Cloudflare Pages）と同じく .html 無しで開ける
+          npx --yes serve@14.2.4 out -l 3000 > /tmp/next.log 2>&1 &
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3000/ -o /dev/null 2>/dev/null; then
               echo "起動しました"; exit 0
@@ -229,3 +240,16 @@ jobs:
           name: page-shots
           path: frontend/shots/
           retention-days: 3
+
+      # 作業環境（Claude）は Actions の成果物を落とせないので、見たいときだけ写真をログに出す。
+      # カード画像が写るので、見終わったらその実行のログを消す（CLAUDE.md §4 の趣旨）
+      - name: 写真をログに出す
+        if: ${{ format('{0}', inputs.to_log) == 'true' }}
+        run: |
+          for f in shots/*.png; do
+            convert "$f" -quality 80 "${f%.png}.jpg"
+            echo "===SHOT ${f}==="
+            base64 -w0 "${f%.png}.jpg"
+            echo
+            echo "===END==="
+          done
