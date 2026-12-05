@@ -201,6 +201,15 @@ jobs:
                 }
               }
 
+              // 「このカードについて」（押すと開く）があれば、閉じた状態と開いた状態を撮る（2026-12-05）
+              const about = await page.$("details.card-about");
+              if (about) {
+                await about.screenshot({ path: name.replace(".png", "_about_closed.png") });
+                await page.evaluate(() => document.querySelectorAll("details.card-about").forEach((d) => (d.open = true)));
+                await page.waitForTimeout(400);
+                await about.screenshot({ path: name.replace(".png", "_about_open.png") });
+              }
+
               // 詳細ページでは、カードを押して拡大表示にした状態も撮る
               // （閉じるボタンの位置など、開かないと見えないものを確かめるため）
               const zoom = await page.$("button.art-open");

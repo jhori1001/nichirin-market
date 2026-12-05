@@ -4338,6 +4338,57 @@ th.num {
 /* カードのページの「このカードについて」（2026-12-05、AdSense 対策の説明文） */
 .card-about {
   margin: 28px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 0 16px;
+}
+
+/* 見出しの行を押すと開く。▸ が回って「開いている」と分かるように */
+.card-about > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.card-about > summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-about > summary .section-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-about > summary .section-title::before {
+  content: "▸";
+  font-size: 0.8em;
+  color: var(--text-dim);
+  transition: transform 0.15s ease;
+}
+
+.card-about[open] > summary .section-title::before {
+  transform: rotate(90deg);
+}
+
+.card-about-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.card-about[open] .card-about-hint {
+  display: none;
+}
+
+.card-about[open] {
+  padding-bottom: 6px;
 }
 
 .card-about p {

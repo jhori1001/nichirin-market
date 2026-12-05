@@ -140,8 +140,13 @@ export function CardAbout({ card, all }: { card: CardSummary; all: CardSummary[]
   sentences.push(tip);
 
   return (
-    <section className="card-about">
-      <h2 className="section-title">このカードについて</h2>
+    // 最初は閉じておき、押したら開く（2026-12-05、ユーザー指示「常時開いておくと見にくい」）。
+    // 閉じていても文章はページの中にあるので、検索エンジンや審査からは読める
+    <details className="card-about">
+      <summary>
+        <h2 className="section-title">このカードについて</h2>
+        <span className="card-about-hint">タップで開く</span>
+      </summary>
       {sentences.map((s, i) => (
         <p key={i}>{s.join("")}</p>
       ))}
@@ -155,6 +160,6 @@ export function CardAbout({ card, all }: { card: CardSummary; all: CardSummary[]
           </>
         ) : null}
       </p>
-    </section>
+    </details>
   );
 }
