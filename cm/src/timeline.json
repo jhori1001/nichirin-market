@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "total": 38.7,
+ "total": 41.39,
  "scenes": [
   {
    "key": "intro",
@@ -13,103 +13,103 @@
    "key": "r10",
    "kind": "rank",
    "start": 2.58,
-   "dur": 3.0,
-   "narr": 2.6453333333333333,
+   "dur": 3.04,
+   "narr": 2.688,
    "rank": 10
   },
   {
    "key": "r9",
    "kind": "rank",
-   "start": 5.58,
-   "dur": 2.0,
-   "narr": 1.344,
+   "start": 5.62,
+   "dur": 2.93,
+   "narr": 2.5813333333333333,
    "rank": 9
   },
   {
    "key": "r8",
    "kind": "rank",
-   "start": 7.58,
-   "dur": 2.2,
-   "narr": 1.8453333333333333,
+   "start": 8.55,
+   "dur": 3.03,
+   "narr": 2.6773333333333333,
    "rank": 8
   },
   {
    "key": "r7",
    "kind": "rank",
-   "start": 9.78,
-   "dur": 2.89,
-   "narr": 2.538666666666667,
+   "start": 11.58,
+   "dur": 2.88,
+   "narr": 2.528,
    "rank": 7
   },
   {
    "key": "r6",
    "kind": "rank",
-   "start": 12.67,
-   "dur": 2.9,
-   "narr": 2.5493333333333332,
+   "start": 14.46,
+   "dur": 2.92,
+   "narr": 2.570666666666667,
    "rank": 6
   },
   {
    "key": "r5",
    "kind": "rank",
-   "start": 15.57,
-   "dur": 2.0,
-   "narr": 1.6,
+   "start": 17.38,
+   "dur": 2.98,
+   "narr": 2.6346666666666665,
    "rank": 5
   },
   {
    "key": "r4",
    "kind": "rank",
-   "start": 17.57,
-   "dur": 3.02,
-   "narr": 2.6666666666666665,
+   "start": 20.36,
+   "dur": 2.56,
+   "narr": 2.208,
    "rank": 4
   },
   {
    "key": "r3",
    "kind": "rank",
-   "start": 20.59,
-   "dur": 3.11,
-   "narr": 2.6133333333333333,
+   "start": 22.92,
+   "dur": 3.03,
+   "narr": 2.528,
    "rank": 3
   },
   {
    "key": "r2",
    "kind": "rank",
-   "start": 23.7,
-   "dur": 2.6,
-   "narr": 1.8773333333333333,
+   "start": 25.95,
+   "dur": 3.04,
+   "narr": 2.538666666666667,
    "rank": 2
   },
   {
    "key": "r1-tease",
    "kind": "tease",
-   "start": 26.3,
+   "start": 28.99,
    "dur": 2.2,
    "narr": 1.6
   },
   {
    "key": "r1",
    "kind": "rank",
-   "start": 28.5,
+   "start": 31.19,
    "dur": 3.4,
-   "narr": 1.728,
+   "narr": 1.8773333333333333,
    "rank": 1
   },
   {
    "key": "list",
    "kind": "list",
-   "start": 31.9,
+   "start": 34.59,
    "dur": 3.4,
    "narr": 2.1226666666666665
   },
   {
    "key": "end",
    "kind": "end",
-   "start": 35.3,
+   "start": 37.99,
    "dur": 3.4,
    "narr": 2.6026666666666665
   }
  ],
- "date": "2026-11-15"
+ "date": "2026-12-05"
 }

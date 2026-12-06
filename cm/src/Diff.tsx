@@ -134,10 +134,42 @@ const Hook: React.FC = () => {
   const a = usePop(0, 10);
   const b = usePop(10, 10);
   const c = usePop(20, 12);
+  // 冒頭にカードを3枚（2026-12-06、ユーザー指示「冒頭はカードを載せたい、3枚ぐらい」）。
+  // 上がった・1位・下がった（無ければ2位）を扇形に。真ん中が1位
+  const fan = usePop(14, 13);
+  const third = byKey(tl.down) ?? diff.items.find((x) => x.key !== tl.top && x.key !== tl.up);
+  const fanCards = [byKey(tl.up), byKey(tl.top), third].filter((x, i, arr): x is Item => !!x && arr.findIndex((y) => y?.key === x.key) === i);
   return (
     <AbsoluteFill>
       <Background />
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 34 }}>
+      <AbsoluteFill style={{ alignItems: "center", top: 1020 }}>
+        <div style={{ position: "relative", width: 1000, height: 460 }}>
+          {fanCards.map((it, i) => {
+            const k = i - (fanCards.length - 1) / 2;
+            const wide = it.card_type === "support";
+            const center = it.key === tl.top;
+            const w = (wide ? 330 : 240) * (center ? 1.15 : 1);
+            return (
+              <Img
+                key={it.key}
+                src={staticFile(`cards/${it.img}.webp`)}
+                style={{
+                  position: "absolute",
+                  left: 500 - w / 2 + k * 250 * fan,
+                  top: Math.abs(k) * 40 * fan + (wide ? 90 : 0),
+                  width: w,
+                  borderRadius: 12,
+                  border: center ? `5px solid ${GOLD}` : "3px solid rgba(255,255,255,0.7)",
+                  boxShadow: center ? `0 0 40px ${GOLD}, 0 24px 50px rgba(0,0,0,0.6)` : "0 24px 50px rgba(0,0,0,0.6)",
+                  transform: `rotate(${k * 9 * fan}deg) translateY(${(1 - fan) * 800}px)`,
+                  zIndex: center ? 5 : 1,
+                }}
+              />
+            );
+          })}
+        </div>
+      </AbsoluteFill>
+      <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 250, flexDirection: "column", gap: 28 }}>
         <div style={{ fontFamily: TEXT, fontWeight: 900, fontSize: 46, color: GOLD, letterSpacing: "0.12em", opacity: a }}>日輪バトルスラッシュ 高額TOP10</div>
         <div style={{ fontFamily: TITLE, fontSize: 120, color: WHITE, lineHeight: 1.15, textAlign: "center", transform: `scale(${a})` }}>
           前回から
