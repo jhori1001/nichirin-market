@@ -39,7 +39,9 @@
    文字が切れている・名前や金額がおかしい・カードの絵が出ていない、などがあれば**置かずに止めて報告**
 5. Google ドライブ（xxtibisaraxx@gmail.com）の「SNS自動投稿/待ち」（フォルダID `1oFpBCjyHO-0jGkrbV4MmDHr1b175dtuY`）に、
    フォルダ名と同じフォルダを作り、`video.mp4`・`*.txt`・`info.json` を置く（`check-*.png` は置かない）。
-   テキストは変換しない（disableConversionToGoogleType）。動画はファイル参照（sha256:…:パス）で上げる
+   テキストは変換しない（disableConversionToGoogleType）。動画はファイル参照（sha256:…:パス）で上げる。
+   Claude からドライブへ送れるのは1本7.5MBくらいまでなので、make_post.py が video.mp4 を7MBに縮めてある
+   （元の大きさは video_full.mp4。ドライブには置かない。2026-12-07、ユーザー確認「この7MBで今後行こう」）
 6. 記録を保存: `sns/history.json` と、増えた `cm/src/snapshots/*.json` を両方のリポジトリでコミットして push（`[skip ci]`）
 7. ユーザーに日本語で報告: サイト・テーマ・取り上げたカードと数字・ドライブのフォルダのリンク
 

@@ -74,6 +74,31 @@ def render(cwd, comp, out_mp4):
          "-movflags", "+faststart", out_mp4], cwd)
 
 
+MAX_MB = 7.0  # Google ドライブへ Claude から送れるのは1本7.5MBくらいまで（2026-12-07 に確かめた）。ユーザー指示「この7MBで今後行こう」
+
+
+def shrink(outdir):
+    """video.mp4 が 7MB を超えていたら、2パスで 7MB に縮める（元は video_full.mp4 として残す。ドライブには置かない）"""
+    src = os.path.join(outdir, "video.mp4")
+    if os.path.getsize(src) <= MAX_MB * 1024 * 1024:
+        return
+    full = os.path.join(outdir, "video_full.mp4")
+    os.replace(src, full)
+    dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", full]))
+    vb = int((MAX_MB * 8 * 1024 * 1024 / dur - 96000) / 1000)
+    log = os.path.join(outdir, "ffpass")
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", full, "-c:v", "libx264", "-b:v", f"{vb}k", "-pass", "1",
+         "-passlogfile", log, "-preset", "slow", "-an", "-f", "mp4", "/dev/null"], outdir)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", full, "-c:v", "libx264", "-b:v", f"{vb}k", "-pass", "2",
+         "-passlogfile", log, "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
+         "-movflags", "+faststart", src], outdir)
+    for f in os.listdir(outdir):
+        if f.startswith("ffpass"):
+            os.remove(os.path.join(outdir, f))
+    if os.path.getsize(src) > 7.4 * 1024 * 1024:
+        raise RuntimeError(f"7MB に縮まらなかった（{os.path.getsize(src) / 1e6:.1f}MB）")
+
+
 def stills(cwd, comp, timeline, outdir):
     """場面ごとに1枚（終わり近く）写真を撮る。置く前に Claude が見て確かめる"""
     tl = json.load(open(os.path.join(cwd, timeline), encoding="utf-8"))
@@ -289,6 +314,7 @@ def main():
             reasons.append(f"{theme}: {e}")
             shutil.rmtree(outdir, ignore_errors=True)
             continue
+        shrink(outdir)
         note = caps.pop("_note", None)
         for name, text in caps.items():
             open(os.path.join(outdir, f"{name}.txt"), "w", encoding="utf-8").write(text.strip() + "\n")
