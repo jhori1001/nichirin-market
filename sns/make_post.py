@@ -36,7 +36,7 @@ POST_TIME = "20:00"
 
 THEMES = {
     # アイカツ: インスタ（リール）・TikTok
-    "aikatsu": ["diff14", "chance", "diff7"],
+    "aikatsu": ["coord", "diff14", "chance", "diff7"],
     # カドソバ: TikTok・YouTube ショート
     "kadosoba": ["ranking", "diff"],
 }
@@ -192,6 +192,40 @@ def aikatsu_chance(outdir):
     return {"instagram": ig, "tiktok": tt}
 
 
+def aikatsu_coord(outdir):
+    """推しコーデ一式いくら？（2026-12-09〜、ユーザー指示）"""
+    cm = os.path.join(AIKATSU, "cm")
+    run([PY, "tools/make_coord_data.py"], cm)
+    d = json.load(open(os.path.join(cm, "src", "coord.json"), encoding="utf-8"))
+    if len(d["coords"]) < 3:
+        raise Skip(f"値段のそろうコーデが{len(d['coords'])}組しかない")
+    run([PY, "make_coord_narration.py"], os.path.join(cm, "tools"), {"VV": VV})
+    d = json.load(open(os.path.join(cm, "src", "coord.json"), encoding="utf-8"))
+    render(cm, "CmCoord", os.path.join(outdir, "video.mp4"))
+    stills(cm, "CmCoord", "src/coord-timeline.json", outdir)
+    cs = d["coords"]
+    lines = [f"{c['idol']}の「{c.get('display') or c['title']}」{len(c['items'])}枚 … {jpy(c['total'])}" for c in cs[:-1]]
+    top = cs[-1]
+    ig = "\n".join([
+        "【アイカツ！アンコール】推しコーデ、一式そろえるといくら？👗",
+        "",
+        *lines,
+        f"そして{top['idol']}の「{top.get('display') or top['title']}」は…？👑",
+        "",
+        "あなたの推しコーデの合計は、プロフィールのリンクから💕",
+        "（サイトのガイド「コーデをそろえる前に」に、ブランド・アイドル別の一覧があります）",
+        "",
+        f"※値段はフリマで販売中の出品の平均、無いカードはショップ参考価格（{md(d['date'])}時点）。通常版で計算した参考値です",
+        f"※{CREDIT}",
+        "",
+        TAGS["aikatsu"].replace("#パラレル", "#推しコーデ"),
+    ])
+    tt = (f"アイカツ！アンコール 推しコーデ、一式そろえるといくら？👗 {lines[0]}から、いちばん高いのは…？"
+          f"あなたの推しコーデの合計はプロフィールのリンクから💕 ※フリマ相場・ショップ参考価格による参考値（{md(d['date'])}）・{CREDIT} "
+          + TAGS["aikatsu"].replace("#パラレル", "#推しコーデ"))
+    return {"instagram": ig, "tiktok": tt}
+
+
 # ---------------------------------------------------------------- カドソバ
 
 def kadosoba_snapshot(cm):
@@ -270,6 +304,7 @@ BUILD = {
     ("aikatsu", "diff14"): lambda o: aikatsu_diff(14, o),
     ("aikatsu", "diff7"): lambda o: aikatsu_diff(7, o),
     ("aikatsu", "chance"): aikatsu_chance,
+    ("aikatsu", "coord"): aikatsu_coord,
     ("kadosoba", "ranking"): kadosoba_ranking,
     ("kadosoba", "diff"): kadosoba_diff,
 }
