@@ -4,5 +4,11 @@
   "site": "kadosoba",
   "theme": "ranking",
   "folder": "2026-12-07_kadosoba_ranking"
+ },
+ {
+  "date": "2026-12-09",
+  "site": "aikatsu",
+  "theme": "diff14",
+  "folder": "2026-12-09_aikatsu_diff14"
  }
 ]
