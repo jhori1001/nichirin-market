@@ -43,7 +43,8 @@ THEMES = {
 # 同じ型として数えるテーマ（見た目がほぼ同じもの）
 FAMILY = {"diff14": "diff", "diff7": "diff"}
 REPEAT_DAYS = 14
-PLATFORMS = {"aikatsu": ["instagram", "tiktok"], "kadosoba": ["tiktok", "youtube"]}
+# アイカツも YouTube ショートへ（2026-12-09、ユーザー指示「アイカツの動画は Youtube も対応したい」。チャンネルはカドソバと同じ）
+PLATFORMS = {"aikatsu": ["instagram", "tiktok", "youtube"], "kadosoba": ["tiktok", "youtube"]}
 TAGS = {
     "aikatsu": "#アイカツアンコール #アイカツ #アイカツカード #パラレル #カード相場",
     "kadosoba": "#バトスラ #日輪バトルスラッシュ #鬼滅の刃 #トレカ相場 #カード相場",
@@ -125,6 +126,16 @@ def jpy(n):
 
 
 # ---------------------------------------------------------------- アイカツ
+
+def youtube_from_instagram(ig):
+    """インスタの説明文から YouTube ショートの文を作る（1行目がタイトル。リンクを押せるのでサイトのアドレスを入れる）"""
+    lines = ig.strip().split("\n")
+    title = lines[0]
+    if len(title) > 90:
+        title = title[:90]
+    body = [l.replace("プロフィールのリンクから", "https://kadosoba.com/aikatsu から") for l in lines[1:]]
+    return "\n".join([f"{title} #Shorts", *[l for l in body if not l.startswith("（サイトのガイド")]])
+
 
 def aikatsu_diff(days, outdir):
     cm = os.path.join(AIKATSU, "cm")
@@ -362,6 +373,8 @@ def main():
             shutil.rmtree(outdir, ignore_errors=True)
             continue
         shrink(outdir)
+        if site == "aikatsu" and "youtube" not in caps:
+            caps["youtube"] = youtube_from_instagram(caps["instagram"])
         note = caps.pop("_note", None)
         for name, text in caps.items():
             open(os.path.join(outdir, f"{name}.txt"), "w", encoding="utf-8").write(text.strip() + "\n")

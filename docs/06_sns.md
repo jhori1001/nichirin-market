@@ -6,7 +6,7 @@
 |---|---|---|
 | Instagram | @kadosoba | アイカツ（リール。「フィードにも表示」オン） |
 | TikTok | @kadosoba | アイカツ・カドソバ |
-| YouTube | @bxhjcfyu | カドソバ（ショート） |
+| YouTube | @bxhjcfyu | カドソバ・アイカツ（ショート。アイカツは 2026-12-09〜、ユーザー指示） |
 
 ## 流れ
 
