@@ -40,6 +40,9 @@ THEMES = {
     # カドソバ: TikTok・YouTube ショート
     "kadosoba": ["ranking", "diff"],
 }
+# 同じ型として数えるテーマ（見た目がほぼ同じもの）
+FAMILY = {"diff14": "diff", "diff7": "diff"}
+REPEAT_DAYS = 14
 PLATFORMS = {"aikatsu": ["instagram", "tiktok"], "kadosoba": ["tiktok", "youtube"]}
 TAGS = {
     "aikatsu": "#アイカツアンコール #アイカツ #アイカツカード #パラレル #カード相場",
@@ -303,6 +306,15 @@ def main():
         i = (themes.index(last) + 1) % len(themes) if last in themes else 0
         order = themes[i:] + themes[:i]
     reasons = []
+    # 同じ型の動画は、そのサイトで14日あける（2026-12-09、ユーザー指摘「その動画最近あげたばっか」。
+    # 12/6 の試しと同じ「この2週間でどう動いた？」を12/9に作ってしまった）。diff14 と diff7 は同じ型として数える
+    if not args.theme:
+        recent = {FAMILY.get(h["theme"], h["theme"]) for h in history
+                  if h["site"] == site and (day - dt.date.fromisoformat(h["date"])).days < REPEAT_DAYS}
+        for t in list(order):
+            if FAMILY.get(t, t) in recent:
+                reasons.append(f"{t}: 14日以内に同じ型を出した")
+                order.remove(t)
     for theme in order:
         folder = f"{day.isoformat()}_{site}_{theme}"
         outdir = os.path.join(HERE, "out", folder)
