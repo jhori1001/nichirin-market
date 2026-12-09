@@ -785,7 +785,7 @@ export async function getMiniHistories(
       where card_pk = any($1::int[])
         and source = $2
         and condition_grade = any($3::text[])
-        and date >= (timezone('Asia/Tokyo', now())::date - ($4::int - 1))
+        and date >= (timezone('Asia/Tokyo', now())::date - $4::int)
       order by card_pk, condition_grade, date`,
     [cardIds, source, [GRADE_MINT, GRADE_ALL], days],
   );
@@ -848,7 +848,7 @@ export async function getPriceHistory(
   let sinceSql = "";
   if (days !== null && days !== undefined) {
     // 相場の日付は日本時間で付けているので、絞り込みもJSTの今日を基準にする
-    sinceSql = `and date >= (timezone('Asia/Tokyo', now())::date - ($4::int - 1))`;
+    sinceSql = `and date >= (timezone('Asia/Tokyo', now())::date - $4::int)`;
     values.push(days);
   }
 

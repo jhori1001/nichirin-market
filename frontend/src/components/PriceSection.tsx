@@ -66,7 +66,9 @@ export function PriceSection({
     // 更新が遅れている日でも「7日」が空にならないようにするため。
     const dayNumbers = points.map((p) => toDayNumber(p.date)).filter((n) => !Number.isNaN(n));
     if (dayNumbers.length === 0) return points;
-    const since = Math.max(...dayNumbers) - days + 1;
+    // 「7日間」の差は、ちょうど7日前と比べている。その日がグラフの左はしに入るよう、N+1 日分を出す
+    // （2026-12-09、ユーザー指摘「7日間の表示おかしい」。7日分だと比べた日が見えず、数字とグラフが合わなかった）
+    const since = Math.max(...dayNumbers) - days;
 
     return points.filter((p) => {
       const d = toDayNumber(p.date);
