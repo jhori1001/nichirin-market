@@ -415,7 +415,12 @@ export const RankingDiff: React.FC = () => {
   };
   return (
     <AbsoluteFill style={{ background: "#0d0a0b" }}>
-      <Audio src={staticFile("audio/bgm-diff.wav")} volume={0.55} />
+      {/* BGM はユーザー指定の曲（2026-12-09）。短ければくり返し、最後の1秒で消す */}
+      <Audio
+        src={staticFile("audio/bgm-kimetsu.mp3")}
+        loop
+        volume={(f) => 0.2 * Math.min(1, Math.max(0, (Math.round(tl.total * FPS) - f) / 30))}
+      />
       {tl.scenes.map((s) => (
         <Sequence key={s.key} from={Math.round(s.start * FPS)} durationInFrames={Math.round(s.dur * FPS)}>
           {body[s.key]}

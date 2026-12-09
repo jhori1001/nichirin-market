@@ -661,7 +661,13 @@ const EndScene: React.FC = () => {
 export const RankingTop10: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: BG }}>
-      <Audio src={staticFile("audio/bgm.wav")} volume={0.5} />
+      {/* BGM はユーザー指定の曲（2026-12-09、「BGM今後これに変えて」）。短ければくり返し、最後の1秒で消す。
+          以前の自作 BGM（tools/make_bgm.py、太鼓の効果音つき）は使わない */}
+      <Audio
+        src={staticFile("audio/bgm-kimetsu.mp3")}
+        loop
+        volume={(f) => 0.2 * Math.min(1, Math.max(0, (Math.round(timeline.total * FPS) - f) / 30))}
+      />
       {timeline.scenes.map((s) => {
         const from = Math.round(s.start * FPS);
         const len = Math.round(s.dur * FPS);
