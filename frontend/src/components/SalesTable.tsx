@@ -91,6 +91,10 @@ export function SalesTable({ items, mercariUrl }: { items: PublicListing[]; merc
     if (sort === "price_desc") sorted.sort((a, b) => b.price - a.price);
     else if (sort === "price_asc") sorted.sort((a, b) => a.price - b.price);
     else sorted.sort((a, b) => timeOf(b) - timeOf(a));
+    // 販売中をいちばん上に（並べ替えの順はその中で保つ）。2026-12-10、ユーザー指示
+    // 「販売中のやつは上位表示して、売り切れが途中にあると見にくい」
+    const openFirst = (i: (typeof sorted)[number]) => (i.listing_status === "open" ? 0 : 1);
+    sorted.sort((a, b) => openFirst(a) - openFirst(b));
     return sorted;
   }, [items, status, grade, sort]);
 
