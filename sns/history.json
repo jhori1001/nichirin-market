@@ -17,5 +17,11 @@
   "site": "aikatsu",
   "theme": "coord",
   "folder": "2026-12-09_aikatsu_coord"
+ },
+ {
+  "date": "2026-12-12",
+  "site": "aikatsu",
+  "theme": "since",
+  "folder": "2026-12-12_aikatsu_since"
  }
 ]

@@ -36,7 +36,7 @@ POST_TIME = "20:00"
 
 THEMES = {
     # アイカツ: インスタ（リール）・TikTok
-    "aikatsu": ["coord", "diff14", "chance", "diff7"],
+    "aikatsu": ["coord", "diff14", "chance", "diff7", "since"],
     # カドソバ: TikTok・YouTube ショート
     "kadosoba": ["ranking", "diff"],
 }
@@ -237,6 +237,40 @@ def aikatsu_coord(outdir):
     return {"instagram": ig, "tiktok": tt}
 
 
+def aikatsu_since(outdir):
+    """稼働日に買ってたら、いまいくら？（2026-12-12〜、ユーザー指示「④で行こう」）"""
+    cm = os.path.join(AIKATSU, "cm")
+    run([PY, "make_since_data.py"], os.path.join(cm, "tools"))
+    d = json.load(open(os.path.join(cm, "src", "since.json"), encoding="utf-8"))
+    if len(d["up"]) < 3 or len(d["down"]) < 2:
+        raise Skip("上がったカードが3枚・下がったカードが2枚そろわない")
+    run([PY, "make_since_narration.py"], os.path.join(cm, "tools"), {"VV": VV})
+    render(cm, "CmSince", os.path.join(outdir, "video.mp4"))
+    stills(cm, "CmSince", "src/since-timeline.json", outdir)
+    n, up, down = d["counts"], d["up"], d["down"]
+    kind = lambda r: "パラレル" if r["parallel"] else "通常版"
+    ups = [f"{i + 1}位 {r['name']}（{kind(r)}）{jpy(r['from'])}→{jpy(r['to'])}（{sign(round(r['change_ratio']))}%）" for i, r in enumerate(up)]
+    ig = "\n".join([
+        "【アイカツ！アンコール】稼働日に買ってたら、いまいくら？💸",
+        "",
+        f"{md(d['start'])}と{md(d['date'])}の値段をくらべてみたよ📈",
+        *ups,
+        "",
+        f"でも上がったのは{n['all']}枚中たった{n['up']}枚！",
+        f"{down[0]['name']}（{kind(down[0])}）は{jpy(down[0]['from'])}→{jpy(down[0]['to'])}と、ほぼ半額に📉",
+        "通常版は今が集めどきかも？全カードのグラフはプロフィールのリンクから💕",
+        "",
+        "※フリマで販売中の出品の平均による参考値です。これからの値段を約束するものではありません",
+        f"※{CREDIT}",
+        "",
+        TAGS["aikatsu"],
+    ])
+    tt = (f"アイカツ！アンコール 稼働日に買ってたら、いまいくら？💸 1位は{up[0]['name']}で{jpy(up[0]['from'])}→{jpy(up[0]['to'])}！"
+          f"でも上がったのは{n['all']}枚中{n['up']}枚だけ📉 全カードのグラフはプロフィールのリンクから💕 "
+          f"※販売中の出品の平均による参考値・{CREDIT} {TAGS['aikatsu']}")
+    return {"instagram": ig, "tiktok": tt}
+
+
 # ---------------------------------------------------------------- カドソバ
 
 def kadosoba_snapshot(cm):
@@ -316,6 +350,7 @@ BUILD = {
     ("aikatsu", "diff7"): lambda o: aikatsu_diff(7, o),
     ("aikatsu", "chance"): aikatsu_chance,
     ("aikatsu", "coord"): aikatsu_coord,
+    ("aikatsu", "since"): aikatsu_since,
     ("kadosoba", "ranking"): kadosoba_ranking,
     ("kadosoba", "diff"): kadosoba_diff,
 }
