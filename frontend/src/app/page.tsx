@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchAllCards, fetchBatches, fetchMiniHistories, fetchMiniShopHistories, orThrow } from "@/lib/api";
+import { fetchAllCards, fetchBatches, fetchMiniHistories, fetchMiniShopHistories, fetchTrackedListingCount, orThrow } from "@/lib/api";
 import { dateLabel } from "@/lib/format";
 import type { CardSummary } from "@/lib/types";
 import { effectivePrice } from "@/lib/effectivePrice";
@@ -90,14 +90,17 @@ export default async function DashboardPage() {
   // グラフを出すのは高額カード（バトル・サポート）だけなので、その分だけまとめて取る。
   // 30日分だと重くなるので、ホームは7日固定にする（2026-09-30）。
   const tileIds = [...new Set([...topBattle, ...topSupport].map((c) => c.id))];
-  const [historyRes, shopHistoryRes] = await Promise.all([
+  const [historyRes, shopHistoryRes, trackedRes] = await Promise.all([
     fetchMiniHistories(tileIds, 7),
     // ショップ参考価格は低頻度（1日1値）なので、フリマより広めの期間で取る
     fetchMiniShopHistories(tileIds, 30),
+    fetchTrackedListingCount(),
   ]);
 
   const lastBatch = batchRes.data?.[0] ?? null;
-  const totalAsking = cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
+  // 「追跡中の出品」: 最新の日に見えた、採用した販売中の出品の件数（2026-12-13〜、アイカツと同じ数え方）。
+  // 取れなかったときだけ、前のカードごとの件数の合計に戻す
+  const totalAsking = trackedRes.data ?? cards.reduce((sum, c) => sum + (c.asking_count ?? 0), 0);
 
   const newCardCutoff = Date.now() - NEW_CARD_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   // 枚数の上限は NewCardsNotice の中でかける（弾ごとに1行にまとめてから数えるため）

@@ -235,6 +235,10 @@ export function fetchSales(
   return attempt("出品・取引の明細", () => getSales(identifier, options));
 }
 
+export function fetchTrackedListingCount(): Promise<ApiResult<number>> {
+  return attempt("追跡中の出品", () => queries.getTrackedListingCount());
+}
+
 export function fetchBatches(limit = 30, name?: string): Promise<ApiResult<BatchOut[]>> {
   return attempt("バッチ履歴", () => getBatches(limit, name));
 }

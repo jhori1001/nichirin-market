@@ -959,6 +959,26 @@ export async function getSales(
   };
 }
 
+/**
+ * ホームの「追跡中の出品」。最新の日の検索で見えた、採用した販売中の出品の件数（アイカツと同じ数え方）。
+ * 2026-12-13〜。以前はカードごとの「販売中の件数」（相場の平均に使う、出品から30日以内のものだけ）を
+ * 足していたので、古い売れ残りが抜けて 171件と少なく出ていた（実際は毎晩約1,800件を採用している）。
+ * 表示だけの変更で、相場の計算は変えない。
+ */
+export async function getTrackedListingCount(source = "yahoo_flea"): Promise<number> {
+  const rows = await query<{ n: number }>(
+    `select count(*)::int as n
+       from sale_listings
+      where source = $1
+        and is_adopted is true
+        and listing_status = 'open'
+        and (last_seen_at at time zone 'Asia/Tokyo')::date =
+            (select max((last_seen_at at time zone 'Asia/Tokyo')::date) from sale_listings where source = $1)`,
+    [source],
+  );
+  return rows[0]?.n ?? 0;
+}
+
 // ---------------------------------------------------------------- 管理画面
 
 export async function getBatches(limit = 30, name?: string): Promise<BatchOut[]> {
