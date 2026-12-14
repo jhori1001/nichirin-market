@@ -9,7 +9,7 @@ export function GuideHead({ slug, lead }: { slug: string; lead: ReactNode }) {
   return (
     <>
       <nav className="guide-crumb">
-        <Link href="/guide">ガイド</Link>
+        <Link href="/column">コラム</Link>
         <span aria-hidden="true"> › </span>
         <span>{g.title.split("｜")[0]}</span>
       </nav>

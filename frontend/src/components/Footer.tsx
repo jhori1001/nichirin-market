@@ -21,6 +21,11 @@ export function Footer() {
           ))}
         </nav>
 
+        {/* コラムへの入口（2026-12-14〜、アイカツと同じく姉妹サイトの枠の上に同じ見た目で） */}
+        <p className="footer-sister">
+          <Link href="/column">鬼滅の刃 日輪バトルスラッシュ コラム（相場まとめ・毎日更新）</Link>
+        </p>
+
         {/* 姉妹サイト。同じ kadosoba.com の中（next.config.mjs の rewrites でアイカツへ中継）。
             このサイトの道ではないので next/link ではなく <a> にする */}
         <p className="footer-sister">

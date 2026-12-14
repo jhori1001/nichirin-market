@@ -88,7 +88,8 @@ export function indexableCard(card: { display_price: number | null }): boolean {
 }
 
 export const PAGES = [
-  { href: "/guide", label: "ガイド" },
+  // ガイドはコラムにまとめた（2026-12-14、アイカツと同じ）
+  { href: "/column", label: "コラム" },
   { href: "/about", label: "運営者情報" },
   { href: "/terms", label: "利用規約" },
   { href: "/privacy", label: "プライバシーポリシー" },
