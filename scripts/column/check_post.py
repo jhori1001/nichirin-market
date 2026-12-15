@@ -5,6 +5,7 @@
 見るもの: 形（必須の項目・ブロックの種類）・slug と日付・ほかの記事と題名がかぶっていないか・
 本文の長さ（薄い記事を出さない）・リンクがサイトの中だけか・表のカードの金額が DATA（fetch_cards.py の出力）と合うか。
 """
+import datetime as dt
 import glob
 import json
 import os
@@ -14,6 +15,12 @@ import sys
 KINDS = {"h2", "h3", "p", "ul", "ol", "cards", "table", "point", "chart"}
 CATS = {"ranking", "news", "character", "beginner"}
 MIN_CHARS = 1500
+# 1日に出す記事の数（2026-12-15、ユーザー指示「1日2記事投稿するようにして、特に最新弾出た時は3記事」）。
+# 新しい弾の発売日から NEW_SET_DAYS 日のあいだは3本まで。新しい弾が出たら NEW_SETS に足す（バトスラの3弾は 2026-12-03。4弾が決まったら足す）
+PER_DAY = 2
+PER_DAY_NEW_SET = 3
+NEW_SET_DAYS = 7
+NEW_SETS = {"3弾": "2026-12-03"}
 
 
 def text_of(b: dict) -> str:
@@ -80,8 +87,15 @@ def main() -> None:
     for o in others:
         if o["title"] == p.get("title"):
             errs.append(f"題名が {o['slug']} と同じ")
-        if o["date"] == p.get("date"):
-            errs.append(f"同じ日の記事がもうある {o['slug']}（1日1本）")
+    same_day = [o["slug"] for o in others if o["date"] == p.get("date")]
+    try:
+        day = dt.date.fromisoformat(p.get("date", ""))
+        fresh = any(0 <= (day - dt.date.fromisoformat(d)).days < NEW_SET_DAYS for d in NEW_SETS.values())
+    except ValueError:
+        fresh = False
+    limit = PER_DAY_NEW_SET if fresh else PER_DAY
+    if len(same_day) + 1 > limit:
+        errs.append(f"同じ日の記事が多い（{len(same_day) + 1}本・上限{limit}本）: {', '.join(same_day)}")
     if data:
         cards = {c["key"]: c for c in data["cards"]}
         for b in p.get("blocks", []):
