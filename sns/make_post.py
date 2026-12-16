@@ -38,11 +38,15 @@ POST_TIME = "20:00"
 # 「1日目は2つ動画、2日目は19時に動画、3日目は19時に動画、全て前日比の比較で…4日目は全部のランキング動画」）。
 # 日付 → [(サイト, 投稿時刻, 作るテーマの候補（前から順に試す）)]。その日のふだんの担当（カドソバなど）はそのまま作る。
 # 2弾は 12/17 の夜中から検索を始めるので、発売日の昼には2弾の値段がまだ少ないことがある → 作れなければ次の候補
+# SPECIAL の時刻の分を作ってよい時刻（JST）。値段を取り直したあとに作るため（無い時刻はいつでも作る）
+READY = {("2026-12-17", "15:00"): "13:50", ("2026-12-17", "20:00"): "18:50"}
 SPECIAL = {
-    # 12/17 は 15時が比較（前日比）の動画（2026-12-16、ユーザー指示「12月17日は、15時の比較動画やね」）
-    "2026-12-17": [("aikatsu", "15:00", ["e1day"]), ("aikatsu", "20:00", ["e2rank"])],
-    "2026-12-18": [("aikatsu", "19:00", ["e2day", "e1day"])],
-    "2026-12-19": [("aikatsu", "19:00", ["e2day", "e1day"])],
+    # 12/17 は2弾だけ。15時の値段のランキングと、20時に「15時からどう動いた？」（2026-12-16、ユーザー指示
+    # 「1弾はやらない 2弾の15時と2弾の20時 15時から20時の比較よ」「明日だけ動かすようにできない？限定的に」）。
+    # 値段は 14時・19時に track-prices（series=E2）を手で動かして取る（予約の確認で動く。READY の時刻より前は作らない）
+    "2026-12-17": [("aikatsu", "15:00", ["e2rank15"]), ("aikatsu", "20:00", ["e2intra"])],
+    "2026-12-18": [("aikatsu", "19:00", ["e2day"])],
+    "2026-12-19": [("aikatsu", "19:00", ["e2day"])],
     "2026-12-20": [("aikatsu", "19:00", ["allrank"])],
 }
 
@@ -126,7 +130,7 @@ def stills(cwd, comp, timeline, outdir):
 
 
 def md(d):
-    return f"{int(d[5:7])}/{int(d[8:10])}"
+    return f"{int(d[5:7])}/{int(d[8:10])}" if d[:2] == "20" else d  # 「15時」などはそのまま
 
 
 def sign(n):
@@ -149,10 +153,14 @@ def youtube_from_instagram(ig):
     return "\n".join([f"{title} #Shorts", *[l for l in body if not l.startswith("（サイトのガイド")]])
 
 
-def aikatsu_diff(days, outdir, series=None):
-    """series（E2 など）を渡すと、その弾の ER・PR だけで比べる（2026-12-16〜、2弾の前日比）"""
+def aikatsu_diff(days, outdir, series=None, prev_snap=None):
+    """series（E2 など）を渡すと、その弾の ER・PR だけで比べる（2026-12-16〜、2弾の前日比）。
+    prev_snap を渡すと、同じ日の15時に残した値段と、いま（20時）の値段をくらべる（2弾の発売日）"""
     cm = os.path.join(AIKATSU, "cm")
-    run([PY, "tools/make_diff_data.py", "--days", str(days), *(["--series", series] if series else [])], cm)
+    if prev_snap:
+        run([PY, "tools/make_diff_data.py", "--series", series, "--prev-snap", prev_snap], cm)
+    else:
+        run([PY, "tools/make_diff_data.py", "--days", str(days), *(["--series", series] if series else [])], cm)
     d = json.load(open(os.path.join(cm, "src", "diff.json"), encoding="utf-8"))
     moved = [x for x in d["items"] if x["change"] is not None]
     if len(moved) < (4 if series else 6):
@@ -163,7 +171,7 @@ def aikatsu_diff(days, outdir, series=None):
     top, up, down = by[tl["top"]], by[tl["up"]], by[tl["down"]]
     span = (d.get("span") or {}).get("label") or f"{days}日"
     title = (d.get("heading") or {}).get("title", "アイカツ！アンコール パラレルTOP10").replace("アイカツ！アンコール ", "")
-    when = "前日から" if days == 1 else f"この{span}で"
+    when = span if prev_snap else "前日から" if days == 1 else f"この{span}で"
     render(cm, "CmDiff", os.path.join(outdir, "video.mp4"))
     stills(cm, "CmDiff", "src/diff-timeline.json", outdir)
 
@@ -286,11 +294,13 @@ def aikatsu_since(outdir):
     return {"instagram": ig, "tiktok": tt}
 
 
-def aikatsu_rank(outdir, series=None):
-    """相場ランキング TOP10（毎回のデータで作る。2026-12-16〜、2弾の発売日と4日目）"""
+def aikatsu_rank(outdir, series=None, save_snap=None):
+    """相場ランキング TOP10（毎回のデータで作る。2026-12-16〜、2弾の発売日と4日目）。
+    save_snap を渡すと、いまの値段を残す（20時の「15時からどう動いた？」がくらべる）"""
     cm = os.path.join(AIKATSU, "cm")
     try:
-        run([PY, "tools/make_rank_data.py", *(["--series", series] if series else [])], cm)
+        run([PY, "tools/make_rank_data.py", *(["--series", series] if series else []),
+             *(["--save-snap", save_snap] if save_snap else [])], cm)
     except subprocess.CalledProcessError:
         raise Skip("値段の出ているカードが少ない")
     run([PY, "tools/make_rank_narration.py"], cm, {"VV": VV})
@@ -400,6 +410,9 @@ BUILD = {
     ("aikatsu", "since"): aikatsu_since,
     # アイカツ2弾の発売の週だけ使う（SPECIAL）
     ("aikatsu", "e2rank"): lambda o: aikatsu_rank(o, "E2"),
+    # 2弾の発売日（12/17）: 15時の値段のランキング（値段を残す）と、20時に「15時からどう動いた？」
+    ("aikatsu", "e2rank15"): lambda o: aikatsu_rank(o, "E2", save_snap="E2-2026-12-17-1500"),
+    ("aikatsu", "e2intra"): lambda o: aikatsu_diff(0, o, "E2", prev_snap="E2-2026-12-17-1500"),
     ("aikatsu", "allrank"): lambda o: aikatsu_rank(o),
     ("aikatsu", "e2day"): lambda o: aikatsu_diff(1, o, "E2"),
     ("aikatsu", "e1day"): lambda o: aikatsu_diff(1, o, "E1"),
@@ -466,6 +479,10 @@ def main():
     for sp_site, post_time, cands in special:
         if any(h["date"] == day.isoformat() and h.get("slot") == post_time for h in history):
             continue
+        ready = READY.get((day.isoformat(), post_time))
+        if ready and dt.datetime.now(JST).strftime("%Y-%m-%d %H:%M") < f"{day.isoformat()} {ready}":
+            print(json.dumps({"skip": f"{post_time} の分は {ready} 以降に作る（値段を取り直してから）"}, ensure_ascii=False))
+            return
         made = {h["theme"] for h in history if h["date"] == day.isoformat()}
         order = [t for t in cands if t not in made]
         if make(day, sp_site, order, post_time, history, reasons, slot=post_time):
