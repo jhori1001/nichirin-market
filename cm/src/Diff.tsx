@@ -242,7 +242,8 @@ const Chart: React.FC = () => {
         const hot = it.key === up;
         const a = interpolate(frame, [30 + i * 3, 42 + i * 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
         const moved = it.prev_rank !== null && it.prev_rank !== it.rank;
-        const arrow = !moved ? "" : it.rank < (it.prev_rank ?? 0) ? `▲${(it.prev_rank ?? 0) - it.rank}` : `▼${it.rank - (it.prev_rank ?? 0)}`;
+        // 前回のTOP10にいなかったカードは「TOP10入り！」（2026-12-16、「→ 変わらず」と出ていた）
+        const arrow = it.prev_rank === null ? "▲ TOP10入り！" : !moved ? "" : it.rank < it.prev_rank ? `▲${it.prev_rank - it.rank}` : `▼${it.rank - it.prev_rank}`;
         return (
           <div
             key={it.key}
@@ -290,7 +291,7 @@ const Spot: React.FC<{ it: Item; kind: "up" | "down" }> = ({ it, kind }) => {
         title={
           kind === "up" ? (
             <>
-              <span style={{ color: RED_HOT }}>▲</span> {it.prev_rank}位 → {it.rank}位
+              <span style={{ color: RED_HOT }}>▲</span> {it.prev_rank ? `${it.prev_rank}位` : "圏外"} → {it.rank}位
             </>
           ) : (
             <>

@@ -23,5 +23,11 @@
   "site": "aikatsu",
   "theme": "since",
   "folder": "2026-12-12_aikatsu_since"
+ },
+ {
+  "date": "2026-12-16",
+  "site": "kadosoba",
+  "theme": "diff",
+  "folder": "2026-12-16_kadosoba_diff"
  }
 ]

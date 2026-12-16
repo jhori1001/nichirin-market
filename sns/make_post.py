@@ -330,7 +330,7 @@ def kadosoba_diff(outdir):
     up = by.get(tl.get("up"))
     head = f"高額カードTOP10、前回から{days}日でどう動いた？"
     tt = (f"鬼滅の刃 日輪バトルスラッシュ {head}"
-          + (f"{up['name']}は{up['prev_rank'] or '圏外'}位→{up['rank']}位！" if up else "")
+          + (f"{up['name']}は{str(up['prev_rank']) + '位' if up['prev_rank'] else '圏外'}→{up['rank']}位！" if up else "")
           + f"全カードのグラフはプロフィールのリンクから！ ※販売中の出品の平均などによる参考値（{md(d['prev_date'])}→{md(d['date'])}）・{CREDIT} {TAGS['kadosoba']}")
     yt = "\n".join([
         f"【バトスラ】{head}｜鬼滅の刃 日輪バトルスラッシュ #Shorts",
