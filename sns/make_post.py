@@ -34,6 +34,17 @@ JST = dt.timezone(dt.timedelta(hours=9))
 ANCHOR = dt.date(2026, 12, 9)
 POST_TIME = "20:00"
 
+# 決まった日だけ、ふだんの順番の代わりに作るもの（2026-12-16、ユーザー指示「アイカツ2弾は15時と20時に投稿できるようにして」
+# 「1日目は2つ動画、2日目は19時に動画、3日目は19時に動画、全て前日比の比較で…4日目は全部のランキング動画」）。
+# 日付 → [(サイト, 投稿時刻, 作るテーマの候補（前から順に試す）)]。その日のふだんの担当（カドソバなど）はそのまま作る。
+# 2弾は 12/17 の夜中から検索を始めるので、発売日の昼には2弾の値段がまだ少ないことがある → 作れなければ次の候補
+SPECIAL = {
+    "2026-12-17": [("aikatsu", "15:00", ["e2rank", "e1day"]), ("aikatsu", "20:00", ["e1day", "e2rank"])],
+    "2026-12-18": [("aikatsu", "19:00", ["e2day", "e1day"])],
+    "2026-12-19": [("aikatsu", "19:00", ["e2day", "e1day"])],
+    "2026-12-20": [("aikatsu", "19:00", ["allrank"])],
+}
+
 THEMES = {
     # アイカツ: インスタ（リール）・TikTok
     "aikatsu": ["coord", "diff14", "chance", "diff7", "since"],
@@ -41,7 +52,7 @@ THEMES = {
     "kadosoba": ["ranking", "diff"],
 }
 # 同じ型として数えるテーマ（見た目がほぼ同じもの）
-FAMILY = {"diff14": "diff", "diff7": "diff"}
+FAMILY = {"diff14": "diff", "diff7": "diff", "e1day": "diff", "e2day": "diff"}
 REPEAT_DAYS = 14
 # アイカツも YouTube ショートへ（2026-12-09、ユーザー指示「アイカツの動画は Youtube も対応したい」。チャンネルはカドソバと同じ）
 PLATFORMS = {"aikatsu": ["instagram", "tiktok", "youtube"], "kadosoba": ["tiktok", "youtube"]}
@@ -137,18 +148,21 @@ def youtube_from_instagram(ig):
     return "\n".join([f"{title} #Shorts", *[l for l in body if not l.startswith("（サイトのガイド")]])
 
 
-def aikatsu_diff(days, outdir):
+def aikatsu_diff(days, outdir, series=None):
+    """series（E2 など）を渡すと、その弾の ER・PR だけで比べる（2026-12-16〜、2弾の前日比）"""
     cm = os.path.join(AIKATSU, "cm")
-    run([PY, "tools/make_diff_data.py", "--days", str(days)], cm)
+    run([PY, "tools/make_diff_data.py", "--days", str(days), *(["--series", series] if series else [])], cm)
     d = json.load(open(os.path.join(cm, "src", "diff.json"), encoding="utf-8"))
     moved = [x for x in d["items"] if x["change"] is not None]
-    if len(moved) < 6:
+    if len(moved) < (4 if series else 6):
         raise Skip(f"{days}日前と比べられるカードが{len(moved)}枚しかない")
     run([PY, "tools/make_diff_narration.py"], os.path.join(cm), {"VV": VV})
     tl = json.load(open(os.path.join(cm, "src", "diff-timeline.json"), encoding="utf-8"))
     by = {x["code"]: x for x in d["items"]}
     top, up, down = by[tl["top"]], by[tl["up"]], by[tl["down"]]
     span = (d.get("span") or {}).get("label") or f"{days}日"
+    title = (d.get("heading") or {}).get("title", "アイカツ！アンコール パラレルTOP10").replace("アイカツ！アンコール ", "")
+    when = "前日から" if days == 1 else f"この{span}で"
     render(cm, "CmDiff", os.path.join(outdir, "video.mp4"))
     stills(cm, "CmDiff", "src/diff-timeline.json", outdir)
 
@@ -156,7 +170,7 @@ def aikatsu_diff(days, outdir):
         return f"{x['prev_rank']}位→{x['rank']}位" if x["prev_rank"] else f"{x['rank']}位でTOP10入り"
 
     ig = "\n".join([
-        f"【アイカツ！アンコール】パラレルTOP10、この{span}でどう動いた？📈",
+        f"【アイカツ！アンコール】{title}、{when}どう動いた？📈",
         "",
         f"{up['name']}は{rank_move(up)}（{sign(up['change_ratio'])}%）✨",
         f"{down['name']}は{rank_move(down)}（{sign(down['change_ratio'])}%）",
@@ -169,7 +183,7 @@ def aikatsu_diff(days, outdir):
         "",
         TAGS["aikatsu"],
     ])
-    tt = (f"アイカツ！アンコール パラレルTOP10、この{span}でどう動いた？{up['name']}は{rank_move(up)}！"
+    tt = (f"アイカツ！アンコール {title}、{when}どう動いた？{up['name']}は{rank_move(up)}！"
           f"全カードのグラフはプロフィールのリンクから💕 ※販売中の出品の平均による参考値（{md(d['prev_date'])}→{md(d['date'])}）"
           f"・{CREDIT} {TAGS['aikatsu']}")
     return {"instagram": ig, "tiktok": tt}
@@ -271,6 +285,38 @@ def aikatsu_since(outdir):
     return {"instagram": ig, "tiktok": tt}
 
 
+def aikatsu_rank(outdir, series=None):
+    """相場ランキング TOP10（毎回のデータで作る。2026-12-16〜、2弾の発売日と4日目）"""
+    cm = os.path.join(AIKATSU, "cm")
+    try:
+        run([PY, "tools/make_rank_data.py", *(["--series", series] if series else [])], cm)
+    except subprocess.CalledProcessError:
+        raise Skip("値段の出ているカードが少ない")
+    run([PY, "tools/make_rank_narration.py"], cm, {"VV": VV})
+    d = json.load(open(os.path.join(cm, "src", "rank.json"), encoding="utf-8"))
+    render(cm, "CmRankLive", os.path.join(outdir, "video.mp4"))
+    stills(cm, "CmRankLive", "src/rank-timeline.json", outdir)
+    items = d["items"]
+    label = d["title"].replace(" 相場ランキング", "").strip()
+    kind = lambda r: f"パラレル{r['rarity']}" if r["parallel"] else r["rarity"]
+    top3 = [f"{r['rank']}位 {r['name']}（{kind(r)}）{jpy(r['price'])}" for r in items[:3]]
+    ig = "\n".join([
+        f"【アイカツ！アンコール】{label}相場ランキング TOP{len(items)}👑",
+        "",
+        *top3,
+        "",
+        f"4位〜{len(items)}位は動画で✨ 全カードのグラフはプロフィールのリンクから💕",
+        "",
+        f"※{d['as_of_label']}、フリマで販売中の出品の平均による参考値です",
+        f"※{CREDIT}",
+        "",
+        TAGS["aikatsu"],
+    ])
+    tt = (f"アイカツ！アンコール {label}相場ランキング TOP{len(items)}👑 1位は{items[0]['name']}（{kind(items[0])}）{jpy(items[0]['price'])}！"
+          f"全カードのグラフはプロフィールのリンクから💕 ※{d['as_of_label']}・販売中の出品の平均による参考値・{CREDIT} {TAGS['aikatsu']}")
+    return {"instagram": ig, "tiktok": tt}
+
+
 # ---------------------------------------------------------------- カドソバ
 
 def kadosoba_snapshot(cm):
@@ -351,6 +397,11 @@ BUILD = {
     ("aikatsu", "chance"): aikatsu_chance,
     ("aikatsu", "coord"): aikatsu_coord,
     ("aikatsu", "since"): aikatsu_since,
+    # アイカツ2弾の発売の週だけ使う（SPECIAL）
+    ("aikatsu", "e2rank"): lambda o: aikatsu_rank(o, "E2"),
+    ("aikatsu", "allrank"): lambda o: aikatsu_rank(o),
+    ("aikatsu", "e2day"): lambda o: aikatsu_diff(1, o, "E2"),
+    ("aikatsu", "e1day"): lambda o: aikatsu_diff(1, o, "E1"),
     ("kadosoba", "ranking"): kadosoba_ranking,
     ("kadosoba", "diff"): kadosoba_diff,
 }
@@ -364,38 +415,8 @@ def site_for(day):
     return {0: "aikatsu", 1: "kadosoba", 2: None}[(day - ANCHOR).days % 3]
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--site", choices=["aikatsu", "kadosoba"])
-    ap.add_argument("--theme")
-    ap.add_argument("--date", help="投稿日（JST、YYYY-MM-DD）")
-    args = ap.parse_args()
-    day = dt.date.fromisoformat(args.date) if args.date else today_jst()
-    site = args.site or site_for(day)
-    if not site:
-        print(json.dumps({"skip": "今日はお休みの日（3日のうち1日）"}, ensure_ascii=False))
-        return
-    history = json.load(open(HISTORY, encoding="utf-8")) if os.path.exists(HISTORY) else []
-    if not args.site and any(h["date"] == day.isoformat() and h["site"] == site for h in history):
-        print(json.dumps({"skip": f"{day} の {site} はもう作ってある"}, ensure_ascii=False))
-        return
-    themes = THEMES[site]
-    if args.theme:
-        order = [args.theme]
-    else:
-        last = next((h["theme"] for h in reversed(history) if h["site"] == site), None)
-        i = (themes.index(last) + 1) % len(themes) if last in themes else 0
-        order = themes[i:] + themes[:i]
-    reasons = []
-    # 同じ型の動画は、そのサイトで14日あける（2026-12-09、ユーザー指摘「その動画最近あげたばっか」。
-    # 12/6 の試しと同じ「この2週間でどう動いた？」を12/9に作ってしまった）。diff14 と diff7 は同じ型として数える
-    if not args.theme:
-        recent = {FAMILY.get(h["theme"], h["theme"]) for h in history
-                  if h["site"] == site and (day - dt.date.fromisoformat(h["date"])).days < REPEAT_DAYS}
-        for t in list(order):
-            if FAMILY.get(t, t) in recent:
-                reasons.append(f"{t}: 14日以内に同じ型を出した")
-                order.remove(t)
+def make(day, site, order, post_time, history, reasons, slot=None):
+    """order のテーマを前から試し、できた1本をフォルダに書き出す。できたら True"""
     for theme in order:
         folder = f"{day.isoformat()}_{site}_{theme}"
         outdir = os.path.join(HERE, "out", folder)
@@ -413,11 +434,75 @@ def main():
         note = caps.pop("_note", None)
         for name, text in caps.items():
             open(os.path.join(outdir, f"{name}.txt"), "w", encoding="utf-8").write(text.strip() + "\n")
-        info = {"site": site, "platforms": PLATFORMS[site], "post_at": f"{day.isoformat()}T{POST_TIME}+09:00", "theme": theme}
+        post_at = f"{day.isoformat()}T{post_time}+09:00"
+        info = {"site": site, "platforms": PLATFORMS[site], "post_at": post_at, "theme": theme}
         json.dump(info, open(os.path.join(outdir, "info.json"), "w", encoding="utf-8"), ensure_ascii=False)
-        history.append({"date": day.isoformat(), "site": site, "theme": theme, "folder": folder})
+        h = {"date": day.isoformat(), "site": site, "theme": theme, "folder": folder}
+        if slot:
+            h["slot"] = slot
+        history.append(h)
         json.dump(history, open(HISTORY, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        print(json.dumps({"folder": outdir, "site": site, "theme": theme, "skipped": reasons, "note": note}, ensure_ascii=False))
+        print(json.dumps({"folder": outdir, "site": site, "theme": theme, "post_at": post_at, "skipped": reasons, "note": note},
+                         ensure_ascii=False))
+        return True
+    return False
+
+
+def main():
+    """1回の実行で1本作る。その日に作るものが残っていれば、もう一度実行すると次の1本を作る
+    （SPECIAL の日は2本以上になることがある。{"skip": ...} が出たらその日はおしまい）"""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--site", choices=["aikatsu", "kadosoba"])
+    ap.add_argument("--theme")
+    ap.add_argument("--date", help="投稿日（JST、YYYY-MM-DD）")
+    args = ap.parse_args()
+    day = dt.date.fromisoformat(args.date) if args.date else today_jst()
+    history = json.load(open(HISTORY, encoding="utf-8")) if os.path.exists(HISTORY) else []
+    reasons = []
+
+    # 決まった日の分（SPECIAL）。同じ日・同じ時刻のものをまだ作っていなければ作る
+    special = SPECIAL.get(day.isoformat(), []) if not (args.site or args.theme) else []
+    for sp_site, post_time, cands in special:
+        if any(h["date"] == day.isoformat() and h.get("slot") == post_time for h in history):
+            continue
+        made = {h["theme"] for h in history if h["date"] == day.isoformat()}
+        order = [t for t in cands if t not in made]
+        if make(day, sp_site, order, post_time, history, reasons, slot=post_time):
+            return
+        # 作れなかった時刻は記録して次へ（もう一度実行しても同じ時刻をくり返さないように）
+        history.append({"date": day.isoformat(), "site": sp_site, "theme": "none", "slot": post_time, "failed": reasons[:]})
+        json.dump(history, open(HISTORY, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(json.dumps({"failed": f"{day} {post_time} の分が作れなかった。もう一度実行すると次の分へ", "reasons": reasons},
+                         ensure_ascii=False))
+        sys.exit(4)
+
+    site = args.site or site_for(day)
+    # SPECIAL で同じサイトを作った日は、ふだんの担当の分は作らない
+    if not args.site and any(sp[0] == site for sp in special):
+        site = None
+    if not site:
+        print(json.dumps({"skip": "今日の分はもう無い（お休みの日、または決まった日の分だけ）"}, ensure_ascii=False))
+        return
+    if not args.site and any(h["date"] == day.isoformat() and h["site"] == site and not h.get("slot") for h in history):
+        print(json.dumps({"skip": f"{day} の {site} はもう作ってある"}, ensure_ascii=False))
+        return
+    themes = THEMES[site]
+    if args.theme:
+        order = [args.theme]
+    else:
+        last = next((h["theme"] for h in reversed(history) if h["site"] == site and h["theme"] in themes), None)
+        i = (themes.index(last) + 1) % len(themes) if last in themes else 0
+        order = themes[i:] + themes[:i]
+    # 同じ型の動画は、そのサイトで14日あける（2026-12-09、ユーザー指摘「その動画最近あげたばっか」。
+    # 12/6 の試しと同じ「この2週間でどう動いた？」を12/9に作ってしまった）。diff14 と diff7 は同じ型として数える
+    if not args.theme:
+        recent = {FAMILY.get(h["theme"], h["theme"]) for h in history
+                  if h["site"] == site and (day - dt.date.fromisoformat(h["date"])).days < REPEAT_DAYS}
+        for t in list(order):
+            if FAMILY.get(t, t) in recent:
+                reasons.append(f"{t}: 14日以内に同じ型を出した")
+                order.remove(t)
+    if make(day, site, order, POST_TIME, history, reasons):
         return
     print(json.dumps({"skip": "作れるテーマが無かった", "reasons": reasons}, ensure_ascii=False))
     sys.exit(3)
