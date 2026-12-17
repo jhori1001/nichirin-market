@@ -44,7 +44,7 @@ SPECIAL = {
     # 12/17 は2弾だけ。15時の値段のランキングと、20時に「15時からどう動いた？」（2026-12-16、ユーザー指示
     # 「1弾はやらない 2弾の15時と2弾の20時 15時から20時の比較よ」「明日だけ動かすようにできない？限定的に」）。
     # 値段は 14時・19時に track-prices（series=E2）を手で動かして取る（予約の確認で動く。READY の時刻より前は作らない）
-    "2026-12-17": [("aikatsu", "15:00", ["e2rank15"]), ("aikatsu", "20:00", ["e2intra"])],
+    "2026-12-17": [("aikatsu", "15:00", ["e2rank15"]), ("aikatsu", "20:00", ["e2rank20"])],
     "2026-12-18": [("aikatsu", "19:00", ["e2day"])],
     "2026-12-19": [("aikatsu", "19:00", ["e2day"])],
     "2026-12-20": [("aikatsu", "19:00", ["allrank"])],
@@ -294,13 +294,14 @@ def aikatsu_since(outdir):
     return {"instagram": ig, "tiktok": tt}
 
 
-def aikatsu_rank(outdir, series=None, save_snap=None):
+def aikatsu_rank(outdir, series=None, save_snap=None, time_label=None, time_read=None):
     """相場ランキング TOP10（毎回のデータで作る。2026-12-16〜、2弾の発売日と4日目）。
     save_snap を渡すと、いまの値段を残す（20時の「15時からどう動いた？」がくらべる）"""
     cm = os.path.join(AIKATSU, "cm")
     try:
         run([PY, "tools/make_rank_data.py", *(["--series", series] if series else []),
-             *(["--save-snap", save_snap] if save_snap else [])], cm)
+             *(["--save-snap", save_snap] if save_snap else []),
+             *(["--time-label", time_label, "--time-read", time_read] if time_label else [])], cm)
     except subprocess.CalledProcessError:
         raise Skip("値段の出ているカードが少ない")
     run([PY, "tools/make_rank_narration.py"], cm, {"VV": VV})
@@ -309,6 +310,8 @@ def aikatsu_rank(outdir, series=None, save_snap=None):
     stills(cm, "CmRankLive", "src/rank-timeline.json", outdir)
     items = d["items"]
     label = d["title"].replace(" 相場ランキング", "").strip()
+    if time_label:
+        label = f"{label} {time_label}の"
     kind = lambda r: f"パラレル{r['rarity']}" if r["parallel"] else r["rarity"]
     # フリマの相場がまだ無いカードはショップの値段で順位に入れている（2026-12-17〜）
     shop = lambda r: "※ショップ価格" if r.get("basis") == "shop" else (f"（ショップ {jpy(r['shop'])}）" if r.get("shop") else "")
@@ -415,6 +418,9 @@ BUILD = {
     # 2弾の発売日（12/17）: 15時の値段のランキング（値段を残す）と、20時に「15時からどう動いた？」
     ("aikatsu", "e2rank15"): lambda o: aikatsu_rank(o, "E2", save_snap="E2-2026-12-17-1500"),
     ("aikatsu", "e2intra"): lambda o: aikatsu_diff(0, o, "E2", prev_snap="E2-2026-12-17-1500"),
+    # 20時は比較ではなく、その時点の新しい相場ランキング（2026-12-17、ユーザー指示「15時の比較動画じゃなくて、19時頃の新しい相場表として…
+    # 20時の相場ランキングですという形で」。15時はショップの値段で並べたカードが多く、比べると値段がおかしくなるため）
+    ("aikatsu", "e2rank20"): lambda o: aikatsu_rank(o, "E2", time_label="20時", time_read="二十時"),
 }
 # 12/17: トロピカルバスケットシューズ（通常版）の値段に別のゲーム「アイプリ」の出品がまざっていたので、2弾の動画から外す
 # （15時の分も外して作った。判定のルールを直すまで）
