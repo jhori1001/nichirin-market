@@ -310,7 +310,8 @@ def aikatsu_rank(outdir, series=None, save_snap=None):
     items = d["items"]
     label = d["title"].replace(" 相場ランキング", "").strip()
     kind = lambda r: f"パラレル{r['rarity']}" if r["parallel"] else r["rarity"]
-    shop = lambda r: f"（ショップ {jpy(r['shop'])}）" if r.get("shop") else ""
+    # フリマの相場がまだ無いカードはショップの値段で順位に入れている（2026-12-17〜）
+    shop = lambda r: "※ショップ価格" if r.get("basis") == "shop" else (f"（ショップ {jpy(r['shop'])}）" if r.get("shop") else "")
     top3 = [f"{r['rank']}位 {r['name']}（{kind(r)}）{jpy(r['price'])}{shop(r)}" for r in items[:3]]
     ig = "\n".join([
         f"【アイカツ！アンコール】{label}相場ランキング TOP{len(items)}👑",
@@ -319,7 +320,7 @@ def aikatsu_rank(outdir, series=None, save_snap=None):
         "",
         f"4位〜{len(items)}位は動画で✨ 全カードのグラフはプロフィールのリンクから💕",
         "",
-        f"※{d['as_of_label']}、フリマで販売中の出品の平均による参考値です。ショップはカードショップの販売価格です",
+        f"※{d['as_of_label']}、フリマで販売中の出品の平均による参考値です。ショップはカードショップの販売価格です（フリマの相場がまだ無いカードはショップ価格で並べています）",
         f"※{CREDIT}",
         "",
         TAGS["aikatsu"],
