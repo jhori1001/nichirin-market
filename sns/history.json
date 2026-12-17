@@ -36,5 +36,12 @@
   "theme": "e2rank15",
   "folder": "2026-12-17_aikatsu_e2rank15",
   "slot": "15:00"
+ },
+ {
+  "date": "2026-12-17",
+  "site": "aikatsu",
+  "theme": "e2rank20",
+  "folder": "2026-12-17_aikatsu_e2rank20",
+  "slot": "20:00"
  }
 ]
