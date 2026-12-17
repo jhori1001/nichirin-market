@@ -413,6 +413,11 @@ BUILD = {
     # 2弾の発売日（12/17）: 15時の値段のランキング（値段を残す）と、20時に「15時からどう動いた？」
     ("aikatsu", "e2rank15"): lambda o: aikatsu_rank(o, "E2", save_snap="E2-2026-12-17-1500"),
     ("aikatsu", "e2intra"): lambda o: aikatsu_diff(0, o, "E2", prev_snap="E2-2026-12-17-1500"),
+}
+# 12/17: トロピカルバスケットシューズ（通常版）の値段に別のゲーム「アイプリ」の出品がまざっていたので、2弾の動画から外す
+# （15時の分も外して作った。判定のルールを直すまで）
+os.environ.setdefault("EXCLUDE_CODES", "E2-68_PR")
+BUILD |= {
     ("aikatsu", "allrank"): lambda o: aikatsu_rank(o),
     ("aikatsu", "e2day"): lambda o: aikatsu_diff(1, o, "E2"),
     ("aikatsu", "e1day"): lambda o: aikatsu_diff(1, o, "E1"),

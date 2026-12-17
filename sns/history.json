@@ -29,5 +29,12 @@
   "site": "kadosoba",
   "theme": "diff",
   "folder": "2026-12-16_kadosoba_diff"
+ },
+ {
+  "date": "2026-12-17",
+  "site": "aikatsu",
+  "theme": "e2rank15",
+  "folder": "2026-12-17_aikatsu_e2rank15",
+  "slot": "15:00"
  }
 ]
