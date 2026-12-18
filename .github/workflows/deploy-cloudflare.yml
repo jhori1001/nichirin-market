@@ -57,10 +57,14 @@ jobs:
           GH_TOKEN: ${{ secrets.AIKATSU_REPO_TOKEN }}
         run: |
           set -euo pipefail
-          id=$(gh run list -R jhori1001/aikatsu-market -w build-static.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
-          echo "アイカツの書き出し: run $id"
+          # 「最後に成功した書き出し」ではなく「残っている最新の aikatsu-site」を取る（2026-12-18〜）。
+          # アイカツ側は書き出しを常に1個だけ置く。保存容量の上限で新しい書き出しが保存できなかった日も、
+          # 前の1個でアイカツを出し続ける（取れないとカドソバごと出せなくなるため）
+          aid=$(gh api "repos/jhori1001/aikatsu-market/actions/artifacts?name=aikatsu-site&per_page=50" --jq '[.artifacts[]|select(.expired==false)]|sort_by(.created_at)|last|.id')
+          echo "アイカツの書き出し: artifact $aid"
           mkdir -p /tmp/aikatsu
-          gh run download "$id" -R jhori1001/aikatsu-market -n aikatsu-site -D /tmp/aikatsu
+          gh api "repos/jhori1001/aikatsu-market/actions/artifacts/$aid/zip" > /tmp/aikatsu-site.zip
+          unzip -q /tmp/aikatsu-site.zip -d /tmp/aikatsu
           mkdir -p frontend/out/aikatsu
           cp -R /tmp/aikatsu/. frontend/out/aikatsu/
           # kadosoba.com/aikatsu（末尾の / なし）でアイカツのホームが出るように
