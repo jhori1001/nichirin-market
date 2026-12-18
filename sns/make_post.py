@@ -153,8 +153,9 @@ def youtube_from_instagram(ig):
     return "\n".join([f"{title} #Shorts", *[l for l in body if not l.startswith("（サイトのガイド")]])
 
 
-def aikatsu_diff(days, outdir, series=None, prev_snap=None):
-    """series（E2 など）を渡すと、その弾の ER・PR だけで比べる（2026-12-16〜、2弾の前日比）。
+def aikatsu_diff(days, outdir, series=None, prev_snap=None, comp="CmDiff"):
+    """comp="CmBoard" でスコアボード版の見た目にする（2026-12-18〜、ユーザー指示「全く違うデザインのランキング動画」）。
+    series（E2 など）を渡すと、その弾の ER・PR だけで比べる（2026-12-16〜、2弾の前日比）。
     prev_snap を渡すと、同じ日の15時に残した値段と、いま（20時）の値段をくらべる（2弾の発売日）"""
     cm = os.path.join(AIKATSU, "cm")
     if prev_snap:
@@ -172,8 +173,8 @@ def aikatsu_diff(days, outdir, series=None, prev_snap=None):
     span = (d.get("span") or {}).get("label") or f"{days}日"
     title = (d.get("heading") or {}).get("title", "アイカツ！アンコール パラレルTOP10").replace("アイカツ！アンコール ", "")
     when = span if prev_snap else "前日から" if days == 1 else f"この{span}で"
-    render(cm, "CmDiff", os.path.join(outdir, "video.mp4"))
-    stills(cm, "CmDiff", "src/diff-timeline.json", outdir)
+    render(cm, comp, os.path.join(outdir, "video.mp4"))
+    stills(cm, comp, "src/diff-timeline.json", outdir)
 
     def rank_move(x):
         # 順位が同じときは「3位→3位」ではなく「3位キープ」（2026-12-18）
@@ -430,7 +431,7 @@ BUILD = {
 os.environ.setdefault("EXCLUDE_CODES", "E2-68_PR")
 BUILD |= {
     ("aikatsu", "allrank"): lambda o: aikatsu_rank(o),
-    ("aikatsu", "e2day"): lambda o: aikatsu_diff(1, o, "E2"),
+    ("aikatsu", "e2day"): lambda o: aikatsu_diff(1, o, "E2", comp="CmBoard"),
     ("aikatsu", "e1day"): lambda o: aikatsu_diff(1, o, "E1"),
     ("kadosoba", "ranking"): kadosoba_ranking,
     ("kadosoba", "diff"): kadosoba_diff,
