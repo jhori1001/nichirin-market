@@ -45,6 +45,15 @@ jobs:
       - name: 依存パッケージ
         working-directory: frontend
         run: npm ci
+      # カード画像は前回の書き出しをキャッシュから戻し、変わったものだけ DB から読む（Neon の転送量を減らす。2026-12-18〜）
+      - name: カード画像のキャッシュを戻す
+        uses: actions/cache@v4
+        with:
+          path: |
+            frontend/public/img/cards
+            frontend/.card-images-manifest.json
+          key: card-images-${{ github.run_id }}
+          restore-keys: card-images-
       - name: カード画像を書き出す
         working-directory: frontend
         run: node scripts/export-images.mjs

@@ -13,6 +13,14 @@
 
 
 
+
+## 2026-12-18 公開: カード画像は変わったものだけ DB から読む（Neon の転送量を減らす）
+
+- 何を: `frontend/scripts/export-images.mjs` をアイカツと同じ新しい形に（一覧と md5 を先に読み、変わった画像だけ取る）。
+  `deploy-cloudflare.yml` で `public/img/cards` と一覧（`frontend/.card-images-manifest.json`）を Actions のキャッシュに残す
+- なぜ: Neon の転送量（無料プランは月5GB）が、12月は18日で kimetsu-sg 5.6GB。公開のたびにカード画像（約60MB）を全部読み直していた
+- どうなった: 確認中
+
 ## 2026-12-18 リポジトリを公開にした（カドソバ・アイカツとも）
 
 - 何を: ユーザーが GitHub の設定で nichirin-market と aikatsu-market を public に切り替えた
