@@ -19,7 +19,7 @@
 - 何を: `frontend/scripts/export-images.mjs` をアイカツと同じ新しい形に（一覧と md5 を先に読み、変わった画像だけ取る）。
   `deploy-cloudflare.yml` で `public/img/cards` と一覧（`frontend/.card-images-manifest.json`）を Actions のキャッシュに残す
 - なぜ: Neon の転送量（無料プランは月5GB）が、12月は18日で kimetsu-sg 5.6GB。公開のたびにカード画像（約60MB）を全部読み直していた
-- どうなった: 確認中
+- どうなった: 1回目は728枚を全部読んでキャッシュに保存、2回目は「新しく読んだ 0枚・前回のまま 728枚」。公開も成功（アイカツの書き出しも最新の1個を取れている）
 
 ## 2026-12-18 リポジトリを公開にした（カドソバ・アイカツとも）
 
