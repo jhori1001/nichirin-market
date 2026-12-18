@@ -176,7 +176,10 @@ def aikatsu_diff(days, outdir, series=None, prev_snap=None):
     stills(cm, "CmDiff", "src/diff-timeline.json", outdir)
 
     def rank_move(x):
-        return f"{x['prev_rank']}位→{x['rank']}位" if x["prev_rank"] else f"{x['rank']}位でTOP10入り"
+        # 順位が同じときは「3位→3位」ではなく「3位キープ」（2026-12-18）
+        if not x["prev_rank"]:
+            return f"{x['rank']}位でTOP10入り"
+        return f"{x['rank']}位キープ" if x["prev_rank"] == x["rank"] else f"{x['prev_rank']}位→{x['rank']}位"
 
     ig = "\n".join([
         f"【アイカツ！アンコール】{title}、{when}どう動いた？📈",
