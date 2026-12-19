@@ -6,6 +6,10 @@ name: サイトを Cloudflare に出す
 #   2. アイカツ（jhori1001/aikatsu-market）の build-static.yml の最新の書き出しを取ってきて /aikatsu に入れる
 #   3. まとめて Cloudflare Pages の kadosoba プロジェクトに出す
 # 毎晩: カドソバの日次更新（22:40）・アイカツの相場（1:13）とショップ価格（1:23）・アイカツの書き出し（1:35）のあと、1:50 に出す。
+# 2026-12-19〜: GitHub の決まった時刻の実行は数時間遅れることがあり（12/19 はアイカツの相場が 5:29〜6:09、
+# このワークフローが 5:50 に先に動いて、その日の相場がサイトに出なかった）、毎時50分にも見に来る。
+# 最初の check で「前回出したあとに、アイカツの新しい書き出し か カドソバの日次更新 があるか」だけ調べ、
+# 無ければ何もしない（DB にも触らない。Neon の転送量を増やさない）。手動・push のときは必ず出す。
 #
 # 必要な Secrets（このリポジトリ）:
 #   DATABASE_URL           … 既存
@@ -17,17 +21,44 @@ name: サイトを Cloudflare に出す
 on:
   workflow_dispatch:
   schedule:
-    - cron: "50 16 * * *"
+    - cron: "50 * * * *"
   push:
     branches: [master]
     paths: ["frontend/**", ".github/workflows/deploy-cloudflare.yml"]
 
 concurrency:
   group: deploy-cloudflare
-  cancel-in-progress: true
+  # 毎時の見回りが、動いている公開を止めないように（順番に待つ）
+  cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.c.outputs.go }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIK_TOKEN: ${{ secrets.AIKATSU_REPO_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -eu
+          if [ "$EVENT" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; echo "手動・push なので出す"; exit 0; fi
+          # 前回うまく出せた時刻（この実行は除く）
+          last=$(gh api "repos/$REPO/actions/workflows/deploy-cloudflare.yml/runs?status=success&per_page=10" --jq "[.workflow_runs[]|select(.id!=$RUN_ID)][0].run_started_at // \"1970-01-01T00:00:00Z\"")
+          # アイカツの最新の書き出し・カドソバの日次更新が終わった時刻
+          aik=$(GH_TOKEN="$AIK_TOKEN" gh api "repos/jhori1001/aikatsu-market/actions/artifacts?name=aikatsu-site&per_page=10" --jq '[.artifacts[]|select(.expired==false)]|sort_by(.created_at)|last|.created_at // ""' || echo "")
+          daily=$(gh api "repos/$REPO/actions/workflows/daily-update.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // ""')
+          echo "前回の公開: $last / アイカツの書き出し: $aik / カドソバの日次更新: $daily"
+          if [[ "$aik" > "$last" || "$daily" > "$last" ]]; then echo "go=true" >> "$GITHUB_OUTPUT"; echo "新しいものがあるので出す"; else echo "go=false" >> "$GITHUB_OUTPUT"; echo "新しいものが無いので出さない"; fi
+
   deploy:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
