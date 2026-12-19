@@ -30,7 +30,30 @@ permissions:
   actions: write
 
 jobs:
+  # 2026-12-19〜: 決まった時刻の実行（schedule）は、Cloudflare の時計役（nichirin-market の cloudflare/clock）が
+  # 3:03 に手動で動かした分と二重にならないよう、18時間以内に成功した・動いている実行があれば何もしない（予備として残す）。
+  # 手動の実行はいつでも動く
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(date -u -d '-18 hours' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api "repos/$REPO/actions/workflows/daily-update.yml/runs?per_page=30&created=%3E$since" --jq "[.workflow_runs[]|select(.id!=$RUN_ID and (.status!=\"completed\" or .conclusion==\"success\"))]|length")
+          if [ "$n" -gt 0 ]; then echo "go=false" >> "$GITHUB_OUTPUT"; echo "18時間以内に動いているので何もしない"; else echo "go=true" >> "$GITHUB_OUTPUT"; fi
+
   update:
+    needs: guard
+    if: needs.guard.outputs.go == 'true'
     runs-on: ubuntu-latest
     # 成約日の埋め直しを1日250件に増やした（後述）ぶん、30分では
     # 足りなくなる日が出てくるため余裕を持たせている。

@@ -15,6 +15,15 @@
 
 
 
+
+## 2026-12-19 毎朝7時までに相場を出す「時計役」（Cloudflare Workers）を用意
+
+- 何を: `cloudflare/clock/worker.js`（3:03 に相場集め3つ・6:15 に公開・6:40 に公開のやり直しを GitHub に頼む）と、
+  設定の手順 `docs/09_clock.md` を追加。`daily-update.yml` に guard を足し、決まった時刻の実行は18時間以内に動いていれば何もしない
+  （アイカツの track-prices.yml・fetch-shop-prices.yml も同じ）
+- なぜ: ユーザー指示「毎日朝7時に更新必ずされるようにしたいな」。GitHub の決まった時刻の実行は数時間〜半日遅れる
+- どうなった: guard の調べ方（18時間以内の実行の数）を手元で試して動くことを確認。Worker の設定（トークン・Cloudflare）はユーザー待ち
+
 ## 2026-12-19 公開: 毎時50分に見回り、新しいものがあるときだけ出す
 
 - 何を: `deploy-cloudflare.yml` の決まった時刻を 1:50 だけ → 毎時50分に。最初の check で
