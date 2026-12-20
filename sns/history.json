@@ -50,5 +50,12 @@
   "theme": "e2day",
   "folder": "2026-12-18_aikatsu_e2day",
   "slot": "19:00"
+ },
+ {
+  "date": "2026-12-20",
+  "site": "aikatsu",
+  "theme": "allrank",
+  "folder": "2026-12-20_aikatsu_allrank",
+  "slot": "19:00"
  }
 ]
