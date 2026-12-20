@@ -153,8 +153,9 @@ def youtube_from_instagram(ig):
     return "\n".join([f"{title} #Shorts", *[l for l in body if not l.startswith("（サイトのガイド")]])
 
 
-def aikatsu_diff(days, outdir, series=None, prev_snap=None, comp="CmDiff"):
-    """comp="CmBoard" でスコアボード版の見た目にする（2026-12-18〜、ユーザー指示「全く違うデザインのランキング動画」）。
+def aikatsu_diff(days, outdir, series=None, prev_snap=None, comp="CmBoard"):
+    """アイカツの前日比・ランキングの動画はスコアボード版（CmBoard）で作る（2026-12-18〜、ユーザー指示「全く違うデザインのランキング動画」。
+    2026-12-20〜 すべてこちらに。ユーザー指摘「動画前回のデザインで行くはずじゃなかった？」）。前の見た目にするなら comp="CmDiff"。
     series（E2 など）を渡すと、その弾の ER・PR だけで比べる（2026-12-16〜、2弾の前日比）。
     prev_snap を渡すと、同じ日の15時に残した値段と、いま（20時）の値段をくらべる（2弾の発売日）"""
     cm = os.path.join(AIKATSU, "cm")
@@ -430,7 +431,8 @@ BUILD = {
 # （15時の分も外して作った。判定のルールを直すまで）
 os.environ.setdefault("EXCLUDE_CODES", "E2-68_PR")
 BUILD |= {
-    ("aikatsu", "allrank"): lambda o: aikatsu_rank(o),
+    # 全カードのランキングもスコアボード版で（TOP10の順位と前日からの動き。2026-12-20〜）
+    ("aikatsu", "allrank"): lambda o: aikatsu_diff(1, o),
     ("aikatsu", "e2day"): lambda o: aikatsu_diff(1, o, "E2", comp="CmBoard"),
     ("aikatsu", "e1day"): lambda o: aikatsu_diff(1, o, "E1"),
     ("kadosoba", "ranking"): kadosoba_ranking,
