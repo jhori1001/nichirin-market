@@ -57,5 +57,11 @@
   "theme": "allrank",
   "folder": "2026-12-20_aikatsu_allrank",
   "slot": "19:00"
+ },
+ {
+  "date": "2026-12-21",
+  "site": "aikatsu",
+  "theme": "chance",
+  "folder": "2026-12-21_aikatsu_chance"
  }
 ]
