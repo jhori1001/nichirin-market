@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "total": 41.37,
+ "total": 41.33,
  "scenes": [
   {
    "key": "intro",
@@ -13,22 +13,22 @@
    "key": "r10",
    "kind": "rank",
    "start": 2.58,
-   "dur": 3.03,
-   "narr": 2.6773333333333333,
+   "dur": 3.04,
+   "narr": 2.688,
    "rank": 10
   },
   {
    "key": "r9",
    "kind": "rank",
-   "start": 5.61,
-   "dur": 2.93,
-   "narr": 2.5813333333333333,
+   "start": 5.62,
+   "dur": 2.81,
+   "narr": 2.464,
    "rank": 9
   },
   {
    "key": "r8",
    "kind": "rank",
-   "start": 8.54,
+   "start": 8.43,
    "dur": 2.98,
    "narr": 2.6346666666666665,
    "rank": 8
@@ -36,23 +36,23 @@
   {
    "key": "r7",
    "kind": "rank",
-   "start": 11.52,
-   "dur": 2.9,
-   "narr": 2.5493333333333332,
+   "start": 11.41,
+   "dur": 2.89,
+   "narr": 2.538666666666667,
    "rank": 7
   },
   {
    "key": "r6",
    "kind": "rank",
-   "start": 14.42,
-   "dur": 3.09,
-   "narr": 2.7413333333333334,
+   "start": 14.3,
+   "dur": 2.9,
+   "narr": 2.5493333333333332,
    "rank": 6
   },
   {
    "key": "r5",
    "kind": "rank",
-   "start": 17.51,
+   "start": 17.2,
    "dur": 2.85,
    "narr": 2.496,
    "rank": 5
@@ -60,23 +60,23 @@
   {
    "key": "r4",
    "kind": "rank",
-   "start": 20.36,
-   "dur": 2.82,
-   "narr": 2.474666666666667,
+   "start": 20.05,
+   "dur": 2.56,
+   "narr": 2.208,
    "rank": 4
   },
   {
    "key": "r3",
    "kind": "rank",
-   "start": 23.18,
-   "dur": 2.75,
-   "narr": 2.2506666666666666,
+   "start": 22.61,
+   "dur": 3.28,
+   "narr": 2.784,
    "rank": 3
   },
   {
    "key": "r2",
    "kind": "rank",
-   "start": 25.93,
+   "start": 25.89,
    "dur": 3.04,
    "narr": 2.538666666666667,
    "rank": 2
@@ -84,14 +84,14 @@
   {
    "key": "r1-tease",
    "kind": "tease",
-   "start": 28.97,
+   "start": 28.93,
    "dur": 2.2,
    "narr": 1.6
   },
   {
    "key": "r1",
    "kind": "rank",
-   "start": 31.17,
+   "start": 31.13,
    "dur": 3.4,
    "narr": 1.8773333333333333,
    "rank": 1
@@ -99,17 +99,17 @@
   {
    "key": "list",
    "kind": "list",
-   "start": 34.57,
+   "start": 34.53,
    "dur": 3.4,
    "narr": 2.1226666666666665
   },
   {
    "key": "end",
    "kind": "end",
-   "start": 37.97,
+   "start": 37.93,
    "dur": 3.4,
    "narr": 2.6026666666666665
   }
  ],
- "date": "2026-12-06"
+ "date": "2026-12-22"
 }
