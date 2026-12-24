@@ -69,5 +69,11 @@
   "site": "kadosoba",
   "theme": "ranking",
   "folder": "2026-12-22_kadosoba_ranking"
+ },
+ {
+  "date": "2026-12-24",
+  "site": "aikatsu",
+  "theme": "coord",
+  "folder": "2026-12-24_aikatsu_coord"
  }
 ]
