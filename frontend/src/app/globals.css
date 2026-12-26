@@ -4977,3 +4977,70 @@ th.num {
   color: var(--accent-dark);
   text-decoration: underline;
 }
+
+
+/* ---------------- スマホの下のタブ（2026-12-26、ユーザー指示「下側に」「なるべく小さく邪魔にならないサイズで」） ---------------- */
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 819px) {
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 3px 4px env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+  }
+
+  .bottom-nav a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 4px 0 3px;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-dim);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bottom-nav a.is-on {
+    color: var(--accent);
+  }
+
+  .bottom-nav-count {
+    position: absolute;
+    top: 1px;
+    left: calc(50% + 6px);
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    font-style: normal;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  /* 上のヘッダーの文字のリンク（カード・マイリスト）は下のタブと同じなので隠す */
+  .site-nav {
+    display: none;
+  }
+
+  /* 下のタブで最後の行が隠れないように */
+  body {
+    padding-bottom: calc(46px + env(safe-area-inset-bottom));
+  }
+}

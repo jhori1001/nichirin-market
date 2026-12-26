@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { HeaderSearch } from "@/components/HeaderSearch";
 import { MyListLink } from "@/components/MyListLink";
 import { BlogSidebar } from "@/components/BlogSidebar";
+import { BottomNav } from "@/components/BottomNav";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
@@ -169,6 +170,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <Footer />
+        {/* スマホだけ、下に小さなタブ（2026-12-26） */}
+        <BottomNav />
       </body>
     </html>
   );
