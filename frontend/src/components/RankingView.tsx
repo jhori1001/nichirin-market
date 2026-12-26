@@ -5,6 +5,7 @@ import type { CardSummary } from "@/lib/types";
 import { cardHref } from "@/components/BigTile";
 import { thumbUrl, isLandscape } from "@/lib/cardImage";
 import { yen } from "@/lib/format";
+import { effectivePrice } from "@/lib/effectivePrice";
 import { useUrlParams } from "@/lib/useUrlParams";
 
 /**
@@ -49,12 +50,14 @@ const href = (sort: SortKey, type: TabKey) => {
   return s ? `/ranking?${s}` : "/ranking";
 };
 
-/** 画面に出す金額と、前日比を出してよいか（BigTile と同じ決め方） */
+/** 画面に出す金額と、前日比を出してよいか（/api/x-ranking.json と同じ決め方。並び順の effectivePrice と食い違わない） */
 function priceOf(card: CardSummary) {
-  const useShop = card.shop_price !== null && (card.card_type === "support" || card.display_date !== null);
+  const useShop =
+    card.shop_price !== null &&
+    (card.card_type === "support" || card.display_date !== null || card.display_price === null);
   return {
     useShop,
-    price: useShop ? (card.shop_price?.price ?? null) : card.display_price,
+    price: useShop ? (card.shop_price?.price ?? null) : effectivePrice(card),
     diff: useShop ? null : card.diff_amount,
     ratio: useShop ? null : card.diff_ratio,
   };
