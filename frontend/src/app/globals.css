@@ -4949,3 +4949,31 @@ th.num {
     overflow: hidden;
   }
 }
+
+
+/* コラム記事の「この記事について」（2026-12-26） */
+.post-about {
+  margin: 28px 0 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.post-about-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.post-about p:not(.post-about-title) {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+
+.post-about a {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}
