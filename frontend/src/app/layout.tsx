@@ -5,6 +5,7 @@ import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { HeaderSearch } from "@/components/HeaderSearch";
 import { MyListLink } from "@/components/MyListLink";
+import { BlogSidebar } from "@/components/BlogSidebar";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
@@ -160,7 +161,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
 
-        <main>{children}</main>
+        {/* パソコン（1100px 以上）だけ、右にブログのような列を出す（2026-12-26、ユーザー指示「デスク版だけ」「ブログ記事みたいな感じ」）。
+            スマホ・タブレットでは .blog-side を隠し、今までどおり main だけ */}
+        <div className="page-wrap">
+          <main>{children}</main>
+          <BlogSidebar />
+        </div>
 
         <Footer />
       </body>

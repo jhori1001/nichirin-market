@@ -7,6 +7,7 @@ import { effectivePrice } from "@/lib/effectivePrice";
 import { HomeView } from "@/components/HomeView";
 import { pickParallels } from "@/components/ParallelStrip";
 import { NewCardsNotice } from "@/components/NewCardsNotice";
+import { HomeBlogTop } from "@/components/BlogSidebar";
 
 // 毎日の更新のあとに1回だけ作り、あとは作り置きを出す（docs/03_todo.md の F2）。
 // 見に来た人やロボットが来てもDBは起きない。作り直しは /api/revalidate が行う。
@@ -109,6 +110,9 @@ export default async function DashboardPage() {
     .sort((a, b) => new Date(b.first_seen_at).getTime() - new Date(a.first_seen_at).getTime());
 
   return (
+    <>
+    {/* パソコンだけ、一番上に最新の記事（ブログの形。スマホでは CSS で隠す。2026-12-26） */}
+    <HomeBlogTop />
     <HomeView
       total={cards.length}
       totalAsking={totalAsking}
@@ -126,5 +130,6 @@ export default async function DashboardPage() {
       shopHistories={orThrow(shopHistoryRes)}
       notice={<NewCardsNotice cards={newCards} />}
     />
+    </>
   );
 }
