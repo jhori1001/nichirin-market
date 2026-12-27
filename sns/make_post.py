@@ -279,7 +279,7 @@ def aikatsu_since(outdir):
     kind = lambda r: "パラレル" if r["parallel"] else "通常版"
     ups = [f"{i + 1}位 {r['name']}（{kind(r)}）{jpy(r['from'])}→{jpy(r['to'])}（{sign(round(r['change_ratio']))}%）" for i, r in enumerate(up)]
     ig = "\n".join([
-        "【アイカツ！アンコール】稼働日に買ってたら、いまいくら？💸",
+        "【アイカツ！アンコール】10月末に買ってたら、いまいくら？💸",
         "",
         f"{md(d['start'])}と{md(d['date'])}の値段をくらべてみたよ📈",
         *ups,
@@ -293,7 +293,7 @@ def aikatsu_since(outdir):
         "",
         TAGS["aikatsu"],
     ])
-    tt = (f"アイカツ！アンコール 稼働日に買ってたら、いまいくら？💸 1位は{up[0]['name']}で{jpy(up[0]['from'])}→{jpy(up[0]['to'])}！"
+    tt = (f"アイカツ！アンコール 10月末に買ってたら、いまいくら？💸 1位は{up[0]['name']}で{jpy(up[0]['from'])}→{jpy(up[0]['to'])}！"
           f"でも上がったのは{n['all']}枚中{n['up']}枚だけ📉 全カードのグラフはプロフィールのリンクから💕 "
           f"※販売中の出品の平均による参考値・{CREDIT} {TAGS['aikatsu']}")
     return {"instagram": ig, "tiktok": tt}
