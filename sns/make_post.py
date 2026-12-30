@@ -52,13 +52,15 @@ SPECIAL = {
 
 THEMES = {
     # アイカツ: インスタ（リール）・TikTok
-    "aikatsu": ["coord", "diff14", "chance", "diff7", "since"],
+    "aikatsu": ["idol", "coord", "diff14", "chance", "diff7", "since"],
     # カドソバ: TikTok・YouTube ショート
     "kadosoba": ["ranking", "diff"],
 }
 # 同じ型として数えるテーマ（見た目がほぼ同じもの）
 FAMILY = {"diff14": "diff", "diff7": "diff", "e1day": "diff", "e2day": "diff"}
 REPEAT_DAYS = 14
+# アイドル紹介は毎回ちがう人なので、14日待たずに出してよい（続けては出さない。2026-12-30〜）
+REPEAT_BY_THEME = {"idol": 6}
 # アイカツも YouTube ショートへ（2026-12-09、ユーザー指示「アイカツの動画は Youtube も対応したい」。チャンネルはカドソバと同じ）
 PLATFORMS = {"aikatsu": ["instagram", "tiktok", "youtube"], "kadosoba": ["tiktok", "youtube"]}
 TAGS = {
@@ -149,7 +151,7 @@ def youtube_from_instagram(ig):
     title = lines[0]
     if len(title) > 90:
         title = title[:90]
-    body = [l.replace("プロフィールのリンクから", "https://kadosoba.com/aikatsu から") for l in lines[1:]]
+    body = [l.replace("プロフィールのリンクから", " https://kadosoba.com/aikatsu から") for l in lines[1:]]
     return "\n".join([f"{title} #Shorts", *[l for l in body if not l.startswith("（サイトのガイド")]])
 
 
@@ -263,6 +265,45 @@ def aikatsu_coord(outdir):
           f"あなたの推しコーデの合計はプロフィールのリンクから💕 ※フリマ相場・ショップ参考価格による参考値（{md(d['date'])}）・{CREDIT} "
           + TAGS["aikatsu"].replace("#パラレル", "#推しコーデ"))
     return {"instagram": ig, "tiktok": tt}
+
+
+def aikatsu_idol(outdir):
+    """アイドル紹介（2026-12-30〜、ユーザー指示「アイドル紹介は追加して」）。まだ出していない人から順番に"""
+    cm = os.path.join(AIKATSU, "cm")
+    history = json.load(open(HISTORY, encoding="utf-8")) if os.path.exists(HISTORY) else []
+    used = ",".join(h["idol"] for h in history if h.get("idol"))
+    p = subprocess.run([PY, "tools/make_idol_data.py", "--used", used], cwd=cm)
+    if p.returncode == 3:
+        raise Skip("値段とグラフのそろうアイドルがいない")
+    if p.returncode != 0:
+        raise RuntimeError(f"make_idol_data.py が失敗（{p.returncode}）")
+    run([PY, "tools/make_idol_narration.py"], cm, {"VV": VV})
+    d = json.load(open(os.path.join(cm, "src", "idol.json"), encoding="utf-8"))
+    render(cm, "CmIdol", os.path.join(outdir, "video.mp4"))
+    stills(cm, "CmIdol", "src/idol-timeline.json", outdir)
+    n, top, name = len(d["parallel"]), d["top"], d["idol"]
+    lot = f"{n}枚で" if n > 1 else ""
+    tags = TAGS["aikatsu"].replace("#パラレル", f"#{name} #パラレル")
+    ig = "\n".join([
+        f"【アイカツ！アンコール】{name}のカード、いまいくら？💖",
+        "",
+        f"代表コーデ「{d['display']}」",
+        f"通常版 … {lot}{jpy(d['normal_total'])}",
+        f"パラレル … {lot}{jpy(d['parallel_total'])}✨",
+        *([f"いちばん高いのは「{top['name']}」の{jpy(top['price'])}👑"] if n > 1 else []),
+        "",
+        f"{name}のカードは全部で{d['count']}枚。値動きのグラフはプロフィールのリンクから💕",
+        "次に見たいアイドルをコメントで教えてね！",
+        "",
+        f"※フリマで販売中の出品の平均（{md(d['date'])}時点）による参考値です",
+        f"※{CREDIT}",
+        "",
+        tags,
+    ])
+    tt = (f"アイカツ！アンコール {name}のカード、いまいくら？💖「{d['display']}」は通常版が{lot}{jpy(d['normal_total'])}、パラレルだと…？"
+          f"次に見たいアイドルをコメントで教えてね！グラフはプロフィールのリンクから💕 "
+          f"※販売中の出品の平均による参考値（{md(d['date'])}）・{CREDIT} {tags}")
+    return {"instagram": ig, "tiktok": tt, "_idol": name}
 
 
 def aikatsu_since(outdir):
@@ -418,6 +459,7 @@ BUILD = {
     ("aikatsu", "chance"): aikatsu_chance,
     ("aikatsu", "coord"): aikatsu_coord,
     ("aikatsu", "since"): aikatsu_since,
+    ("aikatsu", "idol"): aikatsu_idol,
     # アイカツ2弾の発売の週だけ使う（SPECIAL）
     ("aikatsu", "e2rank"): lambda o: aikatsu_rank(o, "E2"),
     # 2弾の発売日（12/17）: 15時の値段のランキング（値段を残す）と、20時に「15時からどう動いた？」
@@ -465,6 +507,7 @@ def make(day, site, order, post_time, history, reasons, slot=None):
         if site == "aikatsu" and "youtube" not in caps:
             caps["youtube"] = youtube_from_instagram(caps["instagram"])
         note = caps.pop("_note", None)
+        idol = caps.pop("_idol", None)
         for name, text in caps.items():
             open(os.path.join(outdir, f"{name}.txt"), "w", encoding="utf-8").write(text.strip() + "\n")
         post_at = f"{day.isoformat()}T{post_time}+09:00"
@@ -473,6 +516,8 @@ def make(day, site, order, post_time, history, reasons, slot=None):
         h = {"date": day.isoformat(), "site": site, "theme": theme, "folder": folder}
         if slot:
             h["slot"] = slot
+        if idol:
+            h["idol"] = idol  # 次に別の人を選ぶため
         history.append(h)
         json.dump(history, open(HISTORY, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(json.dumps({"folder": outdir, "site": site, "theme": theme, "post_at": post_at, "skipped": reasons, "note": note},
@@ -534,10 +579,10 @@ def main():
     # 12/6 の試しと同じ「この2週間でどう動いた？」を12/9に作ってしまった）。diff14 と diff7 は同じ型として数える
     if not args.theme:
         recent = {FAMILY.get(h["theme"], h["theme"]) for h in history
-                  if h["site"] == site and (day - dt.date.fromisoformat(h["date"])).days < REPEAT_DAYS}
+                  if h["site"] == site and (day - dt.date.fromisoformat(h["date"])).days < REPEAT_BY_THEME.get(h["theme"], REPEAT_DAYS)}
         for t in list(order):
             if FAMILY.get(t, t) in recent:
-                reasons.append(f"{t}: 14日以内に同じ型を出した")
+                reasons.append(f"{t}: {REPEAT_BY_THEME.get(t, REPEAT_DAYS)}日以内に同じ型を出した")
                 order.remove(t)
     if make(day, site, order, POST_TIME, history, reasons):
         return
