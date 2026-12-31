@@ -278,6 +278,9 @@ def aikatsu_idol(outdir):
     p = subprocess.run([PY, "tools/make_idol_data.py", "--used", used], cwd=cm)
     if p.returncode == 3:
         raise Skip("値段とグラフのそろうアイドルがいない")
+    if p.returncode == 4:
+        # 履歴に残さず止める（サイトが今日の値段になってから、もう一度流せば作れる）
+        raise RuntimeError("サイトの値段がまだ今日のものではない。朝の更新（track-prices → 公開）を確かめてから作り直す")
     if p.returncode != 0:
         raise RuntimeError(f"make_idol_data.py が失敗（{p.returncode}）")
     run([PY, "tools/make_idol_narration.py"], cm, {"VV": VV})
