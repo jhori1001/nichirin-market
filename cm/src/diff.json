@@ -1,13 +1,13 @@
 {
- "date": "2026-12-15",
- "prev_date": "2026-12-10",
+ "date": "2026-12-31",
+ "prev_date": "2026-12-22",
  "items": [
   {
    "name": "煉獄杏寿郎",
    "card_id": "A03-009",
-   "price": 38271,
-   "diff_amount": 2445,
-   "diff_ratio": 6.8,
+   "price": 24957,
+   "diff_amount": -815,
+   "diff_ratio": -3.2,
    "rarity": "MR",
    "is_parallel": false,
    "card_type": "battle",
@@ -18,45 +18,140 @@
    "img": "89bc6960413d32c27a0258a3f2b0faba",
    "rank": 1,
    "prev_rank": 1,
-   "from": 31900,
-   "to": 38271,
-   "change": 6371,
-   "change_ratio": 20.0,
+   "from": 28564,
+   "to": 24957,
+   "change": -3607,
+   "change_ratio": -12.6,
    "graph": [
     {
-     "date": "2026-12-03",
-     "price": 19900
+     "date": "2026-12-17",
+     "price": 30872
     },
     {
-     "date": "2026-12-10",
-     "price": 31900
+     "date": "2026-12-18",
+     "price": 32569
     },
     {
-     "date": "2026-12-11",
-     "price": 29000
+     "date": "2026-12-19",
+     "price": 29987
     },
     {
-     "date": "2026-12-12",
-     "price": 36093
+     "date": "2026-12-20",
+     "price": 29990
     },
     {
-     "date": "2026-12-13",
-     "price": 35454
+     "date": "2026-12-21",
+     "price": 29325
     },
     {
-     "date": "2026-12-14",
-     "price": 35826
+     "date": "2026-12-22",
+     "price": 28564
     },
     {
-     "date": "2026-12-15",
-     "price": 38271
+     "date": "2026-12-23",
+     "price": 28350
+    },
+    {
+     "date": "2026-12-24",
+     "price": 28350
+    },
+    {
+     "date": "2026-12-25",
+     "price": 28305
+    },
+    {
+     "date": "2026-12-26",
+     "price": 27986
+    },
+    {
+     "date": "2026-12-27",
+     "price": 26702
+    },
+    {
+     "date": "2026-12-28",
+     "price": 26979
+    },
+    {
+     "date": "2026-12-29",
+     "price": 25366
+    },
+    {
+     "date": "2026-12-30",
+     "price": 25772
+    },
+    {
+     "date": "2026-12-31",
+     "price": 24957
+    }
+   ]
+  },
+  {
+   "name": "煉獄杏寿郎",
+   "card_id": "A02-009",
+   "price": 8367,
+   "diff_amount": 0,
+   "diff_ratio": 0,
+   "rarity": "UR",
+   "is_parallel": true,
+   "card_type": "battle",
+   "series": "2弾",
+   "image": "/img/cards/c3b684e58200e290580d2685987a2823/front-large.webp",
+   "price_source": "flea",
+   "key": "A02-009",
+   "img": "c3b684e58200e290580d2685987a2823",
+   "rank": 2,
+   "prev_rank": 3,
+   "from": null,
+   "to": 8367,
+   "change": null,
+   "change_ratio": null,
+   "graph": [
+    {
+     "date": "2026-12-17",
+     "price": 7600
+    },
+    {
+     "date": "2026-12-18",
+     "price": 7533
+    },
+    {
+     "date": "2026-12-19",
+     "price": 7433
+    },
+    {
+     "date": "2026-12-23",
+     "price": 7203
+    },
+    {
+     "date": "2026-12-24",
+     "price": 6953
+    },
+    {
+     "date": "2026-12-25",
+     "price": 7270
+    },
+    {
+     "date": "2026-12-26",
+     "price": 7204
+    },
+    {
+     "date": "2026-12-29",
+     "price": 8367
+    },
+    {
+     "date": "2026-12-30",
+     "price": 8367
+    },
+    {
+     "date": "2026-12-31",
+     "price": 8367
     }
    ]
   },
   {
    "name": "冨岡義勇",
    "card_id": "A01-008",
-   "price": 7260,
+   "price": 6750,
    "diff_amount": null,
    "diff_ratio": null,
    "rarity": "UR",
@@ -67,69 +162,103 @@
    "price_source": "flea",
    "key": "A01-008",
    "img": "766e57dda4278ccdd22cef177a9454dc",
-   "rank": 2,
+   "rank": 3,
    "prev_rank": 2,
-   "from": 14663,
+   "from": null,
    "to": null,
    "change": null,
    "change_ratio": null,
+   "graph": []
+  },
+  {
+   "name": "竈門炭治郎",
+   "card_id": "A02-002",
+   "price": 5800,
+   "diff_amount": 17,
+   "diff_ratio": 0.3,
+   "rarity": "UR",
+   "is_parallel": true,
+   "card_type": "battle",
+   "series": "2弾",
+   "image": "/img/cards/c5076e43aca4b85bdcc1a305bb2759f7/front-large.webp",
+   "price_source": "flea",
+   "key": "A02-002",
+   "img": "c5076e43aca4b85bdcc1a305bb2759f7",
+   "rank": 4,
+   "prev_rank": 5,
+   "from": 5720,
+   "to": 5800,
+   "change": 80,
+   "change_ratio": 1.4,
    "graph": [
     {
-     "date": "2026-12-01",
-     "price": 15733
+     "date": "2026-12-17",
+     "price": 5937
     },
     {
-     "date": "2026-12-02",
-     "price": 15733
+     "date": "2026-12-18",
+     "price": 5922
     },
     {
-     "date": "2026-12-03",
-     "price": 15700
+     "date": "2026-12-19",
+     "price": 5783
     },
     {
-     "date": "2026-12-04",
-     "price": 15700
+     "date": "2026-12-20",
+     "price": 5720
     },
     {
-     "date": "2026-12-05",
-     "price": 15200
+     "date": "2026-12-21",
+     "price": 5720
     },
     {
-     "date": "2026-12-06",
-     "price": 15533
+     "date": "2026-12-22",
+     "price": 5720
     },
     {
-     "date": "2026-12-07",
-     "price": 15533
+     "date": "2026-12-23",
+     "price": 5698
     },
     {
-     "date": "2026-12-08",
-     "price": 9550
+     "date": "2026-12-24",
+     "price": 5600
     },
     {
-     "date": "2026-12-09",
-     "price": 13725
+     "date": "2026-12-25",
+     "price": 5933
     },
     {
-     "date": "2026-12-10",
-     "price": 14663
+     "date": "2026-12-26",
+     "price": 5900
     },
     {
-     "date": "2026-12-11",
-     "price": 14650
+     "date": "2026-12-27",
+     "price": 5893
     },
     {
-     "date": "2026-12-13",
-     "price": 13367
+     "date": "2026-12-28",
+     "price": 5890
+    },
+    {
+     "date": "2026-12-29",
+     "price": 5887
+    },
+    {
+     "date": "2026-12-30",
+     "price": 5783
+    },
+    {
+     "date": "2026-12-31",
+     "price": 5800
     }
    ]
   },
   {
    "name": "猗窩座",
    "card_id": "A03-011",
-   "price": 6882,
-   "diff_amount": -72,
-   "diff_ratio": -1,
+   "price": 5600,
+   "diff_amount": -300,
+   "diff_ratio": -5.1,
    "rarity": "UR",
    "is_parallel": true,
    "card_type": "battle",
@@ -138,55 +267,162 @@
    "price_source": "flea",
    "key": "A03-011",
    "img": "4618cf26c0f95b77c2856b76eed3907a",
-   "rank": 3,
+   "rank": 5,
    "prev_rank": 4,
-   "from": 6933,
-   "to": 6882,
-   "change": -51,
-   "change_ratio": -0.7,
+   "from": 5980,
+   "to": 5600,
+   "change": -380,
+   "change_ratio": -6.4,
    "graph": [
     {
-     "date": "2026-12-07",
-     "price": 7600
+     "date": "2026-12-17",
+     "price": 6780
     },
     {
-     "date": "2026-12-08",
-     "price": 7200
+     "date": "2026-12-18",
+     "price": 6500
     },
     {
-     "date": "2026-12-09",
-     "price": 7017
+     "date": "2026-12-19",
+     "price": 6280
     },
     {
-     "date": "2026-12-10",
-     "price": 6933
+     "date": "2026-12-20",
+     "price": 6333
     },
     {
-     "date": "2026-12-11",
-     "price": 6967
+     "date": "2026-12-21",
+     "price": 6307
     },
     {
-     "date": "2026-12-12",
-     "price": 6943
+     "date": "2026-12-22",
+     "price": 5980
     },
     {
-     "date": "2026-12-13",
-     "price": 7100
+     "date": "2026-12-23",
+     "price": 6258
     },
     {
-     "date": "2026-12-14",
-     "price": 6954
+     "date": "2026-12-24",
+     "price": 6267
     },
     {
-     "date": "2026-12-15",
-     "price": 6882
+     "date": "2026-12-25",
+     "price": 6340
+    },
+    {
+     "date": "2026-12-26",
+     "price": 6826
+    },
+    {
+     "date": "2026-12-27",
+     "price": 6020
+    },
+    {
+     "date": "2026-12-28",
+     "price": 6450
+    },
+    {
+     "date": "2026-12-29",
+     "price": 5933
+    },
+    {
+     "date": "2026-12-30",
+     "price": 5900
+    },
+    {
+     "date": "2026-12-31",
+     "price": 5600
+    }
+   ]
+  },
+  {
+   "name": "竈門禰豆子",
+   "card_id": "A01-004",
+   "price": 5450,
+   "diff_amount": -100,
+   "diff_ratio": -1.8,
+   "rarity": "UR",
+   "is_parallel": true,
+   "card_type": "battle",
+   "series": "1弾",
+   "image": "/img/cards/c439bdbee1b08b39cf7c753e26403761/front-large.webp",
+   "price_source": "flea",
+   "key": "A01-004",
+   "img": "c439bdbee1b08b39cf7c753e26403761",
+   "rank": 6,
+   "prev_rank": 6,
+   "from": 5616,
+   "to": 5450,
+   "change": -166,
+   "change_ratio": -3.0,
+   "graph": [
+    {
+     "date": "2026-12-17",
+     "price": 5776
+    },
+    {
+     "date": "2026-12-18",
+     "price": 5776
+    },
+    {
+     "date": "2026-12-19",
+     "price": 5760
+    },
+    {
+     "date": "2026-12-20",
+     "price": 5560
+    },
+    {
+     "date": "2026-12-21",
+     "price": 5616
+    },
+    {
+     "date": "2026-12-22",
+     "price": 5616
+    },
+    {
+     "date": "2026-12-23",
+     "price": 5616
+    },
+    {
+     "date": "2026-12-24",
+     "price": 5775
+    },
+    {
+     "date": "2026-12-25",
+     "price": 5775
+    },
+    {
+     "date": "2026-12-26",
+     "price": 5800
+    },
+    {
+     "date": "2026-12-27",
+     "price": 5233
+    },
+    {
+     "date": "2026-12-28",
+     "price": 5550
+    },
+    {
+     "date": "2026-12-29",
+     "price": 5550
+    },
+    {
+     "date": "2026-12-30",
+     "price": 5550
+    },
+    {
+     "date": "2026-12-31",
+     "price": 5450
     }
    ]
   },
   {
    "name": "冨岡義勇（プロモ）",
    "card_id": null,
-   "price": 6316,
+   "price": 5362,
    "diff_amount": 0,
    "diff_ratio": 0,
    "rarity": "PR",
@@ -197,363 +433,79 @@
    "price_source": "flea",
    "key": "225e995eaf9564fd912db45fa992705e",
    "img": "225e995eaf9564fd912db45fa992705e",
-   "rank": 4,
-   "prev_rank": 9,
-   "from": 5737,
-   "to": 6316,
-   "change": 579,
-   "change_ratio": 10.1,
-   "graph": [
-    {
-     "date": "2026-12-01",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-02",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-03",
-     "price": 4850
-    },
-    {
-     "date": "2026-12-04",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-05",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-06",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-07",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-08",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-09",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-10",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-11",
-     "price": 5737
-    },
-    {
-     "date": "2026-12-12",
-     "price": 6316
-    },
-    {
-     "date": "2026-12-13",
-     "price": 6316
-    },
-    {
-     "date": "2026-12-14",
-     "price": 6316
-    },
-    {
-     "date": "2026-12-15",
-     "price": 6316
-    }
-   ]
-  },
-  {
-   "name": "煉獄杏寿郎",
-   "card_id": "A02-009",
-   "price": 6305,
-   "diff_amount": null,
-   "diff_ratio": null,
-   "rarity": "UR",
-   "is_parallel": true,
-   "card_type": "battle",
-   "series": "2弾",
-   "image": "/img/cards/c3b684e58200e290580d2685987a2823/front-large.webp",
-   "price_source": "flea",
-   "key": "A02-009",
-   "img": "c3b684e58200e290580d2685987a2823",
-   "rank": 5,
-   "prev_rank": 6,
-   "from": null,
-   "to": null,
-   "change": null,
-   "change_ratio": null,
-   "graph": [
-    {
-     "date": "2026-12-01",
-     "price": 7915
-    },
-    {
-     "date": "2026-12-02",
-     "price": 6926
-    },
-    {
-     "date": "2026-12-03",
-     "price": 6859
-    },
-    {
-     "date": "2026-12-04",
-     "price": 6859
-    },
-    {
-     "date": "2026-12-05",
-     "price": 7333
-    },
-    {
-     "date": "2026-12-06",
-     "price": 7297
-    },
-    {
-     "date": "2026-12-12",
-     "price": 7633
-    },
-    {
-     "date": "2026-12-13",
-     "price": 7633
-    },
-    {
-     "date": "2026-12-14",
-     "price": 7633
-    }
-   ]
-  },
-  {
-   "name": "竈門炭治郎",
-   "card_id": "A02-002",
-   "price": 5924,
-   "diff_amount": -396,
-   "diff_ratio": -6.3,
-   "rarity": "UR",
-   "is_parallel": true,
-   "card_type": "battle",
-   "series": "2弾",
-   "image": "/img/cards/c5076e43aca4b85bdcc1a305bb2759f7/front-large.webp",
-   "price_source": "flea",
-   "key": "A02-002",
-   "img": "c5076e43aca4b85bdcc1a305bb2759f7",
-   "rank": 6,
-   "prev_rank": 5,
-   "from": 6381,
-   "to": 5924,
-   "change": -457,
-   "change_ratio": -7.2,
-   "graph": [
-    {
-     "date": "2026-12-01",
-     "price": 7322
-    },
-    {
-     "date": "2026-12-02",
-     "price": 6925
-    },
-    {
-     "date": "2026-12-03",
-     "price": 6797
-    },
-    {
-     "date": "2026-12-04",
-     "price": 6675
-    },
-    {
-     "date": "2026-12-05",
-     "price": 6664
-    },
-    {
-     "date": "2026-12-06",
-     "price": 6611
-    },
-    {
-     "date": "2026-12-07",
-     "price": 6460
-    },
-    {
-     "date": "2026-12-08",
-     "price": 6507
-    },
-    {
-     "date": "2026-12-09",
-     "price": 6507
-    },
-    {
-     "date": "2026-12-10",
-     "price": 6381
-    },
-    {
-     "date": "2026-12-11",
-     "price": 6293
-    },
-    {
-     "date": "2026-12-12",
-     "price": 6425
-    },
-    {
-     "date": "2026-12-13",
-     "price": 6406
-    },
-    {
-     "date": "2026-12-14",
-     "price": 6320
-    },
-    {
-     "date": "2026-12-15",
-     "price": 5924
-    }
-   ]
-  },
-  {
-   "name": "魘夢",
-   "card_id": "A02-011",
-   "price": 5866,
-   "diff_amount": 2433,
-   "diff_ratio": 70.9,
-   "rarity": "UR",
-   "is_parallel": true,
-   "card_type": "battle",
-   "series": "2弾",
-   "image": "/img/cards/e7396e2505ada5fafa80335d733409d1/front-large.webp",
-   "price_source": "flea",
-   "key": "A02-011",
-   "img": "e7396e2505ada5fafa80335d733409d1",
    "rank": 7,
-   "prev_rank": null,
-   "from": 4133,
-   "to": 5866,
-   "change": 1733,
-   "change_ratio": 41.9,
+   "prev_rank": 7,
+   "from": 5612,
+   "to": 5362,
+   "change": -250,
+   "change_ratio": -4.5,
    "graph": [
     {
-     "date": "2026-12-05",
-     "price": 5383
+     "date": "2026-12-17",
+     "price": 5612
     },
     {
-     "date": "2026-12-08",
-     "price": 3100
+     "date": "2026-12-18",
+     "price": 6316
     },
     {
-     "date": "2026-12-09",
-     "price": 5466
+     "date": "2026-12-19",
+     "price": 6316
     },
     {
-     "date": "2026-12-10",
-     "price": 4133
+     "date": "2026-12-20",
+     "price": 6316
     },
     {
-     "date": "2026-12-11",
-     "price": 6466
+     "date": "2026-12-21",
+     "price": 6316
     },
     {
-     "date": "2026-12-12",
-     "price": 5866
+     "date": "2026-12-22",
+     "price": 5612
     },
     {
-     "date": "2026-12-13",
-     "price": 3433
+     "date": "2026-12-23",
+     "price": 5587
     },
     {
-     "date": "2026-12-14",
-     "price": 3433
+     "date": "2026-12-24",
+     "price": 5562
     },
     {
-     "date": "2026-12-15",
-     "price": 5866
-    }
-   ]
-  },
-  {
-   "name": "竈門禰豆子",
-   "card_id": "A01-004",
-   "price": 5810,
-   "diff_amount": -6,
-   "diff_ratio": -0.1,
-   "rarity": "UR",
-   "is_parallel": true,
-   "card_type": "battle",
-   "series": "1弾",
-   "image": "/img/cards/c439bdbee1b08b39cf7c753e26403761/front-large.webp",
-   "price_source": "flea",
-   "key": "A01-004",
-   "img": "c439bdbee1b08b39cf7c753e26403761",
-   "rank": 8,
-   "prev_rank": 8,
-   "from": 5940,
-   "to": 5810,
-   "change": -130,
-   "change_ratio": -2.2,
-   "graph": [
-    {
-     "date": "2026-12-01",
-     "price": 5825
+     "date": "2026-12-25",
+     "price": 5562
     },
     {
-     "date": "2026-12-02",
-     "price": 5800
+     "date": "2026-12-26",
+     "price": 4417
     },
     {
-     "date": "2026-12-03",
-     "price": 5800
+     "date": "2026-12-27",
+     "price": 4417
     },
     {
-     "date": "2026-12-04",
-     "price": 6125
+     "date": "2026-12-28",
+     "price": 5437
     },
     {
-     "date": "2026-12-05",
-     "price": 6375
+     "date": "2026-12-29",
+     "price": 5437
     },
     {
-     "date": "2026-12-06",
-     "price": 5617
+     "date": "2026-12-30",
+     "price": 5362
     },
     {
-     "date": "2026-12-07",
-     "price": 5980
-    },
-    {
-     "date": "2026-12-08",
-     "price": 5980
-    },
-    {
-     "date": "2026-12-09",
-     "price": 5940
-    },
-    {
-     "date": "2026-12-10",
-     "price": 5940
-    },
-    {
-     "date": "2026-12-11",
-     "price": 5940
-    },
-    {
-     "date": "2026-12-12",
-     "price": 6050
-    },
-    {
-     "date": "2026-12-13",
-     "price": 5836
-    },
-    {
-     "date": "2026-12-14",
-     "price": 5816
-    },
-    {
-     "date": "2026-12-15",
-     "price": 5810
+     "date": "2026-12-31",
+     "price": 5362
     }
    ]
   },
   {
    "name": "竈門炭治郎",
    "card_id": "A01-002",
-   "price": 5780,
+   "price": 5280,
    "diff_amount": null,
    "diff_ratio": null,
    "rarity": "UR",
@@ -564,8 +516,8 @@
    "price_source": "shop",
    "key": "A01-002",
    "img": "65ec355432d0618308df57f8d5d261b6",
-   "rank": 9,
-   "prev_rank": 7,
+   "rank": 8,
+   "prev_rank": 8,
    "from": null,
    "to": null,
    "change": null,
@@ -575,7 +527,7 @@
   {
    "name": "胡蝶しのぶ",
    "card_id": "A01-010",
-   "price": 4970,
+   "price": 4827,
    "diff_amount": null,
    "diff_ratio": null,
    "rarity": "UR",
@@ -583,23 +535,100 @@
    "card_type": "battle",
    "series": "1弾",
    "image": "/img/cards/66d3e67c605d65ecb514af4c8bf5fa4c/front-large.webp",
-   "price_source": "flea",
+   "price_source": "shop",
    "key": "A01-010",
    "img": "66d3e67c605d65ecb514af4c8bf5fa4c",
-   "rank": 10,
-   "prev_rank": 10,
+   "rank": 9,
+   "prev_rank": 9,
    "from": null,
    "to": null,
    "change": null,
    "change_ratio": null,
    "graph": []
-  }
- ],
- "dropped": [
+  },
   {
    "name": "我妻善逸",
+   "card_id": "A03-005",
+   "price": 4069,
+   "diff_amount": -86,
+   "diff_ratio": -2.1,
+   "rarity": "UR",
+   "is_parallel": true,
+   "card_type": "battle",
+   "series": "3弾",
+   "image": "/img/cards/2e76c4c12def87775ef32be1fadbd7bb/front-large.webp",
+   "price_source": "flea",
    "key": "A03-005",
-   "prev_rank": 3
+   "img": "2e76c4c12def87775ef32be1fadbd7bb",
+   "rank": 10,
+   "prev_rank": 10,
+   "from": 4513,
+   "to": 4069,
+   "change": -444,
+   "change_ratio": -9.8,
+   "graph": [
+    {
+     "date": "2026-12-17",
+     "price": 6214
+    },
+    {
+     "date": "2026-12-18",
+     "price": 6157
+    },
+    {
+     "date": "2026-12-19",
+     "price": 6143
+    },
+    {
+     "date": "2026-12-20",
+     "price": 6119
+    },
+    {
+     "date": "2026-12-21",
+     "price": 6372
+    },
+    {
+     "date": "2026-12-22",
+     "price": 4513
+    },
+    {
+     "date": "2026-12-23",
+     "price": 4442
+    },
+    {
+     "date": "2026-12-24",
+     "price": 4400
+    },
+    {
+     "date": "2026-12-25",
+     "price": 4367
+    },
+    {
+     "date": "2026-12-26",
+     "price": 4458
+    },
+    {
+     "date": "2026-12-27",
+     "price": 4386
+    },
+    {
+     "date": "2026-12-28",
+     "price": 4386
+    },
+    {
+     "date": "2026-12-29",
+     "price": 4246
+    },
+    {
+     "date": "2026-12-30",
+     "price": 4155
+    },
+    {
+     "date": "2026-12-31",
+     "price": 4069
+    }
+   ]
   }
- ]
+ ],
+ "dropped": []
 }

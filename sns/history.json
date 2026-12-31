@@ -81,5 +81,11 @@
   "site": "aikatsu",
   "theme": "since",
   "folder": "2026-12-27_aikatsu_since"
+ },
+ {
+  "date": "2026-12-31",
+  "site": "kadosoba",
+  "theme": "diff",
+  "folder": "2026-12-31_kadosoba_diff"
  }
 ]

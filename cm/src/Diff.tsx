@@ -57,13 +57,28 @@ const Graph: React.FC<{ it: Item; at: number; color: string; width?: number; hei
     const other = i === iNow ? iPrev : iNow;
     return other < 0 || pts[i].price >= pts[other].price;
   };
+  // 文字が線と重ならない高さを選ぶ（2026-12-31〜。文字の幅のあいだで線がいちばん高い所の上か、いちばん低い所の下。近いほう）。
+  // 2つのラベルが横に重なるほど日が近いときだけ、上の「高いほうは上」に従う
+  const labelY = (i: number, strong: boolean) => {
+    const y = Y(pts[i].price);
+    const near = iPrev >= 0 && X(iPrev) > R - 310;
+    if (near) return y + (higher(i) ? -28 : 50);
+    const x1 = X(i) + (strong ? 10 : -18), x0 = x1 - (strong ? 310 : 235);
+    const ys = [y];
+    for (let x = Math.max(L, x0); x <= Math.min(R, x1); x += 4) {
+      const t = ((x - L) / (R - L)) * iNow, k = Math.min(iNow - 1, Math.floor(t));
+      ys.push(Y(pts[k].price + (pts[k + 1].price - pts[k].price) * (t - k)));
+    }
+    const up = Math.min(...ys) - 24, down = Math.max(...ys) + (strong ? 54 : 44);
+    return down <= B - 8 && down - y <= y - up ? down : up;
+  };
   const mark = (i: number, strong: boolean) =>
     i < 0 ? null : (
       <g opacity={interpolate(prog, [i / iNow - 0.05, i / iNow], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}>
         <circle cx={X(i)} cy={Y(pts[i].price)} r={strong ? 14 : 11} fill={strong ? color : WHITE} stroke="#0d0a0b" strokeWidth={4} />
         <text
           x={X(i) + (strong ? 10 : -18)}
-          y={Y(pts[i].price) + (higher(i) ? -28 : 50)}
+          y={labelY(i, strong)}
           textAnchor="end"
           fontFamily={TITLE}
           fontSize={strong ? 42 : 32}
