@@ -56,6 +56,15 @@ export async function query<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  const rows = await getClient().query(text, params);
-  return (rows as T[]).map(normalizeRow);
+  for (let i = 0; ; i++) {
+    try {
+      const rows = await getClient().query(text, params);
+      return (rows as T[]).map(normalizeRow);
+    } catch (e) {
+      // 書き出しは何百回も問い合わせるので、1回つながらないだけで公開が止まっていた（2027-01-01 に2回）。
+      // つながらなかったときだけ、1・2・4秒待ってやり直す（画面は読むだけなので、くり返しても害はない）
+      if (i >= 3 || !/Error connecting to database|fetch failed/i.test(String(e))) throw e;
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
+    }
+  }
 }
