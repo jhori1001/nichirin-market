@@ -1,0 +1,10 @@
+# Cloudflare Pages「kadosoba」の設定（2027-01-01〜、アイカツのアルバムの保存用。docs/10_album.md）
+# 公開（deploy-cloudflare.yml）はリポジトリの一番上で動くので、functions/ とこのファイルが自動で使われる
+name = "kadosoba"
+pages_build_output_dir = "frontend/out"
+compatibility_date = "2025-09-01"
+
+[[d1_databases]]
+binding = "ALBUM_DB"
+database_name = "kadosoba-album"
+database_id = "bf2925a4-6f55-4950-ba3a-d48ccb1302cf"

@@ -1,0 +1,200 @@
+// アイカツのアルバムの保存（LINE ログイン + D1）。Cloudflare Pages Functions。2027-01-01〜
+// 動くのは kadosoba.com/aikatsu/api/〜 だけ。ほかのページは今までどおり作り置きのファイル。
+//
+//   GET  /login?to=/album  LINE のログイン画面へ
+//   GET  /callback         LINE から戻ってくる所
+//   GET  /me               ログインしているか {ready, user}
+//   POST /album            アルバムを合わせる（送った分と保存済みの分を、カードごとに新しいほうで合わせて返す）
+//   POST /logout           この端末のログインをやめる
+//   POST /delete           保存したデータを全部消す
+//
+// 要るもの: D1 の割り当て ALBUM_DB（wrangler.toml）、シークレット LINE_CHANNEL_ID・LINE_CHANNEL_SECRET。
+// LINE には openid だけを頼む（名前・アイコン・メールは受け取らない）。手順は docs/10_album.md。
+const BASE = "/aikatsu";
+const SESSION = "ks_album";
+const LOGIN = "ks_login";
+const DAY = 86400000;
+const SESSION_DAYS = 180;
+const MAX_BODY = 100000;
+const MAX_CARDS = 2000;
+const CODE = /^[A-Za-z0-9_-]{1,32}$/;
+const enc = new TextEncoder();
+
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const random = (n = 32) => b64(crypto.getRandomValues(new Uint8Array(n)));
+const digest = async (s) => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers },
+  });
+}
+
+function cookie(name, value, maxAge, path = BASE) {
+  return `${name}=${value}; Path=${path}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function readCookie(request, name) {
+  for (const part of (request.headers.get("Cookie") || "").split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return v.join("=");
+  }
+  return "";
+}
+
+/** 戻り先はアルバムの中だけ（よそのサイトへ飛ばされないように） */
+const safePath = (p) => (/^\/album(\/[a-z0-9-]{1,20})?$/.test(p || "") ? p : "/album");
+
+function redirect(location, cookies = []) {
+  const h = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(null, { status: 302, headers: h });
+}
+
+async function currentUser(request, env) {
+  const token = readCookie(request, SESSION);
+  if (!token) return null;
+  const row = await env.ALBUM_DB.prepare("select user_id, expires_at from sessions where token_hash = ?")
+    .bind(await digest(token)).first();
+  return row && row.expires_at > Date.now() ? row : null;
+}
+
+async function login(request, env, url) {
+  const state = random(), nonce = random(), verifier = random(48);
+  const q = new URLSearchParams({
+    response_type: "code",
+    client_id: env.LINE_CHANNEL_ID,
+    redirect_uri: `${url.origin}${BASE}/api/callback`,
+    state,
+    nonce,
+    scope: "openid",
+    code_challenge: await digest(verifier),
+    code_challenge_method: "S256",
+  });
+  const keep = [state, nonce, verifier, encodeURIComponent(safePath(url.searchParams.get("to")))].join(".");
+  return redirect(`${env.LINE_AUTH_BASE || "https://access.line.me"}/oauth2/v2.1/authorize?${q}`, [cookie(LOGIN, keep, 600, `${BASE}/api`)]);
+}
+
+async function callback(request, env, url) {
+  const [state, nonce, verifier, to] = readCookie(request, LOGIN).split(".");
+  const back = safePath(to ? decodeURIComponent(to) : "");
+  const done = (result, more = []) => redirect(`${url.origin}${BASE}${back}?line=${result}`, [cookie(LOGIN, "", 0, `${BASE}/api`), ...more]);
+  if (url.searchParams.get("error")) return done("cancel");
+  const code = url.searchParams.get("code");
+  if (!state || !code || url.searchParams.get("state") !== state) return done("error");
+
+  const api = env.LINE_API_BASE || "https://api.line.me";
+  const form = (path, body) => fetch(api + path, { method: "POST", body: new URLSearchParams(body) });
+  const tr = await form("/oauth2/v2.1/token", {
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: `${url.origin}${BASE}/api/callback`,
+    client_id: env.LINE_CHANNEL_ID,
+    client_secret: env.LINE_CHANNEL_SECRET,
+    code_verifier: verifier,
+  });
+  if (!tr.ok) return done("error");
+  const { id_token } = await tr.json();
+  // 署名・期限・あて先・nonce は LINE の確認の窓口で確かめてもらう
+  const vr = await form("/oauth2/v2.1/verify", { id_token: id_token || "", client_id: env.LINE_CHANNEL_ID, nonce });
+  if (!vr.ok) return done("error");
+  const { sub } = await vr.json();
+  if (!sub) return done("error");
+
+  const user = await digest(`kadosoba-line:${sub}`);
+  const token = random();
+  const now = Date.now();
+  await env.ALBUM_DB.batch([
+    env.ALBUM_DB.prepare("insert into users (id, created_at, last_login_at) values (?1, ?2, ?2) on conflict(id) do update set last_login_at = ?2").bind(user, now),
+    env.ALBUM_DB.prepare("insert into sessions (token_hash, user_id, expires_at) values (?, ?, ?)").bind(await digest(token), user, now + SESSION_DAYS * DAY),
+    env.ALBUM_DB.prepare("delete from sessions where expires_at < ?").bind(now),
+  ]);
+  return done("ok", [cookie(SESSION, token, SESSION_DAYS * 86400)]);
+}
+
+/** 送られてきたアルバムを確かめて {コード: [枚数, 時刻]} にする。形のおかしいものは捨てる */
+function clean(input, now) {
+  const out = {};
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return out;
+  for (const [code, v] of Object.entries(input).slice(0, MAX_CARDS)) {
+    if (!CODE.test(code) || !Array.isArray(v)) continue;
+    const [n, t] = v;
+    if (!Number.isInteger(n) || n < 0 || n > 99 || !Number.isFinite(t) || t < 0) continue;
+    out[code] = [n, Math.min(Math.floor(t), now)]; // 時計の進んだ端末がずっと勝たないように
+  }
+  return out;
+}
+
+function merge(saved, sent) {
+  const out = { ...saved };
+  for (const [code, v] of Object.entries(sent)) {
+    if (!out[code] || v[1] > out[code][1]) out[code] = v;
+  }
+  return out;
+}
+
+async function syncAlbum(request, env, user) {
+  const text = await request.text();
+  if (text.length > MAX_BODY) return json({ error: "too_large" }, 413);
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return json({ error: "bad_json" }, 400);
+  }
+  const now = Date.now();
+  const sent = clean(body?.items, now);
+  // 2つの端末が同時に保存しても片方が消えないよう、読んだときから変わっていなければ書く。変わっていたら読み直す
+  for (let i = 0; i < 5; i++) {
+    const row = await env.ALBUM_DB.prepare("select data, rev from albums where user_id = ?").bind(user.user_id).first();
+    const saved = row ? JSON.parse(row.data) : {};
+    const merged = merge(saved, sent);
+    if (Object.keys(merged).length > MAX_CARDS) return json({ error: "too_many" }, 413);
+    const data = JSON.stringify(merged);
+    if (row && data === row.data) return json({ items: merged });
+    const res = row
+      ? await env.ALBUM_DB.prepare("update albums set data = ?, rev = rev + 1, updated_at = ? where user_id = ? and rev = ?").bind(data, now, user.user_id, row.rev).run()
+      : await env.ALBUM_DB.prepare("insert into albums (user_id, data, rev, updated_at) values (?, ?, 1, ?) on conflict(user_id) do nothing").bind(user.user_id, data, now).run();
+    if (res.meta.changes === 1) return json({ items: merged });
+  }
+  return json({ error: "busy" }, 409);
+}
+
+export async function onRequest({ request, env }) {
+  const url = new URL(request.url);
+  const path = url.pathname.slice(`${BASE}/api`.length);
+  const ready = Boolean(env.ALBUM_DB && env.LINE_CHANNEL_ID && env.LINE_CHANNEL_SECRET);
+  try {
+    if (path === "/me" && request.method === "GET") {
+      return json({ ready, user: ready && Boolean(await currentUser(request, env)) });
+    }
+    if (!ready) return json({ error: "not_ready" }, 503);
+    if (request.method === "GET") {
+      if (path === "/login") return await login(request, env, url);
+      if (path === "/callback") return await callback(request, env, url);
+      return json({ error: "not_found" }, 404);
+    }
+    if (request.method !== "POST") return json({ error: "method" }, 405);
+    // よそのサイトから勝手に押されないように
+    if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+    const user = await currentUser(request, env);
+    if (path === "/logout") {
+      await env.ALBUM_DB.prepare("delete from sessions where token_hash = ?").bind(await digest(readCookie(request, SESSION))).run();
+      return json({ ok: true }, 200, { "Set-Cookie": cookie(SESSION, "", 0) });
+    }
+    if (!user) return json({ error: "login" }, 401);
+    if (path === "/album") return await syncAlbum(request, env, user);
+    if (path === "/delete") {
+      await env.ALBUM_DB.batch(["albums", "sessions"].map((t) => env.ALBUM_DB.prepare(`delete from ${t} where user_id = ?`).bind(user.user_id))
+        .concat(env.ALBUM_DB.prepare("delete from users where id = ?").bind(user.user_id)));
+      return json({ ok: true }, 200, { "Set-Cookie": cookie(SESSION, "", 0) });
+    }
+    return json({ error: "not_found" }, 404);
+  } catch (e) {
+    console.error("album api", path, e?.message);
+    // ログインの途中の失敗は、文字だけの画面で止めずにアルバムへ戻す
+    if (path === "/login" || path === "/callback") return redirect(`${url.origin}${BASE}/album?line=error`);
+    return json({ error: "server" }, 500);
+  }
+}

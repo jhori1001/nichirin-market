@@ -16,6 +16,7 @@ name: サイトを Cloudflare に出す
 #   CLOUDFLARE_API_TOKEN   … Cloudflare の「Cloudflare Pages: 編集」権限のトークン
 #   CLOUDFLARE_ACCOUNT_ID  … Cloudflare のアカウントID
 #   AIKATSU_REPO_TOKEN     … aikatsu-market の Actions を読める GitHub のトークン（fine-grained、Actions: Read）
+#   LINE_CHANNEL_ID・LINE_CHANNEL_SECRET … アイカツのアルバムの LINE 連携（docs/10_album.md。無くても公開はできる）
 # トークンが無いあいだは、書き出しだけ確かめて出さない。
 
 on:
@@ -121,6 +122,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LINE_CHANNEL_ID: ${{ secrets.LINE_CHANNEL_ID }}
+          LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
         run: |
           npx --yes wrangler@3 pages project create kadosoba --production-branch=main 2>/dev/null || true
+          # アイカツのアルバムの LINE 連携（docs/10_album.md）。鍵が GitHub にあるときだけ Cloudflare へ渡す
+          if [ -n "${LINE_CHANNEL_ID:-}" ] && [ -n "${LINE_CHANNEL_SECRET:-}" ]; then
+            printf '%s' "$LINE_CHANNEL_ID" | npx --yes wrangler@3 pages secret put LINE_CHANNEL_ID --project-name=kadosoba
+            printf '%s' "$LINE_CHANNEL_SECRET" | npx --yes wrangler@3 pages secret put LINE_CHANNEL_SECRET --project-name=kadosoba
+          fi
           npx --yes wrangler@3 pages deploy frontend/out --project-name=kadosoba --branch=main --commit-dirty=true
