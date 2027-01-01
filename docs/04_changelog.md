@@ -22,7 +22,7 @@
 
 - **何を**: `functions/aikatsu/api`（ログイン・保存・削除）・`wrangler.toml`・`cloudflare/album/schema.sql`・公開ワークフローに LINE の鍵を渡す所・`docs/10_album.md`
 - **なぜ**: ユーザー指示「LINE連携も一緒に作る」。カドソバの画面は変えていない（動くのは /aikatsu/api/〜 だけ）
-- **どうなった**: 手元でにせの LINE を使い21項目を確認。D1「kadosoba-album」（アジア）を作って表を入れ、同じ日に公開。本番で /me が ready:true、/login が LINE の画面へ進むことを確認（本物の LINE でのログインは確認中。1/1 の時点で保存先はまだ0人）
+- **どうなった**: 手元でにせの LINE を使い21項目を確認。D1「kadosoba-album」（アジア）を作って表を入れ、同じ日に公開。本番で /me が ready:true、/login が LINE の画面へ進むことを確認。本物の LINE でのログインも 1/1 14:06 にユーザーのスマホで成功（保存先に1人・アルバム1件を確認）
 
 ## 2026-12-31（SNS動画: アイドル紹介を 1/1〜1/14 は毎日出す）
 
