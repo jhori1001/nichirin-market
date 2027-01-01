@@ -7,6 +7,7 @@
 //   POST /claim            始めた画面が、認められたログインを受け取る
 //   GET  /me               ログインしているか {ready, user}
 //   POST /album            アルバムを合わせる（送った分と保存済みの分を、カードごとに新しいほうで合わせて返す）
+//   POST /post             ひとことポスト（だれでも。ログインしていなくても送れる）
 //   POST /logout           この端末のログインをやめる
 //   POST /delete           保存したデータを全部消す
 //
@@ -21,6 +22,11 @@ const DAY = 86400000;
 const SESSION_DAYS = 180;
 const MAX_BODY = 100000;
 const MAX_CARDS = 2000;
+const POST_KINDS = ["wish", "bug", "card", "other"];
+const MAX_POST = 500;
+/** 1日に受け取る数。同じ回線（スマホの回線は大勢で共有している）と、全体 */
+const POSTS_PER_LINE = 20;
+const POSTS_PER_DAY = 500;
 const HASH = /^[A-Za-z0-9_-]{43}$/;
 const CODE = /^[A-Za-z0-9_-]{1,32}$/;
 const enc = new TextEncoder();
@@ -213,6 +219,30 @@ async function syncAlbum(request, env, user) {
   return json({ error: "busy" }, 409);
 }
 
+/** ひとことポスト。だれが送ったかは残さない。続けて送れないようにするための印（IPを日ごとに元に戻せない形にしたもの）は1日で消す */
+async function savePost(request, env) {
+  const text = await request.text();
+  if (text.length > 4000) return json({ error: "too_large" }, 413);
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return json({ error: "bad_json" }, 400);
+  }
+  const words = typeof body?.body === "string" ? body.body.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").trim() : "";
+  if (!POST_KINDS.includes(body?.kind) || !words || [...words].length > MAX_POST) return json({ error: "bad" }, 400);
+  const now = Date.now();
+  const since = now - DAY;
+  const ua = request.headers.get("User-Agent") || "";
+  const device = /iP(hone|od)/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "PC";
+  const sender = await digest(`post:${Math.floor(now / DAY)}:${request.headers.get("CF-Connecting-IP") || ""}:${env.LINE_CHANNEL_SECRET || ""}`);
+  await env.ALBUM_DB.prepare("update posts set sender = null where sender is not null and created_at < ?").bind(since).run();
+  const n = await env.ALBUM_DB.prepare("select count(*) as total, coalesce(sum(sender = ?1), 0) as mine from posts where created_at >= ?2").bind(sender, since).first();
+  if (n.total >= POSTS_PER_DAY || n.mine >= POSTS_PER_LINE) return json({ error: "too_many" }, 429);
+  await env.ALBUM_DB.prepare("insert into posts (kind, body, device, sender, created_at) values (?, ?, ?, ?, ?)").bind(body.kind, words, device, sender, now).run();
+  return json({ ok: true });
+}
+
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const path = url.pathname.slice(`${BASE}/api`.length);
@@ -220,6 +250,10 @@ export async function onRequest({ request, env }) {
   try {
     if (path === "/me" && request.method === "GET") {
       return json({ ready, user: ready && Boolean(await currentUser(request, env)) });
+    }
+    if (path === "/post" && request.method === "POST" && env.ALBUM_DB) {
+      if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+      return await savePost(request, env);
     }
     if (!ready) return json({ error: "not_ready" }, 503);
     if (request.method === "GET") {

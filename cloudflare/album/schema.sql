@@ -35,3 +35,14 @@ create table if not exists logins (
 );
 create index if not exists logins_handoff on logins(handoff);
 create index if not exists logins_expires on logins(expires_at);
+-- ひとことポスト（アルバムの簡単な問い合わせ。2027-01-01〜）。LINE の利用者とは結びつけない。
+-- sender は続けて送れないようにするための印（IPを日ごとに元に戻せない形にしたもの）で、1日たったら null にする。
+-- kind: wish＝ほしい機能 / bug＝うまく動かない / card＝カードのまちがい / other＝感想・その他
+create table if not exists posts (
+  id integer primary key autoincrement,
+  kind text not null,
+  body text not null,
+  device text not null,
+  sender text,
+  created_at integer not null
+);
