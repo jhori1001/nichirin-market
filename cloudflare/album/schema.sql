@@ -20,3 +20,18 @@ create table if not exists albums (
   rev integer not null,
   updated_at integer not null
 );
+-- ログインの途中（10分で捨てる。2027-01-01〜）。ホーム画面に追加したカドソバから LINE へ行くと、戻ってくるのは Safari になり、
+-- クッキーが別なので、途中の印はブラウザではなくここに置く。handoff は始めた画面だけが知っている合言葉の sha256
+create table if not exists logins (
+  state text primary key,
+  nonce text not null,
+  verifier text not null,
+  back text not null,
+  handoff text not null,
+  user_id text,
+  confirm text,
+  approved integer not null default 0,
+  expires_at integer not null
+);
+create index if not exists logins_handoff on logins(handoff);
+create index if not exists logins_expires on logins(expires_at);
