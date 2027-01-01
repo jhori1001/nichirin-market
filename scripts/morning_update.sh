@@ -55,7 +55,9 @@ jst() { TZ=Asia/Tokyo date -d "$1" +%s; }
 wait_until() { local w=$(( $(jst "$1") - $(date +%s) )); [ $w -gt 0 ] && { say "$1 まで待つ"; sleep $w; }; return 0; }
 wait_until 06:47
 S=$(date -u -d "@$(jst 06:40)" +%FT%TZ)
-if [ "$(state $N deploy-cloudflare.yml "$S" 45)" = none ]; then
+# 毎時の見回り（調べるだけで数秒で終わる）が動いているだけなら、少し待って見直す
+for _ in 1 2 3; do d=$(state $N deploy-cloudflare.yml "$S" 45); [ "$d" = live ] || break; sleep 20; done
+if [ "$d" = none ]; then
   if [ "$(date +%s)" -lt "$(jst 06:57)" ]; then I=(-f "inputs[at]=07:00"); else I=(-f "inputs[now]=true"); fi
   gh api -X POST "repos/$N/actions/workflows/deploy-cloudflare.yml/dispatches" -f ref=master "${I[@]}" >/dev/null && say "公開を頼んだ（${I[1]}）"
   sleep 25
