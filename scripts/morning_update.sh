@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # 毎朝7時までに、両方のサイトの相場を今日のものにする（2027-01-01〜、docs/09_clock.md）。
-# Claude の予約（毎朝 5:07）が流す。GitHub の決まった時刻の実行は数時間遅れることがあるため。
+# Claude の予約が流す（0:07 と 3:37 に collect ＝集めて書き出すだけ、6:41 に check ＝足りない分を済ませて 7:00 に公開）。GitHub の決まった時刻の実行は数時間遅れることがあるため。
 #   1. 相場集め3つを動かす（今日の0時より後に成功した・動いている分は頼まない）
 #   2. 終わるまで待つ。失敗したら1回だけやり直す
 #   3. アイカツの書き出しを動かす（公開はまだしない）
 #   4. 7:00 ちょうどに両方のサイトが切りかわるように公開を頼み、本番のページの日付が今日になったか確かめる
-# 6:41 の予約も「morning_update.sh check」で同じことを確かめる（5:07 のほうが途中で止まっていたら、そこから続ける）。
+# どのモードも、今日もう終わっている分は飛ばす。何度流してもよい。
 # 最後の行が RESULT ok なら成功。RESULT ng なら理由が上に出ている。
 set -u
 MODE=${1:-all}
@@ -49,6 +49,11 @@ for p in $p1 $p2 $p3; do wait $p || ng=1; done
 built=$(runs $A build-static.yml "$MIDNIGHT" '[.workflow_runs[]|select(.conclusion=="success")|.run_started_at]|max // ""')
 took=$(runs $A track-prices.yml "$MIDNIGHT" '[.workflow_runs[]|select(.conclusion=="success")|.updated_at]|max // ""')
 if [ "$MODE" = all ] || [[ "$built" < "$took" ]]; then T=$(date -u +%FT%TZ); finish $A build-static.yml main - "$T" 20 15 || ng=1; fi
+
+if [ "$MODE" = collect ]; then
+  [ $ng = 0 ] && echo "RESULT ok（集めて書き出すところまで）" || { echo "RESULT ng"; exit 1; }
+  exit 0
+fi
 
 # ---- 公開: 6:47 まで待ってから頼む（ワークフローが書き出しを済ませ、7:00 に切りかわるように出す）
 jst() { TZ=Asia/Tokyo date -d "$1" +%s; }
