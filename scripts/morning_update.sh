@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# 毎朝7時までに、両方のサイトの相場を今日のものにする（2027-01-01〜、docs/09_clock.md）。
+# Claude の予約（毎朝 5:07）が流す。GitHub の決まった時刻の実行は数時間遅れることがあるため。
+#   1. 相場集め3つを動かす（今日の0時より後に成功した・動いている分は頼まない）
+#   2. 終わるまで待つ。失敗したら1回だけやり直す
+#   3. アイカツの書き出し → 公開 を動かす
+#   4. 本番のページの日付が今日かを確かめる
+# 最後の行が RESULT ok なら成功。RESULT ng なら理由が上に出ている。
+set -u
+N=jhori1001/nichirin-market A=jhori1001/aikatsu-market
+TODAY=$(TZ=Asia/Tokyo date +%F)
+MIDNIGHT=$(date -u -d "$(TZ=Asia/Tokyo date +%F) 00:00 +0900" +%FT%TZ)
+say() { echo "$(TZ=Asia/Tokyo date +%H:%M:%S) $*"; }
+runs() { gh api "repos/$1/actions/workflows/$2/runs?per_page=30&created=%3E$3" --jq "$4" 2>/dev/null; }
+# 何もしないで終わった実行（guard が止めたもの）は1分以内で終わるので、成功に数えない
+DONE='[.workflow_runs[]|select(.conclusion=="success" and ((.updated_at|fromdate)-(.run_started_at|fromdate))>=MIN)]|length'
+LIVE='[.workflow_runs[]|select(.status!="completed")]|length'
+state() { # リポジトリ ワークフロー この時刻より後 短くてもこの秒数
+  local d l; d=$(runs "$1" "$2" "$3" "${DONE/MIN/$4}"); l=$(runs "$1" "$2" "$3" "$LIVE")
+  if [ "${d:-0}" -gt 0 ]; then echo done; elif [ "${l:-0}" -gt 0 ]; then echo live; else echo none; fi
+}
+ask() { # リポジトリ ワークフロー 枝 [dry]
+  local x=(); [ "${4:-}" = dry ] && x=(-f "inputs[dry_run]=false")
+  gh api -X POST "repos/$1/actions/workflows/$2/dispatches" -f ref="$3" "${x[@]}" >/dev/null && say "動かした: $2"
+}
+# 終わるまで待つ。失敗したら1回だけやり直す
+finish() { # リポジトリ ワークフロー 枝 dry/- 後 秒数 待つ分
+  local tries=0 end=$((SECONDS + $7 * 60)) s
+  while [ $SECONDS -lt $end ]; do
+    s=$(state "$1" "$2" "$5" "$6")
+    [ "$s" = done ] && { say "終わった: $2"; return 0; }
+    if [ "$s" = none ]; then
+      [ $tries -ge 2 ] && { say "2回失敗: $2"; return 1; }
+      ask "$1" "$2" "$3" "$4"; tries=$((tries + 1)); sleep 25
+    fi
+    sleep "${POLL:-20}"
+  done
+  say "時間切れ: $2"; return 1
+}
+ng=0
+say "今日は $TODAY"
+finish $N daily-update.yml master - "$MIDNIGHT" 300 100 & p1=$!
+finish $A track-prices.yml main dry "$MIDNIGHT" 300 100 & p2=$!
+finish $A fetch-shop-prices.yml main dry "$MIDNIGHT" 30 30 & p3=$!
+for p in $p1 $p2 $p3; do wait $p || ng=1; done
+# 集め終わったものを、必ず書き出して公開する
+T=$(date -u +%FT%TZ); finish $A build-static.yml main - "$T" 20 15 || ng=1
+T=$(date -u +%FT%TZ); finish $N deploy-cloudflare.yml master - "$T" 40 15 || ng=1
+sleep 30
+last() { curl -fsSL --retry 3 -A "kadosoba-clock (own site)" "$1" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00' | sort | tail -1 | cut -c1-10; }
+a=$(last https://kadosoba.com/aikatsu/cards/E1-30_ER_p1); n=$(last https://kadosoba.com/cards/A03-009)
+say "サイトの日付: アイカツ $a / カドソバ $n"
+[ "$a" = "$TODAY" ] && [ "$n" = "$TODAY" ] || ng=1
+[ $ng = 0 ] && echo "RESULT ok" || { echo "RESULT ng"; exit 1; }
