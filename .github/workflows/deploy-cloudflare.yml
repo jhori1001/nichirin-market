@@ -19,8 +19,21 @@ name: サイトを Cloudflare に出す
 #   LINE_CHANNEL_ID・LINE_CHANNEL_SECRET … アイカツのアルバムの LINE 連携（docs/10_album.md。無くても公開はできる）
 # トークンが無いあいだは、書き出しだけ確かめて出さない。
 
+# 2027-01-01〜: 朝の更新は7:00に一気に出す（ユーザー指示「確実に7時に一気に更新できるように」）。
+# 0:00〜6:59 は、集め終わるたびの呼び出しや毎時の見回りでは出さない。朝の予約（scripts/morning_update.sh）が at=07:00 で呼び、
+# 書き出しまで済ませて待ち、7:00 ちょうどに切りかわるように出す。夜中にどうしても出すときは now=true。
+
 on:
   workflow_dispatch:
+    inputs:
+      at:
+        description: "この時刻（日本時間 HH:MM）に切りかわるように待ってから出す（空ならすぐ）"
+        type: string
+        default: ""
+      now:
+        description: "0:00〜6:59 でもすぐ出す"
+        type: boolean
+        default: false
   schedule:
     - cron: "50 * * * *"
   push:
@@ -46,11 +59,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
+          AT: ${{ inputs.at }}
+          NOW: ${{ inputs.now }}
         run: |
           set -eu
+          if [ "$EVENT" != "push" ] && [ -z "$AT" ] && [ "$NOW" != "true" ] && [ "$(TZ=Asia/Tokyo date +%H)" -lt 7 ]; then
+            echo "go=false" >> "$GITHUB_OUTPUT"; echo "朝の分は7:00に一気に出すので、いまは出さない"; exit 0
+          fi
           if [ "$EVENT" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; echo "手動・push なので出す"; exit 0; fi
-          # 前回うまく出せた時刻（この実行は除く）
-          last=$(gh api "repos/$REPO/actions/workflows/deploy-cloudflare.yml/runs?status=success&per_page=10" --jq "[.workflow_runs[]|select(.id!=$RUN_ID)][0].run_started_at // \"1970-01-01T00:00:00Z\"")
+          # 前回うまく出せた時刻（この実行と、調べただけで出さずに終わった実行＝45秒以内 は除く）
+          last=$(gh api "repos/$REPO/actions/workflows/deploy-cloudflare.yml/runs?status=success&per_page=50" --jq "[.workflow_runs[]|select(.id!=$RUN_ID and ((.updated_at|fromdate)-(.run_started_at|fromdate))>45)][0].run_started_at // \"1970-01-01T00:00:00Z\"")
           # アイカツの最新の書き出し・カドソバの日次更新が終わった時刻
           aik=$(GH_TOKEN="$AIK_TOKEN" gh api "repos/jhori1001/aikatsu-market/actions/artifacts?name=aikatsu-site&per_page=10" --jq '[.artifacts[]|select(.expired==false)]|sort_by(.created_at)|last|.created_at // ""' || echo "")
           daily=$(gh api "repos/$REPO/actions/workflows/daily-update.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // ""')
@@ -61,7 +79,7 @@ jobs:
     needs: check
     if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEXT_TELEMETRY_DISABLED: "1"
@@ -117,6 +135,15 @@ jobs:
           echo "カドソバのカードのページ: $(find cards -maxdepth 1 -name '*.html' | wc -l)"
           echo "アイカツのカードのページ: $(find aikatsu/cards -maxdepth 1 -name '*.html' 2>/dev/null | wc -l)"
           du -sh .
+      # 出す作業は31〜33秒（2027-01-01 に計測）なので、その分だけ早く始める
+      - name: 決まった時刻まで待つ
+        if: inputs.at != ''
+        env:
+          AT: ${{ inputs.at }}
+        run: |
+          left=$(( $(TZ=Asia/Tokyo date -d "$AT" +%s) - 32 - $(date +%s) ))
+          if [ "$left" -gt 0 ] && [ "$left" -le 1800 ]; then echo "$left 秒待つ"; sleep "$left"; else echo "待たない（$left 秒）"; fi
+          TZ=Asia/Tokyo date
       - name: Cloudflare Pages に出す
         if: env.HAS_CF == 'true'
         env:

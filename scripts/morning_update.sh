@@ -3,10 +3,12 @@
 # Claude の予約（毎朝 5:07）が流す。GitHub の決まった時刻の実行は数時間遅れることがあるため。
 #   1. 相場集め3つを動かす（今日の0時より後に成功した・動いている分は頼まない）
 #   2. 終わるまで待つ。失敗したら1回だけやり直す
-#   3. アイカツの書き出し → 公開 を動かす
-#   4. 本番のページの日付が今日かを確かめる
+#   3. アイカツの書き出しを動かす（公開はまだしない）
+#   4. 7:00 ちょうどに両方のサイトが切りかわるように公開を頼み、本番のページの日付が今日になったか確かめる
+# 6:41 の予約も「morning_update.sh check」で同じことを確かめる（5:07 のほうが途中で止まっていたら、そこから続ける）。
 # 最後の行が RESULT ok なら成功。RESULT ng なら理由が上に出ている。
 set -u
+MODE=${1:-all}
 N=jhori1001/nichirin-market A=jhori1001/aikatsu-market
 TODAY=$(TZ=Asia/Tokyo date +%F)
 MIDNIGHT=$(date -u -d "$(TZ=Asia/Tokyo date +%F) 00:00 +0900" +%FT%TZ)
@@ -43,12 +45,25 @@ finish $N daily-update.yml master - "$MIDNIGHT" 300 100 & p1=$!
 finish $A track-prices.yml main dry "$MIDNIGHT" 300 100 & p2=$!
 finish $A fetch-shop-prices.yml main dry "$MIDNIGHT" 30 30 & p3=$!
 for p in $p1 $p2 $p3; do wait $p || ng=1; done
-# 集め終わったものを、必ず書き出して公開する
-T=$(date -u +%FT%TZ); finish $A build-static.yml main - "$T" 20 15 || ng=1
-T=$(date -u +%FT%TZ); finish $N deploy-cloudflare.yml master - "$T" 40 15 || ng=1
-sleep 30
+# 集め終わったものを、必ず書き出しておく（公開はまだしない）
+built=$(runs $A build-static.yml "$MIDNIGHT" '[.workflow_runs[]|select(.conclusion=="success")|.run_started_at]|max // ""')
+took=$(runs $A track-prices.yml "$MIDNIGHT" '[.workflow_runs[]|select(.conclusion=="success")|.updated_at]|max // ""')
+if [ "$MODE" = all ] || [[ "$built" < "$took" ]]; then T=$(date -u +%FT%TZ); finish $A build-static.yml main - "$T" 20 15 || ng=1; fi
+
+# ---- 公開: 6:47 まで待ってから頼む（ワークフローが書き出しを済ませ、7:00 に切りかわるように出す）
+jst() { TZ=Asia/Tokyo date -d "$1" +%s; }
+wait_until() { local w=$(( $(jst "$1") - $(date +%s) )); [ $w -gt 0 ] && { say "$1 まで待つ"; sleep $w; }; return 0; }
+wait_until 06:47
+S=$(date -u -d "@$(jst 06:40)" +%FT%TZ)
+if [ "$(state $N deploy-cloudflare.yml "$S" 45)" = none ]; then
+  if [ "$(date +%s)" -lt "$(jst 06:57)" ]; then I=(-f "inputs[at]=07:00"); else I=(-f "inputs[now]=true"); fi
+  gh api -X POST "repos/$N/actions/workflows/deploy-cloudflare.yml/dispatches" -f ref=master "${I[@]}" >/dev/null && say "公開を頼んだ（${I[1]}）"
+  sleep 25
+fi
 last() { curl -fsSL --retry 3 -A "kadosoba-clock (own site)" "$1" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00' | sort | tail -1 | cut -c1-10; }
-a=$(last https://kadosoba.com/aikatsu/cards/E1-30_ER_p1); n=$(last https://kadosoba.com/cards/A03-009)
+both() { a=$(last https://kadosoba.com/aikatsu/cards/E1-30_ER_p1); n=$(last https://kadosoba.com/cards/A03-009); [ "$a" = "$TODAY" ] && [ "$n" = "$TODAY" ]; }
+wait_until 06:59:40
+end=$((SECONDS + 600)); while ! both && [ $SECONDS -lt $end ]; do sleep 5; done
 say "サイトの日付: アイカツ $a / カドソバ $n"
-[ "$a" = "$TODAY" ] && [ "$n" = "$TODAY" ] || ng=1
+both || ng=1
 [ $ng = 0 ] && echo "RESULT ok" || { echo "RESULT ng"; exit 1; }
