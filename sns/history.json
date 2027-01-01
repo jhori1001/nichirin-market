@@ -87,5 +87,13 @@
   "site": "kadosoba",
   "theme": "diff",
   "folder": "2026-12-31_kadosoba_diff"
+ },
+ {
+  "date": "2027-01-01",
+  "site": "aikatsu",
+  "theme": "idol",
+  "folder": "2027-01-01_aikatsu_idol",
+  "slot": "19:00",
+  "idol": "有栖川おとめ"
  }
 ]
