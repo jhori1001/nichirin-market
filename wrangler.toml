@@ -7,4 +7,4 @@ compatibility_date = "2025-09-01"
 [[d1_databases]]
 binding = "ALBUM_DB"
 database_name = "kadosoba-album"
-database_id = "ここに D1 の番号"
+database_id = "bf2925a4-6f55-4950-ba3a-d48ccb1302cf"
