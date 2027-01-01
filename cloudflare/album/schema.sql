@@ -1,0 +1,22 @@
+-- アイカツのアルバム（LINE連携）の保存先。Cloudflare D1「kadosoba-album」。2027-01-01〜
+-- LINE の利用者番号そのものは残さない（users.id は sha256）。名前・アイコン・メールは LINE から受け取らない。
+create table if not exists users (
+  id text primary key,
+  created_at integer not null,
+  last_login_at integer not null
+);
+-- ログインの印。ブラウザのクッキーの値そのものではなく sha256 を残す
+create table if not exists sessions (
+  token_hash text primary key,
+  user_id text not null references users(id) on delete cascade,
+  expires_at integer not null
+);
+create index if not exists sessions_user on sessions(user_id);
+create index if not exists sessions_expires on sessions(expires_at);
+-- 1人1行。data は {"E1-01_PR":[枚数,変えた時刻(ms)], ...}（0枚は「外した」印。別の端末と合わせるときに要る）
+create table if not exists albums (
+  user_id text primary key references users(id) on delete cascade,
+  data text not null,
+  rev integer not null,
+  updated_at integer not null
+);
