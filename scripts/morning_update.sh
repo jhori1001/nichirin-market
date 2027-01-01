@@ -8,6 +8,7 @@
 # どのモードも、今日もう終わっている分は飛ばす。何度流してもよい。
 # 最後の行が RESULT ok なら成功。RESULT ng なら理由が上に出ている。
 set -u
+cd "$(dirname "$0")/.."
 MODE=${1:-all}
 N=jhori1001/nichirin-market A=jhori1001/aikatsu-market
 TODAY=$(TZ=Asia/Tokyo date +%F)
@@ -73,4 +74,10 @@ wait_until 06:59:40
 end=$((SECONDS + 600)); while ! both && [ $SECONDS -lt $end ]; do sleep 5; done
 say "サイトの日付: アイカツ $a / カドソバ $n"
 both || ng=1
+# 毎朝の結果を残す（2027-01-01、ユーザー指示「何回成功したか記録してまた教えて」）。1日1行。流し直したら書きかえる
+L=docs/morning_log.md; now=$(TZ=Asia/Tokyo date +%H:%M:%S)
+if [ "$a" = "$TODAY" ] && [ "$n" = "$TODAY" ]; then [[ "$now" < "07:02" ]] && r="成功" || r="おくれ"; else r="失敗"; fi
+if [ "$(TZ=Asia/Tokyo date +%H)" -lt 12 ]; then
+  grep -v "^| $TODAY |" $L > $L.tmp; echo "| $TODAY | $r | $now | アイカツ $a・カドソバ $n |" >> $L.tmp; mv $L.tmp $L
+fi
 [ $ng = 0 ] && echo "RESULT ok" || { echo "RESULT ng"; exit 1; }
