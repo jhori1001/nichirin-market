@@ -46,3 +46,12 @@ create table if not exists posts (
   sender text,
   created_at integer not null
 );
+-- 予約・新商品のページで「お店を見る」を押した回数（2027-01-01〜）。商品・お店・日（日本時間）ごとの回数だけで、だれが押したかは残さない。
+-- shop: amazon / rakuten / official / shop（そのほかの店）。**購入の数ではない**
+create table if not exists product_clicks (
+  day text not null,
+  item text not null,
+  shop text not null,
+  n integer not null default 0,
+  primary key (day, item, shop)
+) without rowid;

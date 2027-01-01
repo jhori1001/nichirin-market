@@ -8,6 +8,8 @@
 //   GET  /me               ログインしているか {ready, user}
 //   POST /album            アルバムを合わせる（送った分と保存済みの分を、カードごとに新しいほうで合わせて返す）
 //   POST /post             ひとことポスト（だれでも。ログインしていなくても送れる）
+//   POST /click            予約・新商品の「お店を見る」を数える（商品・お店・日ごとの回数だけ）
+//   GET  /popular          クリックの多い商品（直近30日）
 //   POST /logout           この端末のログインをやめる
 //   POST /delete           保存したデータを全部消す
 //
@@ -27,6 +29,11 @@ const MAX_POST = 500;
 /** 1日に受け取る数。同じ回線（スマホの回線は大勢で共有している）と、全体 */
 const POSTS_PER_LINE = 20;
 const POSTS_PER_DAY = 500;
+const ITEM = /^[a-z0-9][a-z0-9-]{1,59}$/;
+const SHOPS = ["amazon", "rakuten", "official", "shop"];
+/** 1日に数える行（商品×お店）の上限。でたらめな商品名で表がふくらまないように */
+const CLICK_ROWS = 600;
+const POPULAR_DAYS = 30;
 const HASH = /^[A-Za-z0-9_-]{43}$/;
 const CODE = /^[A-Za-z0-9_-]{1,32}$/;
 const enc = new TextEncoder();
@@ -243,6 +250,37 @@ async function savePost(request, env) {
   return json({ ok: true });
 }
 
+const jstDay = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+
+/** 予約・新商品のクリックを1つ足す。だれが押したかは残さない（IP も印も保存しない）。ロボットらしいものは数えない */
+async function countClick(request, env) {
+  const text = await request.text();
+  if (text.length > 300) return json({ error: "too_large" }, 413);
+  let b;
+  try {
+    b = JSON.parse(text);
+  } catch {
+    return json({ error: "bad_json" }, 400);
+  }
+  if (typeof b?.item !== "string" || !ITEM.test(b.item) || !SHOPS.includes(b?.shop)) return json({ error: "bad" }, 400);
+  if (/bot|crawl|spider|slurp|headless/i.test(request.headers.get("User-Agent") || "bot")) return json({ ok: true, counted: false });
+  const day = jstDay(Date.now());
+  const up = await env.ALBUM_DB.prepare("update product_clicks set n = n + 1 where day = ? and item = ? and shop = ?").bind(day, b.item, b.shop).run();
+  if (up.meta.changes === 0) {
+    const { rows } = await env.ALBUM_DB.prepare("select count(*) as rows from product_clicks where day = ?").bind(day).first();
+    if (rows >= CLICK_ROWS) return json({ error: "too_many" }, 429);
+    await env.ALBUM_DB.prepare("insert into product_clicks (day, item, shop, n) values (?, ?, ?, 1) on conflict(day, item, shop) do update set n = n + 1").bind(day, b.item, b.shop).run();
+  }
+  return json({ ok: true, counted: true });
+}
+
+/** お店（公式サイトを除く）へのクリックの多い順。**購入の数ではない**ので、画面でもそう書く。10分は同じ答えを使い回す */
+async function popular(env) {
+  const { results } = await env.ALBUM_DB.prepare("select item, sum(n) as clicks from product_clicks where day >= ? and shop <> 'official' group by item order by clicks desc, item limit 20")
+    .bind(jstDay(Date.now() - (POPULAR_DAYS - 1) * DAY)).all();
+  return json({ days: POPULAR_DAYS, items: results }, 200, { "Cache-Control": "public, max-age=600" });
+}
+
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const path = url.pathname.slice(`${BASE}/api`.length);
@@ -250,6 +288,11 @@ export async function onRequest({ request, env }) {
   try {
     if (path === "/me" && request.method === "GET") {
       return json({ ready, user: ready && Boolean(await currentUser(request, env)) });
+    }
+    if (path === "/popular" && request.method === "GET" && env.ALBUM_DB) return await popular(env);
+    if (path === "/click" && request.method === "POST" && env.ALBUM_DB) {
+      if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+      return await countClick(request, env);
     }
     if (path === "/post" && request.method === "POST" && env.ALBUM_DB) {
       if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
