@@ -95,5 +95,13 @@
   "folder": "2027-01-01_aikatsu_idol",
   "slot": "19:00",
   "idol": "有栖川おとめ"
+ },
+ {
+  "date": "2027-01-02",
+  "site": "aikatsu",
+  "theme": "idol",
+  "folder": "2027-01-02_aikatsu_idol",
+  "slot": "19:00",
+  "idol": "大空あかり"
  }
 ]
