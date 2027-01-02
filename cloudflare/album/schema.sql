@@ -18,7 +18,9 @@ create table if not exists albums (
   user_id text primary key references users(id) on delete cascade,
   data text not null,
   rev integer not null,
-  updated_at integer not null
+  updated_at integer not null,
+  -- 見た目と表紙。{"look":["wide",時刻], "cover:e1":["E1-01_PR",時刻], ...}（2027-01-03〜。alter table albums add column prefs text で足した）
+  prefs text
 );
 -- ログインの途中（10分で捨てる。2027-01-01〜）。ホーム画面に追加したカドソバから LINE へ行くと、戻ってくるのは Safari になり、
 -- クッキーが別なので、途中の印はブラウザではなくここに置く。handoff は始めた画面だけが知っている合言葉の sha256

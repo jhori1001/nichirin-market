@@ -36,6 +36,10 @@ const CLICK_ROWS = 600;
 const POPULAR_DAYS = 30;
 const HASH = /^[A-Za-z0-9_-]{43}$/;
 const CODE = /^[A-Za-z0-9_-]{1,32}$/;
+/** アルバムの見た目（look）と、弾ごとの表紙（cover:e1 など。値はカードのコード、空なら「おまかせ」）。2027-01-03〜 */
+const PREF = /^(look|cover:[a-z0-9-]{1,20})$/;
+const PREF_VALUE = /^[A-Za-z0-9_-]{0,32}$/;
+const MAX_PREFS = 60;
 const enc = new TextEncoder();
 
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -191,6 +195,19 @@ function clean(input, now) {
   return out;
 }
 
+/** 見た目と表紙を確かめて {名前: [値, 時刻]} にする。合わせ方はカードと同じ（新しいほう） */
+function cleanPrefs(input, now) {
+  const out = {};
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return out;
+  for (const [key, v] of Object.entries(input).slice(0, MAX_PREFS)) {
+    if (!PREF.test(key) || !Array.isArray(v)) continue;
+    const [value, t] = v;
+    if (typeof value !== "string" || !PREF_VALUE.test(value) || !Number.isFinite(t) || t < 0) continue;
+    out[key] = [value, Math.min(Math.floor(t), now)];
+  }
+  return out;
+}
+
 function merge(saved, sent) {
   const out = { ...saved };
   for (const [code, v] of Object.entries(sent)) {
@@ -210,18 +227,22 @@ async function syncAlbum(request, env, user) {
   }
   const now = Date.now();
   const sent = clean(body?.items, now);
+  const sentPrefs = cleanPrefs(body?.prefs, now); // 前の画面を開いたままの人は送ってこない（保存済みの分はそのまま残る）
   // 2つの端末が同時に保存しても片方が消えないよう、読んだときから変わっていなければ書く。変わっていたら読み直す
   for (let i = 0; i < 5; i++) {
-    const row = await env.ALBUM_DB.prepare("select data, rev from albums where user_id = ?").bind(user.user_id).first();
+    const row = await env.ALBUM_DB.prepare("select data, prefs, rev from albums where user_id = ?").bind(user.user_id).first();
     const saved = row ? JSON.parse(row.data) : {};
     const merged = merge(saved, sent);
     if (Object.keys(merged).length > MAX_CARDS) return json({ error: "too_many" }, 413);
+    const prefs = merge(row?.prefs ? JSON.parse(row.prefs) : {}, sentPrefs);
+    if (Object.keys(prefs).length > MAX_PREFS) return json({ error: "too_many" }, 413);
     const data = JSON.stringify(merged);
-    if (row && data === row.data) return json({ items: merged });
+    const look = Object.keys(prefs).length ? JSON.stringify(prefs) : null;
+    if (row && data === row.data && look === (row.prefs ?? null)) return json({ items: merged, prefs });
     const res = row
-      ? await env.ALBUM_DB.prepare("update albums set data = ?, rev = rev + 1, updated_at = ? where user_id = ? and rev = ?").bind(data, now, user.user_id, row.rev).run()
-      : await env.ALBUM_DB.prepare("insert into albums (user_id, data, rev, updated_at) values (?, ?, 1, ?) on conflict(user_id) do nothing").bind(user.user_id, data, now).run();
-    if (res.meta.changes === 1) return json({ items: merged });
+      ? await env.ALBUM_DB.prepare("update albums set data = ?, prefs = ?, rev = rev + 1, updated_at = ? where user_id = ? and rev = ?").bind(data, look, now, user.user_id, row.rev).run()
+      : await env.ALBUM_DB.prepare("insert into albums (user_id, data, prefs, rev, updated_at) values (?, ?, ?, 1, ?) on conflict(user_id) do nothing").bind(user.user_id, data, look, now).run();
+    if (res.meta.changes === 1) return json({ items: merged, prefs });
   }
   return json({ error: "busy" }, 409);
 }
